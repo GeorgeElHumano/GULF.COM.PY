@@ -9,7 +9,7 @@ const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-usuario',
 };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...cors } });
 const codigo = () => Array.from({ length: 6 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
@@ -43,6 +43,8 @@ export default {
       const obj = env.SALA.get(env.SALA.idFromName(sala));
       return obj.fetch(req);
     }
+    if (ruta.startsWith('/admin')) return admin(ruta, req, env, url);
+
     // cuentas: usuario y contraseña; la primera contraseña que se usa con un usuario nuevo queda como la suya
     if (ruta === '/cuenta/entrar' && req.method === 'POST') {
       let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -67,6 +69,117 @@ export default {
   },
 };
 const cuenta = (env, u) => env.CUENTA.get(env.CUENTA.idFromName(u));
+const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
+
+// ───────── Registro: la lista de usuarios, para buscarlos desde el panel de administración
+export class Registro {
+  constructor(state) { this.state = state; }
+  async fetch(req) {
+    const url = new URL(req.url), st = this.state.storage;
+    if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/lista') {
+      const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
+      const m = await st.list({ prefix: 'u:' + q, limit: 50 });
+      return json({ ok: true, usuarios: [...m].map(([k, v]) => ({ usuario: k.slice(2), creado: v.creado })), total: (await st.get('n')) || null });
+    }
+    return json({ error: 'no encontrado' }, 404);
+  }
+}
+
+// ───────── Panel de administración
+async function esAdmin(req, env) {
+  const usuario = (req.headers.get('x-usuario') || '').toLowerCase();
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  const admins = String(env.ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  if (!usuario || !admins.includes(usuario)) return false;
+  const r = await cuenta(env, usuario).fetch(new Request('https://cuenta/verificar', { headers: { 'x-tok': tok } }));
+  return (await r.json()).ok === true;
+}
+async function admin(ruta, req, env, url) {
+  if (ruta === '/admin' || ruta === '/admin/') return new Response(PANEL, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self'" } });
+  if (ruta === '/admin/api/soy') {
+    const usuario = (req.headers.get('x-usuario') || '').toLowerCase();
+    const admins = String(env.ADMINS || '').toLowerCase().split(',').map(x => x.trim());
+    return json({ ok: admins.includes(usuario) && await esAdmin(req, env) });
+  }
+  if (!(await esAdmin(req, env))) return json({ error: 'sin permiso' }, 403);
+  if (ruta === '/admin/api/usuarios') return registro(env).fetch(new Request('https://registro/lista?q=' + encodeURIComponent(url.searchParams.get('q') || '')));
+  const u = String(url.searchParams.get('u') || '').toLowerCase();
+  if (!/^[a-z0-9_.]{3,16}$/.test(u)) return json({ error: 'usuario inválido' }, 400);
+  if (ruta === '/admin/api/usuario') return cuenta(env, u).fetch(new Request('https://cuenta/admin-info'));
+  if (ruta === '/admin/api/restablecer' && req.method === 'POST') return cuenta(env, u).fetch(new Request('https://cuenta/admin-reset', { method: 'POST' }));
+  return json({ error: 'no encontrado' }, 404);
+}
+
+const PANEL = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Hostile Zone · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800;900&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#141A26;--marino:#1C2232;--peligro:#F26A1B;--crema:#F1E9D8;--acero:#A9B1C4;--linea:#2E3750}
+*{box-sizing:border-box}body{margin:0;background:var(--noche);color:var(--crema);font-family:Saira,system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--linea)}
+.hz{width:42px;height:42px;border-radius:9px;background:var(--marino);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.hz i{position:absolute;left:0;right:0;height:6px;background:repeating-linear-gradient(-45deg,var(--peligro) 0 3px,var(--noche) 3px 6px)}.hz i:first-child{top:0}.hz i:last-child{bottom:0}
+.hz b{font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:20px;line-height:.85}
+h1{margin:0;font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:24px;letter-spacing:.02em}h1 span{color:var(--peligro)}
+h1 small{display:block;font-size:12px;letter-spacing:.25em;color:var(--acero);font-weight:700}
+main{max-width:720px;margin:0 auto;padding:20px}
+.caja{background:var(--marino);box-shadow:inset 3px 0 0 var(--peligro);padding:16px 18px;margin-bottom:16px}
+h2{margin:0 0 10px;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0 0 10px;color:var(--acero);font-size:14px}
+label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acero);margin:8px 0 4px}
+input{width:100%;background:var(--noche);border:1px solid var(--linea);color:inherit;font:inherit;padding:10px 12px}
+.fila{display:flex;gap:8px;align-items:flex-end}.fila>*{flex:1}.fila button{flex:none}
+button{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:16px;letter-spacing:.05em;text-transform:uppercase;border:0;cursor:pointer;padding:11px 18px;background:var(--peligro);color:var(--noche)}
+button.sec{background:transparent;color:var(--crema);box-shadow:inset 0 0 0 1px var(--linea)}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:20px;font-size:14px;margin-top:8px}.ok{color:#7be07b}.mal{color:#ff8a70}
+#lista button{display:flex;justify-content:space-between;width:100%;background:var(--noche);color:var(--crema);text-transform:none;font-family:Saira,sans-serif;font-weight:600;font-size:15px;letter-spacing:0;margin-top:4px;box-shadow:inset 0 0 0 1px var(--linea)}
+#lista small{color:var(--acero);font-weight:400}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{color:var(--acero);font-size:13px}dd{margin:0;font-weight:600}
+.oculto{display:none}
+</style></head><body>
+<header><div class="hz"><i></i><b>HZ</b><i></i></div><h1>HOSTILE <span>ZONE</span><small>ADMINISTRACIÓN</small></h1></header>
+<main>
+<section class="caja" id="entrar"><h2>Entrar</h2><p>Solo para administradores. Usá tu cuenta del juego.</p>
+<label for="u">Usuario</label><input id="u" autocomplete="username" autocapitalize="none">
+<label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password">
+<div style="margin-top:12px"><button id="bEntrar">Entrar</button></div><div class="msg" id="mEntrar"></div></section>
+<section class="oculto" id="panel">
+<div class="caja"><h2>Buscar cuenta</h2><div class="fila"><div><label for="q">Usuario o comienzo del usuario</label><input id="q" autocapitalize="none"></div><button id="bBuscar">Buscar</button></div><div id="lista"></div><div class="msg" id="mBuscar"></div></div>
+<div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
+<p>Restablecer la contraseña cierra todas las sesiones de esta cuenta. La próxima contraseña que se use para entrar queda como la nueva. El progreso no se toca.</p>
+<button id="bReset">Restablecer contraseña</button><div class="msg" id="mReset"></div></div>
+<button class="sec" id="bSalir">Salir</button>
+</section></main>
+<script>
+const $=i=>document.getElementById(i);let S=JSON.parse(sessionStorage.getItem('hzAdmin')||'null'),actual='';
+const api=(r,o={})=>fetch('/hz-api'+r,{...o,headers:{...(o.headers||{}),'Authorization':'Bearer '+(S&&S.tok),'x-usuario':S&&S.u,'Content-Type':'application/json'}}).then(async x=>({st:x.status,j:await x.json().catch(()=>({}))}));
+const fecha=t=>t?new Date(t).toLocaleString('es-PY'):'—';
+function msg(id,t,ok){const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'mal')}
+function ver(p){$('entrar').classList.toggle('oculto',p);$('panel').classList.toggle('oculto',!p)}
+async function comprobar(){if(!S)return ver(false);const r=await api('/admin/api/soy');ver(r.j.ok===true);if(!r.j.ok){S=null;sessionStorage.removeItem('hzAdmin')}}
+$('bEntrar').onclick=async()=>{const u=$('u').value.trim().toLowerCase(),c=$('c').value;msg('mEntrar','Entrando…',true);
+  const r=await fetch('/hz-api/cuenta/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:u,clave:c})});const j=await r.json().catch(()=>({}));
+  if(!r.ok){msg('mEntrar',r.status===401?'Contraseña incorrecta':r.status===429?'Demasiados intentos, esperá unos minutos':'No se pudo entrar');return}
+  $('c').value='';S={u:j.usuario,tok:j.token};const a=await api('/admin/api/soy');if(!a.j.ok){S=null;msg('mEntrar','Esta cuenta no es administradora');return}
+  sessionStorage.setItem('hzAdmin',JSON.stringify(S));msg('mEntrar','',true);ver(true)};
+$('c').onkeydown=e=>{if(e.key==='Enter')$('bEntrar').click()};
+async function buscar(){const q=$('q').value.trim().toLowerCase();$('lista').innerHTML='';msg('mBuscar','Buscando…',true);
+  const r=await api('/admin/api/usuarios?q='+encodeURIComponent(q));if(r.st===403){S=null;ver(false);return}
+  const l=r.j.usuarios||[];if(/^[a-z0-9_.]{3,16}$/.test(q)&&!l.some(x=>x.usuario===q)){const d=await api('/admin/api/usuario?u='+q);if(d.j.ok)l.unshift({usuario:q,creado:d.j.creado})}
+  msg('mBuscar',l.length?'':'No hay cuentas que coincidan',!!l.length);
+  for(const x of l){const b=document.createElement('button');const n=document.createElement('span');n.textContent=x.usuario;const s=document.createElement('small');s.textContent='creada '+fecha(x.creado);b.append(n,s);b.onclick=()=>abrir(x.usuario);$('lista').append(b)}}
+$('bBuscar').onclick=buscar;$('q').onkeydown=e=>{if(e.key==='Enter')buscar()};
+async function abrir(u){actual=u;const r=await api('/admin/api/usuario?u='+encodeURIComponent(u));if(!r.j.ok)return;const d=r.j,R=d.resumen;
+  $('ficha').classList.remove('oculto');$('fNombre').textContent=d.usuario;msg('mReset','',true);$('bReset').disabled=false;
+  const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Experiencia',R.xp],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
+$('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña de '+actual+'? Se cierran sus sesiones y la próxima contraseña que use queda como la nueva.'))return;
+  $('bReset').disabled=true;const r=await api('/admin/api/restablecer?u='+encodeURIComponent(actual),{method:'POST'});
+  if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
+$('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
+comprobar();
+</script></body></html>`;
 
 // ───────── Cuenta: una por usuario. La contraseña se guarda solo como hash (PBKDF2), nunca tal cual.
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -76,7 +189,7 @@ async function hashClave(clave, salt) {
 }
 const igual = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
 export class Cuenta {
-  constructor(state) { this.state = state; }
+  constructor(state, env) { this.state = state; this.env = env; }
   async tokenOk(tok) {
     if (!tok || tok.length !== 64) return false;
     const toks = (await this.state.storage.get('tokens')) || {};
@@ -95,6 +208,10 @@ export class Cuenta {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         d = { usuario, salt: hex(salt), hash: await hashClave(clave, salt), creado: ahora, prog: null };
         await st.put('datos', d); nuevo = true;
+        this.state.waitUntil(registro(this.env).fetch(new Request('https://registro/alta', { method: 'POST', body: JSON.stringify({ usuario, creado: ahora }) })).catch(() => {}));
+      } else if (!d.hash) { // un administrador restableció la contraseña: la que se use ahora queda como la nueva
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        d.salt = hex(salt); d.hash = await hashClave(clave, salt); delete d.restablecida; await st.put('datos', d);
       } else {
         const salt = new Uint8Array(d.salt.match(/../g).map(h => parseInt(h, 16)));
         if (!igual(await hashClave(clave, salt), d.hash)) { fallos.push(ahora); await st.put('fallos', fallos); return json({ error: 'contraseña incorrecta' }, 401); }
@@ -107,6 +224,20 @@ export class Cuenta {
       toks[token] = ahora + 180 * 864e5; await st.put('tokens', toks);
       return json({ ok: true, usuario: d.usuario, token, nuevo, prog: d.prog });
     }
+    // pedidos del panel de administración (el Worker ya comprobó que quien pide es administrador)
+    if (url.pathname === '/admin-info') {
+      const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      const pr = d.prog || {};
+      return json({ ok: true, usuario: d.usuario, creado: d.creado, act: d.act || null, restablecida: d.restablecida || null, sinClave: !d.hash,
+        resumen: { xp: pr.xp | 0, bajas: pr.bt | 0, cabezas: pr.hs | 0, partidas: pr.pj | 0, ganadas: pr.pg | 0, logros: Object.keys(pr.lg || {}).length } });
+    }
+    if (url.pathname === '/admin-reset') {
+      const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      d.hash = ''; d.salt = ''; d.restablecida = Date.now(); await st.put('datos', d);
+      await st.put('tokens', {}); await st.put('fallos', []); // cierra todas sus sesiones
+      return json({ ok: true });
+    }
+    if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
     if (url.pathname === '/prog') { const d = await st.get('datos'); return json({ ok: true, prog: d ? d.prog : null }); }
     if (url.pathname === '/guardar') {

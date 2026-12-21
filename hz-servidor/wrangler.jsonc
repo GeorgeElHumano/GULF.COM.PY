@@ -7,15 +7,19 @@
     "bindings": [
       { "name": "SALA", "class_name": "Sala" },
       { "name": "LOBBY", "class_name": "Lobby" },
-      { "name": "CUENTA", "class_name": "Cuenta" }
+      { "name": "CUENTA", "class_name": "Cuenta" },
+      { "name": "REGISTRO", "class_name": "Registro" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Sala", "Lobby"] },
-    { "tag": "v2", "new_sqlite_classes": ["Cuenta"] }
+    { "tag": "v2", "new_sqlite_classes": ["Cuenta"] },
+    { "tag": "v3", "new_sqlite_classes": ["Registro"] }
   ],
   // el juego le habla en gulf.com.py/hz-api; también queda en workers.dev para pruebas
   "routes": [{ "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" }],
   "workers_dev": true,
+  // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
+  "vars": { "ADMINS": "georgeelhumano" },
   "observability": { "enabled": true }
 }
