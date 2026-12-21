@@ -22,10 +22,10 @@
   // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
   "vars": {
     "ADMINS": "georgeelhumano",
-    // Tebex: token público de la tienda y el número de paquete de Tebex para cada pack de créditos.
+    // Tebex: token público de la tienda y el número de paquete de Tebex para cada pack de Hostile Coins.
     // La clave privada (TEBEX_PRIVADA) y el secreto del webhook (TEBEX_SECRETO) van como secretos en Cloudflare, nunca acá.
     "TEBEX_TOKEN": "",
-    "TEBEX_PAQUETES": "{\"c500\":\"\",\"c1100\":\"\",\"c2400\":\"\",\"c6500\":\"\"}"
+    "TEBEX_PAQUETES": "{\"c300\":\"\",\"c500\":\"\",\"c1100\":\"\",\"c2400\":\"\",\"c6500\":\"\"}"
   },
   "observability": { "enabled": true }
 }

@@ -6,18 +6,20 @@ const MAX_MSG = 6000;              // bytes por mensaje
 const MAX_POR_SEG = { host: 90, cliente: 45 };
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-// ───────── Tienda: créditos (moneda del juego) y skins premium. Solo estéticas: nunca cambian daño, puntería ni nada del juego.
-// Paquetes de créditos en dólares (se cobran en Tebex; el paquete de Tebex con ese precio se configura en TEBEX_PAQUETES)
+// ───────── Tienda: Hostile Coins (moneda del juego) y skins premium. Solo estéticas: nunca cambian daño, puntería ni nada del juego.
+// Paquetes de Hostile Coins en dólares (se cobran en Tebex; el paquete de Tebex con ese precio se configura en TEBEX_PAQUETES)
 const PACKS = {
+  c300:  { creditos: 300,  usd: 2.99 },
   c500:  { creditos: 500,  usd: 4.99 },
   c1100: { creditos: 1100, usd: 9.99 },
   c2400: { creditos: 2400, usd: 19.99 },
   c6500: { creditos: 6500, usd: 49.99 },
 };
-// precio en créditos de cada skin premium (a_ = de arma, sirve para todas las armas; p_ = ropa de personaje)
+// precio en Hostile Coins de cada skin premium (a_ = de arma, sirve para todas las armas; p_ = ropa de personaje)
 const PREMIUM = {
-  a_neon: 500, a_onix: 500, a_hostil: 600, a_cobalto: 500, a_jade: 600, a_magma: 700,
-  p_comando: 900, p_neon: 900, p_hazmat: 800, p_digital: 900, p_flamenco: 800, p_realeza: 1200,
+  // 100 Hostile Coins = US$ 1. Skin de arma: 50 HC (US$ 0,50). Ropa de personaje: 300 HC (US$ 3).
+  a_neon: 50, a_onix: 50, a_hostil: 50, a_cobalto: 50, a_jade: 50, a_magma: 50,
+  p_comando: 300, p_neon: 300, p_hazmat: 300, p_digital: 300, p_flamenco: 300, p_realeza: 300,
 };
 const TEBEX_IPS = ['18.209.80.3', '54.87.231.232'];
 const sha256hex = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -247,9 +249,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
 <p>Restablecer la contraseña cierra todas las sesiones de esta cuenta. La próxima contraseña que se use para entrar queda como la nueva. El progreso no se toca.</p>
 <button id="bReset">Restablecer contraseña</button><div class="msg" id="mReset"></div>
-<h2 style="margin-top:18px">Créditos</h2><dl id="fBill"></dl>
-<p>Para regalar créditos o corregir una compra. Usá un número negativo para descontar.</p>
-<div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar créditos</button></div><div class="msg" id="mCred"></div></div>
+<h2 style="margin-top:18px">Hostile Coins</h2><dl id="fBill"></dl>
+<p>Para regalar Hostile Coins o corregir una compra. Usá un número negativo para descontar.</p>
+<div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar Hostile Coins</button></div><div class="msg" id="mCred"></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -274,13 +276,13 @@ async function buscar(){const q=$('q').value.trim().toLowerCase();$('lista').inn
 $('bBuscar').onclick=buscar;$('q').onkeydown=e=>{if(e.key==='Enter')buscar()};
 async function abrir(u){actual=u;const r=await api('/admin/api/usuario?u='+encodeURIComponent(u));if(!r.j.ok)return;const d=r.j,R=d.resumen;
   $('ficha').classList.remove('oculto');$('fNombre').textContent=d.usuario;msg('mReset','',true);$('bReset').disabled=false;
-  {const b=await api('/admin/api/billetera?u='+encodeURIComponent(u)),bl=$('fBill');bl.innerHTML='';const B=b.j||{};for(const[k,v]of[['Saldo',(B.creditos|0)+' créditos'],['Skins premium',(B.premium||[]).join(', ')||'ninguna'],['Últimos movimientos',(B.movs||[]).map(m=>(m.n>0?'+':'')+m.n+' '+m.m).join(' · ')||'—']]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;bl.append(t,e)}}
+  {const b=await api('/admin/api/billetera?u='+encodeURIComponent(u)),bl=$('fBill');bl.innerHTML='';const B=b.j||{};for(const[k,v]of[['Saldo',(B.creditos|0)+' HC'],['Skins premium',(B.premium||[]).join(', ')||'ninguna'],['Últimos movimientos',(B.movs||[]).map(m=>(m.n>0?'+':'')+m.n+' '+m.m).join(' · ')||'—']]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;bl.append(t,e)}}
   const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Nivel',R.nivel],['Experiencia',R.xp],['Mejor racha',R.racha+' días'],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
 $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña de '+actual+'? Se cierran sus sesiones y la próxima contraseña que use queda como la nueva.'))return;
   $('bReset').disabled=true;const r=await api('/admin/api/restablecer?u='+encodeURIComponent(actual),{method:'POST'});
   if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
-$('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual||!n)return;if(!confirm((n>0?'¿Dar ':'¿Descontar ')+Math.abs(n)+' créditos a '+actual+'?'))return;
-  const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' créditos',true)}else msg('mCred','No se pudo')};
+$('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual||!n)return;if(!confirm((n>0?'¿Dar ':'¿Descontar ')+Math.abs(n)+' HC a '+actual+'?'))return;
+  const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' HC',true)}else msg('mCred','No se pudo')};
 $('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
 comprobar();
 </script></body></html>`;
@@ -363,7 +365,7 @@ export class Cuenta {
       if (!precio) return json({ error: 'no existe' }, 400);
       const b = (await st.get('bill')) || { c: 0, p: {} };
       if (b.p[item]) return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), ya: true });
-      if (b.c < precio) return json({ error: 'créditos insuficientes', creditos: b.c }, 402);
+      if (b.c < precio) return json({ error: 'Hostile Coins insuficientes', creditos: b.c }, 402);
       b.c -= precio; b.p[item] = Date.now(); await st.put('bill', b);
       const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: -precio, m: 'compra ' + item }); await st.put('movs', h.slice(0, 50));
       return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) });
