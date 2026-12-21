@@ -8,8 +8,8 @@ const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...cors } });
 const codigo = () => Array.from({ length: 6 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
@@ -43,9 +43,82 @@ export default {
       const obj = env.SALA.get(env.SALA.idFromName(sala));
       return obj.fetch(req);
     }
+    // cuentas: usuario y contraseña; la primera contraseña que se usa con un usuario nuevo queda como la suya
+    if (ruta === '/cuenta/entrar' && req.method === 'POST') {
+      let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      const usuario = String(d.usuario || '').trim().toLowerCase();
+      const clave = String(d.clave || '');
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      if (clave.length < 4 || clave.length > 64) return json({ error: 'contraseña inválida' }, 400);
+      return cuenta(env, usuario).fetch(new Request('https://cuenta/entrar', { method: 'POST', body: JSON.stringify({ usuario, clave }) }));
+    }
+    if (ruta === '/cuenta/progreso') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase();
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      if (req.method === 'GET') return cuenta(env, usuario).fetch(new Request('https://cuenta/prog', { headers: { 'x-tok': tok } }));
+      if (req.method === 'PUT') {
+        const cuerpo = await req.text();
+        if (cuerpo.length > 60_000) return json({ error: 'demasiado grande' }, 413);
+        return cuenta(env, usuario).fetch(new Request('https://cuenta/guardar', { method: 'PUT', headers: { 'x-tok': tok }, body: cuerpo }));
+      }
+    }
     return json({ error: 'no encontrado' }, 404);
   },
 };
+const cuenta = (env, u) => env.CUENTA.get(env.CUENTA.idFromName(u));
+
+// ───────── Cuenta: una por usuario. La contraseña se guarda solo como hash (PBKDF2), nunca tal cual.
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function hashClave(clave, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256));
+}
+const igual = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+export class Cuenta {
+  constructor(state) { this.state = state; }
+  async tokenOk(tok) {
+    if (!tok || tok.length !== 64) return false;
+    const toks = (await this.state.storage.get('tokens')) || {};
+    return !!toks[tok] && toks[tok] > Date.now();
+  }
+  async fetch(req) {
+    const url = new URL(req.url), st = this.state.storage;
+    if (url.pathname === '/entrar') {
+      const { usuario, clave } = await req.json();
+      const ahora = Date.now();
+      let d = await st.get('datos');
+      const fallos = ((await st.get('fallos')) || []).filter(t => ahora - t < 600_000);
+      if (fallos.length >= 8) return json({ error: 'demasiados intentos' }, 429);
+      let nuevo = false;
+      if (!d) { // usuario nuevo: esta contraseña queda como la suya
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        d = { usuario, salt: hex(salt), hash: await hashClave(clave, salt), creado: ahora, prog: null };
+        await st.put('datos', d); nuevo = true;
+      } else {
+        const salt = new Uint8Array(d.salt.match(/../g).map(h => parseInt(h, 16)));
+        if (!igual(await hashClave(clave, salt), d.hash)) { fallos.push(ahora); await st.put('fallos', fallos); return json({ error: 'contraseña incorrecta' }, 401); }
+      }
+      await st.put('fallos', []);
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+      const toks = (await st.get('tokens')) || {};
+      for (const [t, v] of Object.entries(toks)) if (v < ahora) delete toks[t];
+      const lista = Object.entries(toks).sort((a, b) => a[1] - b[1]); while (lista.length >= 10) delete toks[lista.shift()[0]];
+      toks[token] = ahora + 180 * 864e5; await st.put('tokens', toks);
+      return json({ ok: true, usuario: d.usuario, token, nuevo, prog: d.prog });
+    }
+    if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/prog') { const d = await st.get('datos'); return json({ ok: true, prog: d ? d.prog : null }); }
+    if (url.pathname === '/guardar') {
+      let prog; try { prog = JSON.parse(await req.text()).prog; } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      if (!prog || typeof prog !== 'object') return json({ error: 'datos inválidos' }, 400);
+      const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      d.prog = prog; d.act = Date.now(); await st.put('datos', d);
+      return json({ ok: true });
+    }
+    return json({ error: 'no encontrado' }, 404);
+  }
+}
 
 // ───────── Lobby: lista de salas públicas y cuántos lugares tienen
 export class Lobby {
@@ -131,10 +204,9 @@ export class Sala {
     const salir = () => {
       if (!this.jug.has(id)) return;
       this.jug.delete(id);
-      if (id === this.host) { // sin anfitrión no hay partida: se avisa a todos
-        this.todos({ t: 'cerrada', motivo: 'anfitrion' });
-        for (const [, o] of this.jug) try { o.ws.close(1000, 'fin'); } catch (e) {}
-        this.jug.clear(); this.host = null; this.empezada = false;
+      if (id === this.host) { // el anfitrión se fue: el que sigue toma la partida desde donde estaba
+        if (this.jug.size) { this.host = this.jug.keys().next().value; this.todos({ t: 'host', id: this.host, sale: id }); this.todos({ t: 'jugadores', jugadores: this.lista() }); }
+        else { this.host = null; this.empezada = false; }
       } else {
         this.enviar(this.host, { t: 'sale', id });
         this.todos({ t: 'jugadores', jugadores: this.lista() });
