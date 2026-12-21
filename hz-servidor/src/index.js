@@ -20,6 +20,8 @@ const PREMIUM = {
   // 100 Hostile Coins = US$ 1. Skin de arma: 50 HC (US$ 0,50). Ropa de personaje: 300 HC (US$ 3).
   a_neon: 50, a_onix: 50, a_hostil: 50, a_cobalto: 50, a_jade: 50, a_magma: 50,
   p_comando: 300, p_neon: 300, p_hazmat: 300, p_digital: 300, p_flamenco: 300, p_realeza: 300,
+  // personajes completos de Mixamo (solo se ven distintos; reciben los tiros igual que el soldado base)
+  p_mx_esqueleto: 300, p_mx_vampiro: 300, p_mx_exo: 300, p_mx_alien: 300, p_mx_caballero: 300, p_mx_pirata: 300, p_mx_payaso: 300, p_mx_piloto: 300, p_mx_ninja: 300, p_mx_polizombi: 300,
 };
 const TEBEX_IPS = ['18.209.80.3', '54.87.231.232'];
 const sha256hex = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
