@@ -1417,7 +1417,7 @@ function armaEnMano(e,ey,d,A,f,g,luz){const o=girarY(e,g.o),lj=Math.hypot(e.x-ca
 let vmA=null,vmArma=null,vmSaca=1,vmTiro=9;
 function vistaArma(proy,dt){const p=P,w=armaDe(p),d=w.def,a=PJ.arm.a[d.k],m=PJ.mod[p.at.m],S=suave;vmKick=Math.max(0,vmKick-dt*9);fogonazo-=dt;vmTiro=vmKick>=.97?0:vmTiro+dt;gl.clear(gl.DEPTH_BUFFER_BIT);
   if(!vmA)vmA=nuevaAnim();if(vmArma!==w){vmArma=w;vmSaca=0;vmTiro=9}vmSaca=Math.min(1,vmSaca+dt/.28);
-  const f=fases(p,d,vmTiro),bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.01):0;sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*9);adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);
+  const f=fases(p,d,vmTiro),bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.01):0;sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);
   const K=adsK*adsK*(3-2*adsK),baja=(1-S(0,1,vmSaca))*.3,larga=d.slot===1,mir=cfg.mano==='izq'?-1:1; // zurdo: la misma vista en espejo
   const o=[(larga?.15:.13)*(1-K)+(larga?.082:.07)*K-f.inc*.05+bob*(1-K)-sprK*.04,(larga?-.2:-.19)*(1-K)+(larga?-.148:-.135)*K-baja+f.inc*(larga?.1:.085)-sprK*.05+Math.abs(bob)*.6*(1-K),(larga?-.34:-.44)*(1-K)+(larga?-.25:-.33)*K+vmKick*.035-f.inc*.1];
   if(p.lanza!==undefined&&p.lanza<9)p.lanza+=dt;const tira=p.lanza<.5?p.lanza/.5:-1,manos=usando&&(puedePlantar()||puedeDesactivar());if(tira>=0)o[1]-=Math.sin(tira*Math.PI)*.07;if(manos)o[1]-=.3;
@@ -1439,7 +1439,7 @@ function vistaArma(proy,dt){const p=P,w=armaDe(p),d=w.def,a=PJ.arm.a[d.k],m=PJ.m
 // la carga sostenida con las dos manos; al plantar, baja al piso y la derecha marca el código
 let cgK=0;
 function vistaCarga(proy,dt){const p=P,m=PJ.mod[p.at.m],w=armaDe(p),mir=cfg.mano==='izq'?-1:1,planta=plantando()&&puedePlantar(),i=PJ.anim.i;vmKick=0;fogonazo=0;gl.clear(gl.DEPTH_BUFFER_BIT);if(!vmA)vmA=nuevaAnim();if(vmArma!==w){vmArma=w;vmSaca=0}vmSaca=Math.min(1,vmSaca+dt/.3);cgK+=((planta?1:0)-cgK)*Math.min(1,dt*7);
-  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*9);const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.02:.009):0,baja=(1-suave(0,1,vmSaca))*.35,o=[bob,-.27+Math.abs(bob)*.6-baja-sprK*.06-cgK*.03,-.56-cgK*.04],a=.5+cgK*.12,q=[Math.sin(a/2),0,0,Math.cos(a/2)],luz=luzEn(p.x,p.z,p.py+1.3),en=v=>sum(o,qVec(q,v));
+  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.02:.009):0,baja=(1-suave(0,1,vmSaca))*.35,o=[bob,-.27+Math.abs(bob)*.6-baja-sprK*.06-cgK*.03,-.56-cgK*.04],a=.5+cgK*.12,q=[Math.sin(a/2),0,0,Math.cos(a/2)],luz=luzEn(p.x,p.z,p.py+1.3),en=v=>sum(o,qVec(q,v));
   vpAct=mult(proy,new Float32Array([mir,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));vmA.t+=dt;muestra(vmA.S,vmA.H,'pQuieto',.4,2,true);armarHuesos(m,vmA,0);
   for(const[L,sg]of[['Left',-1],['Right',1]]){const tecla=sg>0&&cgK>.5,u=tiempoTot*7,meta=tecla?en([.015+Math.sin(u*.9)*.028,.17+Math.max(0,Math.sin(u))*.03,.02]):en([sg*.135,.085,.045]),c0=[PB[i[L+'Arm']*3],PB[i[L+'Arm']*3+1],PB[i[L+'Arm']*3+2]];let s0=[sg*.2,-.36,-.06];const e=sum(s0,meta,-1),l=lar(e);if(l>.5)s0=sum(meta,e,.5/l);const mv=sum(s0,c0,-1);
     for(let b=i[L+'Arm'];b<=i[L+'HandIndex3'];b++)ponerHueso(m,b,[...QB.subarray(b*4,b*4+4)],sum([PB[b*3],PB[b*3+1],PB[b*3+2]],mv));asir(m,L,PJ.gu.g[tecla?'tecla':'bloque'],q,meta,[sg*.8,-1,.2])}
@@ -1970,9 +1970,11 @@ function actualizarJugador(dt){const p=P;if(!p.vivo)return;p.cd-=dt;p.retro*=Mat
   let dispara=fuego||ratonFuego||pad.fuego;
   if(cfg.auto&&!dispara&&!armaDe(p).def.melee){const o=[p.x,ojoDe(p),p.z],d=dirDe(p.yaw,p.pitch),tm=rayoMuro(o[0],o[2],d[0],d[2],70);
     for(const t of ents)if(t.vivo&&rival(t,p)){const by=pies(t),cu=PJ.listo?tocaCuerpo(t,o,d):false,a=cu===false?rayoCaja(o,d,[t.x-.3,by,t.z-.3],[t.x+.3,by+1.84,t.z+.3]):cu?cu.a:-1;if(a>=0&&a<tm&&libre(o[0],o[1],o[2],t.x,by+1.2,t.z)){dispara=true;break}}}
+  if(dispara&&(p.corre||correrBtn||sprK>.05)){if(p.corre||sprK>.05)p.salioCorrer=Math.max(p.salioCorrer||0,.16);p.corre=false;correrBtn=false} // disparar corta la corrida: primero se levanta el arma
   asistObj=buscarAsist(p);if(asistObj&&!quieto&&(dispara||p.mov||miradas.size>0||Math.abs(pad.mx)+Math.abs(pad.mz)>.1)){const f=1-Math.exp(-(dispara?3.4:1.8)*dt);p.yaw=envolver(p.yaw+asistObj.ey*f);p.pitch=clamp(p.pitch+asistObj.ep*f*(dispara?.25:.6),-1.35,1.35)}
   if((p.kAcP||p.kAcY)&&tiempoTot-(p.ultT??-9)>60/(armaDe(p).def.rpm||600)+.1){const f=1-Math.exp(-9*dt),dp=p.kAcP*f,dy=p.kAcY*f;p.pitch=clamp(p.pitch-dp*.6,-1.35,1.35);p.yaw=envolver(p.yaw-dy*.6);p.kAcP-=dp;p.kAcY-=dy;if(Math.abs(p.kAcP)+Math.abs(p.kAcY)<1e-4)p.kAcP=p.kAcY=0}
   if(p.corre)p.salioCorrer=.16;else if(p.salioCorrer>0){p.salioCorrer-=dt;p.cd=Math.max(p.cd,p.salioCorrer)} // al frenar tarda un instante en poder tirar
+  if(sprK>.3)p.cd=Math.max(p.cd,.016); // con el arma todavía baja por la corrida, no sale el tiro
   if(dispara&&!quieto&&!tiendaAbierta)dispararJugador();
   if(quieto&&G.fase==='congelado')p.cd=Math.max(p.cd,0)}
 cv.addEventListener('pointerdown',e=>{if(!enJuego||pausado)return;iniciarAudio();
@@ -2122,7 +2124,7 @@ function dibujarArmaVista(proy,dt){if(PJ.listo&&armaDe(P).def.carga)return vista
   const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},t=p.rec>0&&!d.melee?1-p.rec/d.rl:-1,inc=t<0?0:ss(0,.12,t)*(1-ss(.88,1,t));
   const manual=!d.melee&&(d.rpm<100||d.k==='tronador'),cic=manual&&t<0&&p.cd>0?Math.sin(Math.PI*ss(.3,.78,1-p.cd/(60/d.rpm))):0;
   const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.012):0;
-  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*9);adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);const lado=cfg.mano==='izq'?-1:1,X=(lado*(.21-inc*.12-sprK*.07)+bob)*(1-adsK),Y=-.19+adsK*.118+inc*.085-sprK*.05+Math.abs(bob)*.6*(1-adsK)+vmKick*.012,Z=-.42+adsK*.08+vmKick*.05+inc*.03,L=d.L,g=[.2,.21,.24],giro=-.06*lado*(1-adsK)-inc*.8*lado-sprK*.55*lado,v=(ox,oy,oz,sx,sy,sz,c)=>caja(X,Y,Z,giro,ox,oy,oz,sx,sy,sz,c);
+  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);const lado=cfg.mano==='izq'?-1:1,X=(lado*(.21-inc*.12-sprK*.07)+bob)*(1-adsK),Y=-.19+adsK*.118+inc*.085-sprK*.05+Math.abs(bob)*.6*(1-adsK)+vmKick*.012,Z=-.42+adsK*.08+vmKick*.05+inc*.03,L=d.L,g=[.2,.21,.24],giro=-.06*lado*(1-adsK)-inc*.8*lado-sprK*.55*lado,v=(ox,oy,oz,sx,sy,sz,c)=>caja(X,Y,Z,giro,ox,oy,oz,sx,sy,sz,c);
   const guante=p.col,acero=[.5,.51,.54];
   if(d.melee){const a=vmKick*.25;v(0,.02+a,-.2-a,.012,.055,.27,d.c);v(0,0,-.02,.03,.045,.12,g);v(.01,-.05,.05,.07,.09,.13,guante);return}
   const esc=d.cat==='Escopetas',rev=d.k==='cobre',pist=d.slot===2&&!rev;
