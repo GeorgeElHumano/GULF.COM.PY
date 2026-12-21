@@ -173,7 +173,7 @@ async function buscar(){const q=$('q').value.trim().toLowerCase();$('lista').inn
 $('bBuscar').onclick=buscar;$('q').onkeydown=e=>{if(e.key==='Enter')buscar()};
 async function abrir(u){actual=u;const r=await api('/admin/api/usuario?u='+encodeURIComponent(u));if(!r.j.ok)return;const d=r.j,R=d.resumen;
   $('ficha').classList.remove('oculto');$('fNombre').textContent=d.usuario;msg('mReset','',true);$('bReset').disabled=false;
-  const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Experiencia',R.xp],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
+  const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Nivel',R.nivel],['Experiencia',R.xp],['Mejor racha',R.racha+' días'],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
 $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña de '+actual+'? Se cierran sus sesiones y la próxima contraseña que use queda como la nueva.'))return;
   $('bReset').disabled=true;const r=await api('/admin/api/restablecer?u='+encodeURIComponent(actual),{method:'POST'});
   if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
@@ -229,7 +229,7 @@ export class Cuenta {
       const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
       const pr = d.prog || {};
       return json({ ok: true, usuario: d.usuario, creado: d.creado, act: d.act || null, restablecida: d.restablecida || null, sinClave: !d.hash,
-        resumen: { xp: pr.xp | 0, bajas: pr.bt | 0, cabezas: pr.hs | 0, partidas: pr.pj | 0, ganadas: pr.pg | 0, logros: Object.keys(pr.lg || {}).length } });
+        resumen: { nivel: Math.floor((1 + Math.sqrt(1 + (pr.xp | 0) / 25)) / 2), racha: pr.rmax | 0, xp: pr.xp | 0, bajas: pr.bt | 0, cabezas: pr.hs | 0, partidas: pr.pj | 0, ganadas: pr.pg | 0, logros: Object.keys(pr.lg || {}).length } });
     }
     if (url.pathname === '/admin-reset') {
       const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
