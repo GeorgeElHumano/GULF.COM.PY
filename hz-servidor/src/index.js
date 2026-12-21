@@ -193,7 +193,11 @@ export class Cuenta {
   async tokenOk(tok) {
     if (!tok || tok.length !== 64) return false;
     const toks = (await this.state.storage.get('tokens')) || {};
-    return !!toks[tok] && toks[tok] > Date.now();
+    if (!toks[tok] || toks[tok] <= Date.now()) return false;
+    // sesión deslizante: cada vez que se usa, vuelve a durar 180 días (se escribe como mucho una vez por día)
+    const nuevo = Date.now() + 180 * 864e5;
+    if (nuevo - toks[tok] > 864e5) { toks[tok] = nuevo; await this.state.storage.put('tokens', toks); }
+    return true;
   }
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
