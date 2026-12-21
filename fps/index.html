@@ -18,7 +18,11 @@
 /* Plan: tinta azul noche + hueso + ocre (Zapadores) + verde azulado (Vigías). Saira Condensed para cifras y títulos, Saira para texto. El plano del mapa es la pieza fuerte del menú. */
 :root{--tinta:#141A26;--tinta2:#1C2232;--hueso:#F1E9D8;--ocre:#F26A1B;--verde:#4FB3C4;--rojo:#d2523f;--gris:#A9B1C4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--tinta);color:var(--hueso);font-family:Saira,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+/* el documento nunca se desplaza: si Safari lo corre (teclado, barra, giro), los toques caen corridos */
+body{position:fixed;inset:0;width:100%}
+/* 16px o más evita que el iPhone acerque la pantalla al tocar un campo de texto */
+input:not([type=range]):not([type=checkbox]){font-size:16px!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--tinta);color:var(--hueso);font-family:Saira,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ocre);outline-offset:2px}
 .num{font-family:"Saira Condensed",Saira,sans-serif;font-weight:700}
@@ -2518,6 +2522,13 @@ function pintarProg(){const nv=nivJug(),x0=xpDe(nv),x1=xpDe(nv+1);$('prNivel').t
 document.querySelector('[data-pan=panProg]').addEventListener('click',pintarProg);
 // siempre horizontal: en vertical se muestra el aviso y la partida queda en pausa
 const mqGira=matchMedia('(orientation:portrait) and (pointer:coarse)');
+// Safari a veces deja la página corrida (al abrir/cerrar el teclado, al mostrarse la barra o al girar)
+// y entonces el toque elige el botón de arriba: volvemos todo a su lugar.
+const enCero=()=>{const d=document.scrollingElement||document.documentElement;if(scrollX||scrollY||d.scrollTop||document.body.scrollTop){scrollTo(0,0);d.scrollTop=0;document.body.scrollTop=0}};
+const enCeroLuego=()=>{enCero();setTimeout(enCero,120);setTimeout(enCero,450)};
+['scroll','resize','orientationchange','pageshow','focusout'].forEach(ev=>addEventListener(ev,enCeroLuego,{passive:true}));
+if(window.visualViewport){visualViewport.addEventListener('resize',enCeroLuego);visualViewport.addEventListener('scroll',enCeroLuego)}
+document.addEventListener('visibilitychange',enCeroLuego);enCeroLuego();
 const alGirar=()=>{if(mqGira.matches&&enJuego&&!pausado&&!G.fin)pausar(true)};
 mqGira.addEventListener?mqGira.addEventListener('change',alGirar):mqGira.addListener(alGirar);
 const fijarHorizontal=()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');r&&r.catch&&r.catch(()=>{})}catch(e){}};
