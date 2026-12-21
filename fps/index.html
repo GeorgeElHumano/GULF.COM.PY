@@ -2311,7 +2311,7 @@ toque('eAnt',()=>cambiarEspec(-1));toque('eSig',()=>cambiarEspec(1));toque('eLib
 const CATS=['Pistolas','Escopetas','Subfusiles','Fusiles','Precisión','Ametralladoras','Equipo'];let tCat='Pistolas';
 const catsVisibles=()=>G.modo==='duelo'?CATS.slice(0,6):CATS;
 const puedeComprar=()=>enJuego&&P.vivo&&(G.modo==='duelo'||(G.modo==='rondas'&&(G.fase==='congelado'||(G.fase==='vivo'&&G.compraT>0))));
-function abrirTienda(){if(!puedeComprar())return;tiendaAbierta=true;soltarRaton();fuego=ratonFuego=false;if(!catsVisibles().includes(tCat))tCat='Pistolas';pintarTienda();$('tienda').classList.remove('oculto')}
+function abrirTienda(){if(!puedeComprar())return;tiendaAbierta=true;soltarRaton();fuego=ratonFuego=false;if(!catsVisibles().includes(tCat))tCat='Pistolas';if(G.tut&&G.tut.paso===0)tCat='Fusiles';pintarTienda();$('tienda').classList.remove('oculto')}
 function cerrarTienda(){tiendaAbierta=false;$('tienda').classList.add('oculto')}
 $('tCerrar').onclick=cerrarTienda;
 const rgb=c=>`rgb(${c.map(v=>Math.min(255,v*255)|0)})`;
@@ -2645,14 +2645,14 @@ const PACKS_HZ=[['c300',300,0,2.99],['c500',500,0,4.99],['c1100',1000,100,9.99],
 const PREMIUM_HZ={a_neon:50,a_onix:50,a_hostil:50,a_cobalto:50,a_jade:50,a_magma:50,p_comando:300,p_neon:300,p_hazmat:300,p_digital:300,p_flamenco:300,p_realeza:300};
 let catAbierto=null;
 const guardarBill=()=>{try{localStorage.setItem('hz.bill',JSON.stringify(BILL))}catch(e){}};
-function ponerBill(j){BILL.u=CUENTA.u;BILL.c=j.creditos|0;BILL.p=Object.fromEntries((j.premium||[]).map(x=>[x,1]));guardarBill();if(!$('panTienda').classList.contains('oculto'))pintarTienda()}
+function ponerBill(j){BILL.u=CUENTA.u;BILL.c=j.creditos|0;BILL.p=Object.fromEntries((j.premium||[]).map(x=>[x,1]));guardarBill();if(!$('panTienda').classList.contains('oculto'))pintarSkins()}
 async function cargarBill(){if(!CUENTA.tok)return;try{const r=await fetch(API+'/cuenta/billetera?u='+encodeURIComponent(CUENTA.u),{headers:{'Authorization':'Bearer '+CUENTA.tok}});if(r.ok)ponerBill(await r.json())}catch(e){}}
-async function cargarCatalogo(){try{const j=await(await fetch(API+'/tienda/catalogo')).json();catAbierto=!!j.abierta;for(const k in j.premium||{})PREMIUM_HZ[k]=j.premium[k];for(const q of PACKS_HZ){const x=j.packs&&j.packs[q[0]];if(x)q[3]=x.usd}}catch(e){catAbierto=false}if(!$('panTienda').classList.contains('oculto'))pintarTienda()}
+async function cargarCatalogo(){try{const j=await(await fetch(API+'/tienda/catalogo')).json();catAbierto=!!j.abierta;for(const k in j.premium||{})PREMIUM_HZ[k]=j.premium[k];for(const q of PACKS_HZ){const x=j.packs&&j.packs[q[0]];if(x)q[3]=x.usd}}catch(e){catAbierto=false}if(!$('panTienda').classList.contains('oculto'))pintarSkins()}
 const usd=v=>'US$ '+v.toFixed(2);
 function swatchA(Z){return Z.pt===3?`repeating-linear-gradient(115deg,${gamma(Z.a)} 0 9px,${gamma(Z.b)} 9px 15px)`:Z.pt===2?`repeating-linear-gradient(45deg,${gamma(Z.a)} 0 6px,${gamma(Z.b)} 6px 8px),${gamma(Z.a)}`:Z.pt===1?`linear-gradient(135deg,${gamma(Z.a)} 0 35%,${gamma(Z.b)} 35% 60%,${gamma(Z.d||Z.a)} 60%)`:`linear-gradient(160deg,${gamma(Z.a.map(x=>Math.min(1,x*1.8+.02)))},${gamma(Z.a)})`}
 function swatchP(Z){const rgb=c=>'rgb('+c.map(x=>Math.round(Math.min(1,x)*255)).join(',')+')';return Z.c3?`linear-gradient(135deg,${rgb(Z.c)} 0 35%,${rgb(Z.c2)} 35% 60%,${rgb(Z.c3)} 60%)`:rgb(Z.c)}
 function tiEstado(t,ok){const e=$('tiEstado');e.textContent=t||'';e.style.color=ok?'#7be07b':''}
-function pintarTienda(){const con=!!CUENTA.tok;$('tiFuera').classList.toggle('oculto',con);$('tiSaldo').textContent=con&&BILL.u===CUENTA.u?BILL.c.toLocaleString('es-PY'):'—';
+function pintarSkins(){const con=!!CUENTA.tok;$('tiFuera').classList.toggle('oculto',con);$('tiSaldo').textContent=con&&BILL.u===CUENTA.u?BILL.c.toLocaleString('es-PY'):'—';
   const pk=$('tiPacks');pk.textContent='';
   for(const[id,c,bonus,precio]of PACKS_HZ){const t=nodo('div',null,'tiPack'),b=nodo('b'),m=nodo('i',null,'moneda'),sm=nodo('small'),u=nodo('span',usd(precio),'usd'),bt=nodo('button','Comprar');
     b.append(m,(c+bonus).toLocaleString('es-PY'));if(bonus)sm.append(c.toLocaleString('es-PY')+' + ',nodo('em','bonus'),' '+bonus.toLocaleString('es-PY'));
@@ -2662,8 +2662,8 @@ function pintarTienda(){const con=!!CUENTA.tok;$('tiFuera').classList.toggle('oc
     sw.style.background=arma?swatchA(Z):swatchP(Z);
     if(mia)sm.append(nodo('em','Tuya'));else{sm.append(nodo('i',null,'moneda ch'),pre.toLocaleString('es-PY'))}
     if(!mia){bt.textContent='Comprar';bt.onclick=()=>comprarPrem(id,Z.n,pre)}
-    else if(arma){const todas=Object.values(ARMAS).filter(d=>d.cat).every(d=>skinDe(d.k)===i);bt.textContent=todas?'En uso':'Usar en todas';bt.className='sec';bt.disabled=todas;bt.onclick=()=>{for(const d of Object.values(ARMAS))if(d.cat)PR.sk[d.k]=i;guardarPR();clic();pintarTienda()}}
-    else{const uso=skinPropia()===i;bt.textContent=uso?'En uso':'Usar';bt.className='sec';bt.disabled=uso;bt.onclick=()=>{SKP=i;try{localStorage.setItem('hz.skp',i)}catch(e){}clic();pintarTienda()}}
+    else if(arma){const todas=Object.values(ARMAS).filter(d=>d.cat).every(d=>skinDe(d.k)===i);bt.textContent=todas?'En uso':'Usar en todas';bt.className='sec';bt.disabled=todas;bt.onclick=()=>{for(const d of Object.values(ARMAS))if(d.cat)PR.sk[d.k]=i;guardarPR();clic();pintarSkins()}}
+    else{const uso=skinPropia()===i;bt.textContent=uso?'En uso':'Usar';bt.className='sec';bt.disabled=uso;bt.onclick=()=>{SKP=i;try{localStorage.setItem('hz.skp',i)}catch(e){}clic();pintarSkins()}}
     t.append(sw,nodo('b',Z.n),sm,bt);cont.append(t)};
   const ta=$('tiArmas'),tr=$('tiRopa');ta.textContent='';tr.textContent='';SKINS_A.forEach((Z,i)=>{if(Z.pid)item(ta,Z,i,true)});SKINS_P.forEach((Z,i)=>{if(Z.pid)item(tr,Z,i,false)})}
 async function comprarPrem(id,nombre,precio){clic();if(!CUENTA.tok){abrirAcceso('menu',()=>{cargarBill()});return}
@@ -2672,7 +2672,7 @@ async function comprarPrem(id,nombre,precio){clic();if(!CUENTA.tok){abrirAcceso(
   try{const r=await fetch(API+'/cuenta/comprar?u='+encodeURIComponent(CUENTA.u),{method:'POST',headers:{'Authorization':'Bearer '+CUENTA.tok,'Content-Type':'application/json'},body:JSON.stringify({item:id})});const j=await r.json().catch(()=>({}));
     if(r.status===401){tiEstado('');abrirAcceso('vencida');return}if(!r.ok){tiEstado(r.status===402?'No te alcanzan las Hostile Coins':'No se pudo comprar');if(j.creditos!==undefined)ponerBill({creditos:j.creditos,premium:Object.keys(BILL.p)});return}
     ponerBill(j);tiEstado('');avisoProg('Skin desbloqueada',nombre,['Ya la podés usar'])}catch(e){tiEstado('No se pudo conectar con el servidor')}}
-async function comprarPack(pack){clic();if(!CUENTA.tok){abrirAcceso('menu',()=>{cargarBill();pintarTienda()});return}
+async function comprarPack(pack){clic();if(!CUENTA.tok){abrirAcceso('menu',()=>{cargarBill();pintarSkins()});return}
   // la ventana de pago se abre en el mismo toque (si no, el iPhone la bloquea) y después se le pone el link
   let w=null;try{w=window.open('','_blank')}catch(e){}tiEstado('Preparando el pago…',true);
   try{const r=await fetch(API+'/tienda/pagar?u='+encodeURIComponent(CUENTA.u),{method:'POST',headers:{'Authorization':'Bearer '+CUENTA.tok,'Content-Type':'application/json'},body:JSON.stringify({pack})});const j=await r.json().catch(()=>({}));
@@ -2680,7 +2680,7 @@ async function comprarPack(pack){clic();if(!CUENTA.tok){abrirAcceso('menu',()=>{
     if(w)w.location.href=j.url;else location.href=j.url;tiEstado('Completá el pago en la otra pestaña. Las Hostile Coins aparecen acá solas.',true);esperarCreditos()}catch(e){if(w)w.close();tiEstado('No se pudo conectar con el servidor')}}
 // después de pagar: revisa el saldo varias veces hasta que llegue el aviso de Tebex
 function esperarCreditos(){const c0=BILL.c;let n=0;const t=setInterval(async()=>{n++;await cargarBill();if(BILL.c>c0){clearInterval(t);tiEstado('');avisoProg('Hostile Coins recibidas','+'+(BILL.c-c0).toLocaleString('es-PY'),['¡Gracias por apoyar Hostile Zone!'])}else if(n>=40)clearInterval(t)},6000)}
-document.querySelector('[data-pan=panTienda]').addEventListener('click',()=>{pintarTienda();cargarBill();cargarCatalogo()});
+document.querySelector('[data-pan=panTienda]').addEventListener('click',()=>{pintarSkins();cargarBill();cargarCatalogo()});
 $('tiEntrar').onclick=()=>{clic();abrirAcceso('menu',()=>{cargarBill()})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CUENTA.tok&&!enJuego)cargarBill()});
 {const q=new URLSearchParams(location.search).get('compra');if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>{const b=document.querySelector('[data-pan=panTienda]');b&&b.click();if(q==='ok'){tiEstado('¡Gracias! Tus Hostile Coins llegan en unos segundos.',true);esperarCreditos()}else tiEstado('El pago se canceló. No se cobró nada.')},1600)}}
