@@ -24,8 +24,8 @@
     "ADMINS": "georgeelhumano",
     // Tebex: token público de la tienda y el número de paquete de Tebex para cada pack de Hostile Coins.
     // La clave privada (TEBEX_PRIVADA) y el secreto del webhook (TEBEX_SECRETO) van como secretos en Cloudflare, nunca acá.
-    "TEBEX_TOKEN": "",
-    "TEBEX_PAQUETES": "{\"c300\":\"\",\"c500\":\"\",\"c1100\":\"\",\"c2400\":\"\",\"c6500\":\"\"}"
+    "TEBEX_TOKEN": "15mjj-7cdfd2e78b1f50546b37eae3d2a17d1f81f84383",
+    "TEBEX_PAQUETES": "{\"c300\":\"7896736\",\"c500\":\"7896738\",\"c1100\":\"7896748\",\"c2400\":\"7896799\",\"c6500\":\"7896800\"}"
   },
   "observability": { "enabled": true }
 }
