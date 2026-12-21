@@ -154,6 +154,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 </section></main>
 <script>
 const $=i=>document.getElementById(i);let S=JSON.parse(sessionStorage.getItem('hzAdmin')||'null'),actual='';
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')&&h.get('u')){S={u:h.get('u'),tok:h.get('t')};sessionStorage.setItem('hzAdmin',JSON.stringify(S));history.replaceState(null,'',location.pathname)}}
 const api=(r,o={})=>fetch('/hz-api'+r,{...o,headers:{...(o.headers||{}),'Authorization':'Bearer '+(S&&S.tok),'x-usuario':S&&S.u,'Content-Type':'application/json'}}).then(async x=>({st:x.status,j:await x.json().catch(()=>({}))}));
 const fecha=t=>t?new Date(t).toLocaleString('es-PY'):'—';
 function msg(id,t,ok){const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'mal')}
