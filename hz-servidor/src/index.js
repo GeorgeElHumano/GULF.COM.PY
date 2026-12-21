@@ -6,6 +6,26 @@ const MAX_MSG = 6000;              // bytes por mensaje
 const MAX_POR_SEG = { host: 90, cliente: 45 };
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// ───────── Tienda: créditos (moneda del juego) y skins premium. Solo estéticas: nunca cambian daño, puntería ni nada del juego.
+// Paquetes de créditos en dólares (se cobran en Tebex; el paquete de Tebex con ese precio se configura en TEBEX_PAQUETES)
+const PACKS = {
+  c500:  { creditos: 500,  usd: 4.99 },
+  c1100: { creditos: 1100, usd: 9.99 },
+  c2400: { creditos: 2400, usd: 19.99 },
+  c6500: { creditos: 6500, usd: 49.99 },
+};
+// precio en créditos de cada skin premium (a_ = de arma, sirve para todas las armas; p_ = ropa de personaje)
+const PREMIUM = {
+  a_neon: 500, a_onix: 500, a_hostil: 600, a_cobalto: 500, a_jade: 600, a_magma: 700,
+  p_comando: 900, p_neon: 900, p_hazmat: 800, p_digital: 900, p_flamenco: 800, p_realeza: 1200,
+};
+const TEBEX_IPS = ['18.209.80.3', '54.87.231.232'];
+const sha256hex = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+async function hmacHex(clave, dato) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(dato)));
+}
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
@@ -45,6 +65,24 @@ export default {
     }
     if (ruta.startsWith('/admin')) return admin(ruta, req, env, url);
 
+    // ───────── tienda
+    if (ruta === '/tienda/catalogo') return json({ ok: true, packs: PACKS, premium: PREMIUM, abierta: !!(env.TEBEX_TOKEN && env.TEBEX_PRIVADA) });
+    if (ruta === '/cuenta/billetera' || ruta === '/cuenta/comprar' || ruta === '/tienda/pagar') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase();
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      const c = cuenta(env, usuario);
+      if (ruta === '/cuenta/billetera') return c.fetch(new Request('https://cuenta/billetera', { headers: { 'x-tok': tok } }));
+      if (req.method !== 'POST') return json({ error: 'método' }, 405);
+      let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      if (ruta === '/cuenta/comprar') return c.fetch(new Request('https://cuenta/comprar', { method: 'POST', headers: { 'x-tok': tok }, body: JSON.stringify({ item: String(d.item || '') }) }));
+      // pagar: crea la canasta en Tebex con el paquete elegido y devuelve el link de pago
+      const v = await (await c.fetch(new Request('https://cuenta/verificar', { headers: { 'x-tok': tok } }))).json();
+      if (!v.ok) return json({ error: 'sesión vencida' }, 401);
+      return pagar(env, usuario, String(d.pack || ''), req);
+    }
+    if (ruta === '/tebex/webhook' && req.method === 'POST') return webhookTebex(req, env);
+
     // cuentas: usuario y contraseña; la primera contraseña que se usa con un usuario nuevo queda como la suya
     if (ruta === '/cuenta/entrar' && req.method === 'POST') {
       let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -69,6 +107,58 @@ export default {
   },
 };
 const cuenta = (env, u) => env.CUENTA.get(env.CUENTA.idFromName(u));
+
+// ───────── Tebex
+async function pagar(env, usuario, pack, req) {
+  const P = PACKS[pack]; if (!P) return json({ error: 'paquete inválido' }, 400);
+  let mapa = {}; try { mapa = JSON.parse(env.TEBEX_PAQUETES || '{}'); } catch (e) {}
+  if (!env.TEBEX_TOKEN || !env.TEBEX_PRIVADA || !mapa[pack]) return json({ error: 'tienda no configurada' }, 503);
+  const auth = 'Basic ' + btoa(env.TEBEX_TOKEN + ':' + env.TEBEX_PRIVADA);
+  const vuelta = 'https://gulf.com.py/fps/?compra=';
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const custom = { usuario, pack };
+  const r1 = await fetch(`https://headless.tebex.io/api/accounts/${env.TEBEX_TOKEN}/baskets`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },
+    body: JSON.stringify({ complete_url: vuelta + 'ok', cancel_url: vuelta + 'cancelada', complete_auto_redirect: true, custom, ...(ip ? { ip_address: ip } : {}) }) });
+  const b = await r1.json().catch(() => ({}));
+  const ident = b && b.data && b.data.ident;
+  if (!r1.ok || !ident) return json({ error: 'Tebex no creó la canasta', detalle: b && (b.detail || b.title || b.message) || r1.status }, 502);
+  const cuerpo = JSON.stringify({ package_id: String(mapa[pack]), quantity: 1, custom });
+  let r2 = await fetch(`https://headless.tebex.io/api/baskets/${ident}/packages`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth }, body: cuerpo });
+  if (r2.status === 404) r2 = await fetch(`https://headless.tebex.io/api/accounts/${env.TEBEX_TOKEN}/${ident}/packages`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth }, body: cuerpo });
+  const b2 = await r2.json().catch(() => ({}));
+  const link = b2 && b2.data && b2.data.links && b2.data.links.checkout || b.data.links && b.data.links.checkout;
+  if (!r2.ok || !link) return json({ error: 'Tebex no agregó el paquete', detalle: b2 && (b2.detail || b2.title || b2.message) || r2.status }, 502);
+  return json({ ok: true, url: link });
+}
+// webhook: Tebex avisa los pagos. Se comprueba la IP y la firma; cada transacción se acredita una sola vez.
+async function webhookTebex(req, env) {
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (!env.TEBEX_PRUEBA && !TEBEX_IPS.includes(ip)) return json({ error: 'no encontrado' }, 404);
+  const cuerpo = await req.text();
+  if (!env.TEBEX_SECRETO) return json({ error: 'sin secreto' }, 500);
+  const firma = await hmacHex(env.TEBEX_SECRETO, await sha256hex(cuerpo));
+  if (!igual(firma, (req.headers.get('X-Signature') || '').toLowerCase())) return json({ error: 'firma inválida' }, 403);
+  let w; try { w = JSON.parse(cuerpo); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+  if (w.type === 'validation.webhook') return json({ id: w.id });
+  const signo = w.type === 'payment.completed' ? 1 : (w.type === 'payment.refunded' || w.type === 'payment.dispute.opened') ? -1 : 0;
+  if (!signo) return json({ ok: true, ignorado: w.type });
+  const S = w.subject || {};
+  if (signo > 0 && S.status && S.status.id !== undefined && S.status.id !== 1) return json({ ok: true, ignorado: 'no completo' });
+  let mapa = {}; try { mapa = JSON.parse(env.TEBEX_PAQUETES || '{}'); } catch (e) {}
+  const porPaquete = Object.fromEntries(Object.entries(mapa).map(([k, v]) => [String(v), k]));
+  const res = [];
+  for (const [i, p] of (S.products || []).entries()) {
+    const cu = p.custom || {};
+    const pack = cu.pack && PACKS[cu.pack] ? cu.pack : porPaquete[String(p.id)];
+    const usuario = String(cu.usuario || (p.username && p.username.username) || '').toLowerCase();
+    if (!pack || !/^[a-z0-9_.]{3,16}$/.test(usuario)) { res.push({ i, error: 'sin usuario o paquete' }); continue; }
+    if (mapa[pack] && String(p.id) !== String(mapa[pack])) { res.push({ i, error: 'el paquete pagado no coincide' }); continue; }
+    const n = signo * PACKS[pack].creditos * Math.max(1, p.quantity | 0);
+    const r = await cuenta(env, usuario).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ tx: `${S.transaction_id}:${i}:${w.type}`, n, motivo: w.type + ' ' + pack }) }));
+    res.push({ i, usuario, n, ...(await r.json()) });
+  }
+  return json({ ok: true, res });
+}
 const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
 
 // ───────── Registro: la lista de usuarios, para buscarlos desde el panel de administración
@@ -107,6 +197,13 @@ async function admin(ruta, req, env, url) {
   const u = String(url.searchParams.get('u') || '').toLowerCase();
   if (!/^[a-z0-9_.]{3,16}$/.test(u)) return json({ error: 'usuario inválido' }, 400);
   if (ruta === '/admin/api/usuario') return cuenta(env, u).fetch(new Request('https://cuenta/admin-info'));
+  if (ruta === '/admin/api/billetera') return cuenta(env, u).fetch(new Request('https://cuenta/admin-bill'));
+  if (ruta === '/admin/api/creditos' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+    const n = Math.trunc(+d.n || 0); if (!n || Math.abs(n) > 100000) return json({ error: 'cantidad inválida' }, 400);
+    const quien = (req.headers.get('x-usuario') || '').toLowerCase();
+    return cuenta(env, u).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ n, motivo: 'admin ' + quien }) }));
+  }
   if (ruta === '/admin/api/restablecer' && req.method === 'POST') return cuenta(env, u).fetch(new Request('https://cuenta/admin-reset', { method: 'POST' }));
   return json({ error: 'no encontrado' }, 404);
 }
@@ -149,7 +246,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <div class="caja"><h2>Buscar cuenta</h2><div class="fila"><div><label for="q">Usuario o comienzo del usuario</label><input id="q" autocapitalize="none"></div><button id="bBuscar">Buscar</button></div><div id="lista"></div><div class="msg" id="mBuscar"></div></div>
 <div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
 <p>Restablecer la contraseña cierra todas las sesiones de esta cuenta. La próxima contraseña que se use para entrar queda como la nueva. El progreso no se toca.</p>
-<button id="bReset">Restablecer contraseña</button><div class="msg" id="mReset"></div></div>
+<button id="bReset">Restablecer contraseña</button><div class="msg" id="mReset"></div>
+<h2 style="margin-top:18px">Créditos</h2><dl id="fBill"></dl>
+<p>Para regalar créditos o corregir una compra. Usá un número negativo para descontar.</p>
+<div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar créditos</button></div><div class="msg" id="mCred"></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -174,10 +274,13 @@ async function buscar(){const q=$('q').value.trim().toLowerCase();$('lista').inn
 $('bBuscar').onclick=buscar;$('q').onkeydown=e=>{if(e.key==='Enter')buscar()};
 async function abrir(u){actual=u;const r=await api('/admin/api/usuario?u='+encodeURIComponent(u));if(!r.j.ok)return;const d=r.j,R=d.resumen;
   $('ficha').classList.remove('oculto');$('fNombre').textContent=d.usuario;msg('mReset','',true);$('bReset').disabled=false;
+  {const b=await api('/admin/api/billetera?u='+encodeURIComponent(u)),bl=$('fBill');bl.innerHTML='';const B=b.j||{};for(const[k,v]of[['Saldo',(B.creditos|0)+' créditos'],['Skins premium',(B.premium||[]).join(', ')||'ninguna'],['Últimos movimientos',(B.movs||[]).map(m=>(m.n>0?'+':'')+m.n+' '+m.m).join(' · ')||'—']]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;bl.append(t,e)}}
   const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Nivel',R.nivel],['Experiencia',R.xp],['Mejor racha',R.racha+' días'],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
 $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña de '+actual+'? Se cierran sus sesiones y la próxima contraseña que use queda como la nueva.'))return;
   $('bReset').disabled=true;const r=await api('/admin/api/restablecer?u='+encodeURIComponent(actual),{method:'POST'});
   if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
+$('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual||!n)return;if(!confirm((n>0?'¿Dar ':'¿Descontar ')+Math.abs(n)+' créditos a '+actual+'?'))return;
+  const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' créditos',true)}else msg('mCred','No se pudo')};
 $('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
 comprobar();
 </script></body></html>`;
@@ -242,8 +345,29 @@ export class Cuenta {
       await st.put('tokens', {}); await st.put('fallos', []); // cierra todas sus sesiones
       return json({ ok: true });
     }
+    if (url.pathname === '/acreditar') { // solo desde el webhook de Tebex o el panel de administración
+      const d = await req.json();
+      if (d.tx && await st.get('tx:' + d.tx)) return json({ ok: true, repetido: true });
+      const b = (await st.get('bill')) || { c: 0, p: {} };
+      b.c += d.n | 0; await st.put('bill', b);
+      if (d.tx) await st.put('tx:' + d.tx, { n: d.n | 0, t: Date.now() });
+      const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: d.n | 0, m: String(d.motivo || '').slice(0, 60) }); await st.put('movs', h.slice(0, 50));
+      return json({ ok: true, creditos: b.c });
+    }
+    if (url.pathname === '/admin-bill') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), movs: ((await st.get('movs')) || []).slice(0, 10) }); }
     if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/billetera') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) }); }
+    if (url.pathname === '/comprar') {
+      const { item } = await req.json(); const precio = PREMIUM[item];
+      if (!precio) return json({ error: 'no existe' }, 400);
+      const b = (await st.get('bill')) || { c: 0, p: {} };
+      if (b.p[item]) return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), ya: true });
+      if (b.c < precio) return json({ error: 'créditos insuficientes', creditos: b.c }, 402);
+      b.c -= precio; b.p[item] = Date.now(); await st.put('bill', b);
+      const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: -precio, m: 'compra ' + item }); await st.put('movs', h.slice(0, 50));
+      return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) });
+    }
     if (url.pathname === '/prog') { const d = await st.get('datos'); return json({ ok: true, prog: d ? d.prog : null }); }
     if (url.pathname === '/guardar') {
       let prog; try { prog = JSON.parse(await req.text()).prog; } catch (e) { return json({ error: 'datos inválidos' }, 400); }
