@@ -2283,10 +2283,10 @@ cv.addEventListener('pointerdown',e=>{if(!enJuego||pausado)return;iniciarAudio()
   else miradas.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'){if(document.pointerLockElement===cv)girar(e.movementX*1.6,e.movementY*1.6);return}
+  if(e.pointerType==='mouse'){if(document.pointerLockElement===cv)girar(e.movementX*1.6,e.movementY*1.6);if(e.button>=0&&enJuego&&!pausado){if(e.button===0)ratonFuego=!!(e.buttons&1);if(e.button===2&&(e.buttons&2))zoom(!conZoom)}return}
   if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=Math.hypot(dx,dy),m=48;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;const t=$('joyPunta');t.style.left=joy.ox+dx+'px';t.style.top=joy.oy+dy+'px'}
   const k=miradas.get(e.pointerId);if(k){girar((e.clientX-k.x)*2.2,(e.clientY-k.y)*2.2);k.x=e.clientX;k.y=e.clientY}});
-function soltar(e){if(e.pointerType==='mouse'){ratonFuego=false;return}
+function soltar(e){if(e.pointerType==='mouse'){ratonFuego=!!(e.buttons&1);return}
   if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joyBase').classList.add('oculto');$('joyPunta').classList.add('oculto')}
   miradas.delete(e.pointerId);if(e.pointerId===fuegoId){fuego=false;fuegoId=null}if(e.pointerId===usarId){usando=false;usarId=null}}
 addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar);
