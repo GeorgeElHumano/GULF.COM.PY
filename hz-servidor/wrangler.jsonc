@@ -1,0 +1,19 @@
+{
+  // Servidor de Hostile Zone (salas en línea). Se despliega solo desde GitHub con Cloudflare Workers Builds.
+  "name": "hz-servidor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "SALA", "class_name": "Sala" },
+      { "name": "LOBBY", "class_name": "Lobby" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Sala", "Lobby"] }
+  ],
+  // el juego le habla en gulf.com.py/hz-api; también queda en workers.dev para pruebas
+  "routes": [{ "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}
