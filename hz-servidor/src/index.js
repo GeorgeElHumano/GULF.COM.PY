@@ -362,6 +362,10 @@ export class Registro {
     if (cod >= 200 && cod < 300) { if (cambio || s.f) { s.f = 0; await st.put('ps:' + k, s); } return true; }
     s.f = (s.f | 0) + 1; await st.put('ps:' + k, s); return false;
   }
+  async contarPush(tipo, n) { // enviados por día y en total, por tipo
+    const st = this.state.storage, k = 'dia:' + diaPY(), D = (await st.get(k)) || {}, T = (await st.get('tot')) || { desde: diaPY() }, c = 'p' + tipo;
+    D[c] = (D[c] || 0) + n; T[c] = (T[c] || 0) + n; await st.put(k, D); await st.put('tot', T);
+  }
   // reparte los avisos a todos de a 25 dispositivos por tanda, para no pasarse de los límites del servidor
   async alarm() {
     const st = this.state.storage, c = (await st.get('cola')) || [], j = c[0]; if (!j) return;
@@ -376,7 +380,8 @@ export class Registro {
       }
       if (await this.enviar(k, s, { tit, txt, url: j.url, tag: j.tipo }, cambio)) j.ok = (j.ok | 0) + 1;
     }
-    if (m.size < 25) { c.shift(); if (j.tipo !== 'dia') { const l = (await st.get('plog')) || []; l.unshift({ t: j.id, tit: j.tit, txt: j.txt, ok: j.ok | 0 }); await st.put('plog', l.slice(0, 15)); } }
+    if (m.size < 25) { c.shift(); if (j.tipo !== 'dia' || j.ok) { const l = (await st.get('plog')) || []; l.unshift(j.tipo === 'dia' ? { t: j.id, auto: 1, tit: 'Recordatorio automático', txt: '', ok: j.ok | 0 } : { t: j.id, tit: j.tit, txt: j.txt, ok: j.ok | 0 }); await st.put('plog', l.slice(0, 30)); } }
+    if (j.ok > (j.cont | 0)) { await this.contarPush(j.tipo, j.ok - (j.cont | 0)); j.cont = j.ok; }
     await st.put('cola', c); if (c.length) await st.setAlarm(Date.now() + 300);
   }
   async fetch(req) {
@@ -409,6 +414,7 @@ export class Registro {
     if (url.pathname === '/push-a') { // a los dispositivos de una cuenta (invitaciones)
       const d = await req.json(), m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 6 }); let n = 0;
       for (const kk of m.keys()) { const k = kk.split(':')[2], s = await st.get('ps:' + k); if (!s || (s.pr && s.pr[d.tipo] === false)) continue; if (await this.enviar(k, s, { tit: d.tit[s.id | 0] || d.tit[1], txt: d.txt[s.id | 0] || d.txt[1], url: d.url, tag: d.tag })) n++; }
+      if (n) await this.contarPush(d.tipo, n);
       return json({ ok: true, n });
     }
     if (url.pathname === '/push-todos') {
@@ -417,8 +423,14 @@ export class Registro {
       await st.setAlarm(Date.now() + 200); return json({ ok: true });
     }
     if (url.pathname === '/push-estado') {
-      let n = 0, cu = 0, cur; for (;;) { const m = await st.list(cur ? { prefix: 'ps:', limit: 1000, startAfter: cur } : { prefix: 'ps:', limit: 1000 }); for (const [kk, v] of m) { n++; if (v.u) cu++; cur = kk; } if (m.size < 1000) break; }
-      return json({ ok: true, dispositivos: n, conCuenta: cu, log: (await st.get('plog')) || [], enCola: ((await st.get('cola')) || []).length });
+      let n = 0, cu = 0, cur; const idi = [0, 0, 0, 0, 0, 0], pr = { inv: 0, nov: 0, dia: 0 }; let nuevos = 0; const sem = Date.now() - 7 * 864e5;
+      for (;;) { const m = await st.list(cur ? { prefix: 'ps:', limit: 1000, startAfter: cur } : { prefix: 'ps:', limit: 1000 }); for (const [kk, v] of m) { n++; if (v.u) cu++; idi[v.id | 0] = (idi[v.id | 0] || 0) + 1; for (const q in pr) if (!v.pr || v.pr[q] !== false) pr[q]++; if (v.t > sem) nuevos++; cur = kk; } if (m.size < 1000) break; }
+      const dias = []; for (let i = 6; i >= 0; i--) dias.push(diaPY(Date.now() - i * 864e5));
+      const dd = await st.get(dias.map(d => 'dia:' + d)), T = (await st.get('tot')) || {};
+      return json({ ok: true, dispositivos: n, conCuenta: cu, nuevos, idiomas: idi, prefs: pr, total: { dia: T.pdia | 0, inv: T.pinv | 0, nov: T.pnov | 0 },
+        dias: dias.map(d => { const x = dd.get('dia:' + d) || {}; return { day: d, dia: x.pdia | 0, inv: x.pinv | 0, nov: x.pnov | 0 }; }),
+        horas: Object.keys(RECORD).map(h => ({ h: +h, sinJugar: !!RECORD[h].sinJugar, tit: RECORD[h].tit[0], txt: RECORD[h].txt[0] })),
+        log: (await st.get('plog')) || [], enCola: ((await st.get('cola')) || []).length });
     }
     if (url.pathname === '/ev') {
       const e = await req.json(), dia = diaPY(), k = 'dia:' + dia;
@@ -567,7 +579,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password">
 <div style="margin-top:12px"><button id="bEntrar">Entrar</button></div><div class="msg" id="mEntrar"></div></section>
 <section class="oculto" id="panel">
-<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="reportes">Reportes</button><button data-t="novedades">Novedades</button></nav>
+<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="reportes">Reportes</button><button data-t="avisos">Avisos</button><button data-t="novedades">Novedades</button></nav>
 <div class="arr"><button class="sec" id="bAct">Actualizar</button></div>
 <div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div><div data-v="reportes" id="vReportes" class="oculto"></div>
 <div data-v="cuentas" class="oculto">
@@ -585,9 +597,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label for="nTxt">Texto</label><textarea id="nTxt" maxlength="400" rows="3"></textarea>
 <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--crema);margin-top:10px"><input type="checkbox" id="nAvisar" checked style="width:auto"> Mandarla también como aviso al celular</label>
 <div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div>
-<div class="caja"><h2>Avisos al celular</h2><p id="pEstado">Cargando…</p><p>Los recordatorios del día salen solos (12, 18 y 21 hs de cada jugador; los de la tarde y la noche solo si todavía no jugó). Acá podés mandar uno suelto a todos, sin que quede como novedad.</p>
+</div>
+<div data-v="avisos" class="oculto"><div id="vAvisos"></div>
+<div class="caja"><h2>Mandar un aviso ahora</h2><p>Les llega al celular a todos los que tienen activadas las novedades, con el juego cerrado. No queda guardado como novedad.</p>
 <label for="pTit">Título</label><input id="pTit" maxlength="60"><label for="pTxt">Texto</label><input id="pTxt" maxlength="180">
-<div style="margin-top:12px"><button id="bPush">Mandar aviso</button></div><div class="msg" id="mPush"></div><div id="pLog"></div></div></div>
+<div style="margin-top:12px"><button id="bPush">Mandar aviso</button></div><div class="msg" id="mPush"></div></div>
+<div class="caja"><h2>Últimos envíos</h2><div id="pLog"></div></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -625,9 +640,18 @@ $('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual
   const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' HC',true)}else msg('mCred','No se pudo')};
 $('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
 function pintarNov(l){const c=$('nLista');c.innerHTML='';for(const x of l||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd'),q=document.createElement('button');a.textContent=fecha(x.id);b.textContent=x.tit+' — '+x.txt;q.textContent='Borrar';q.className='sec';q.onclick=async()=>{if(!confirm('¿Borrar esta novedad?'))return;const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({borrar:x.id})});if(r.j.ok)pintarNov(r.j.nov)};d.style.marginTop='12px';d.append(a,b);c.append(d,q)}}
-async function cargarPush(){const r=await api('/admin/api/push');if(!r.j.ok)return;$('pEstado').textContent=r.j.dispositivos+' dispositivos tienen los avisos activados ('+r.j.conCuenta+' con cuenta).';const c=$('pLog');c.innerHTML='';for(const x of r.j.log||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=fecha(x.t);b.textContent=x.tit+' — '+x.txt+' · llegó a '+x.ok;d.style.marginTop='10px';d.append(a,b);c.append(d)}}
+async function cargarPush(){const r=await api('/admin/api/push');if(!r.j||!r.j.ok){$('vAvisos').innerHTML='<div class="caja vacio">No se pudo leer el estado de los avisos.</div>';return}const A=r.j,h=A.dias[A.dias.length-1]||{},s7=c=>A.dias.reduce((a,x)=>a+(x[c]||0),0),NI=['Español','Inglés','Alemán','Italiano','Chino','Japonés'];
+  $('vAvisos').innerHTML='<div class="kpis"><div class="kpi"><span>Dispositivos</span><b>'+num(A.dispositivos)+'</b><em>'+num(A.conCuenta)+' con cuenta · +'+num(A.nuevos)+' en 7 días</em></div>'
+   +'<div class="kpi"><span>Enviados hoy</span><b>'+num(h.dia+h.inv+h.nov)+'</b><em>'+num(h.dia)+' recordatorios · '+num(h.inv)+' invitaciones · '+num(h.nov)+' novedades</em></div>'
+   +'<div class="kpi"><span>Últimos 7 días</span><b>'+num(s7('dia')+s7('inv')+s7('nov'))+'</b><em>'+num(s7('dia'))+' recordatorios · '+num(s7('inv'))+' invitaciones · '+num(s7('nov'))+' novedades</em></div>'
+   +'<div class="kpi"><span>Desde el inicio</span><b>'+num(A.total.dia+A.total.inv+A.total.nov)+'</b><em>'+(A.enCola?num(A.enCola)+' envíos en curso':'nada en curso')+'</em></div></div>'
+   +(A.dispositivos?'':'<div class="caja"><p style="margin:0;color:var(--crema)">Todavía ningún dispositivo activó los avisos, por eso no sale ninguno. Cada jugador los prende desde la campanita del menú, en «Avisos en este dispositivo». En iPhone hace falta tener el juego en la pantalla de inicio.</p></div>')
+   +'<div class="caja"><h2>Recordatorios automáticos</h2><p>Salen solos cada día, a la hora local de cada jugador y en su idioma.</p><table><tr><th>Hora</th><th>Aviso</th><th>A quién</th></tr>'+A.horas.map(x=>'<tr><td><b>'+x.h+' hs</b></td><td>'+esc(x.tit)+'<br><small>'+esc(x.txt)+'</small></td><td>'+(x.sinJugar?'Solo a quien no jugó hoy':'A todos')+'</td></tr>').join('')+'</table></div>'
+   +'<div class="caja" style="overflow-x:auto"><h2>Enviados por día</h2><table><tr><th>Día</th><th class="n">Record.</th><th class="n">Invit.</th><th class="n">Noved.</th></tr>'+A.dias.slice().reverse().map(d=>'<tr><td>'+dm(d.day)+'</td><td class="n">'+num(d.dia)+'</td><td class="n">'+num(d.inv)+'</td><td class="n">'+num(d.nov)+'</td></tr>').join('')+'</table></div>'
+   +'<div class="caja"><h2>Quiénes los tienen activados</h2><table><tr><th>Aceptan</th><th class="n">Dispositivos</th></tr><tr><td>Invitaciones a salas</td><td class="n">'+num(A.prefs.inv)+'</td></tr><tr><td>Novedades del juego</td><td class="n">'+num(A.prefs.nov)+'</td></tr><tr><td>Recordatorios del día</td><td class="n">'+num(A.prefs.dia)+'</td></tr></table><table style="margin-top:12px"><tr><th>Idioma</th><th class="n">Dispositivos</th></tr>'+A.idiomas.map((n,i)=>n?'<tr><td>'+NI[i]+'</td><td class="n">'+num(n)+'</td></tr>':'').join('')+'</table></div>';
+  const c=$('pLog');c.innerHTML=(A.log||[]).length?'':'<div class="vacio">Todavía no se envió ninguno.</div>';for(const x of A.log||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=fecha(x.t);b.textContent=(x.auto?x.tit:x.tit+' — '+x.txt)+' · llegó a '+x.ok;d.style.marginTop='10px';d.append(a,b);c.append(d)}}
 $('bPush').onclick=async()=>{const tit=$('pTit').value.trim(),txt=$('pTxt').value.trim();if(!tit||!txt){msg('mPush','Falta el título o el texto');return}if(!confirm('¿Mandar este aviso al celular de todos los que los tienen activados?'))return;const r=await api('/admin/api/push',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('pTit').value='';$('pTxt').value='';msg('mPush','Enviándose…',true);setTimeout(cargarPush,3000)}else msg('mPush',r.j.error||'No se pudo mandar')};
-async function cargarNov(){cargarPush();const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
+async function cargarNov(){const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
 $('bNov').onclick=async()=>{const tit=$('nTit').value.trim(),txt=$('nTxt').value.trim();if(!tit||!txt){msg('mNov','Falta el título o el texto');return}if(!confirm('¿Publicar esta novedad para todos los jugadores?'))return;
   const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({tit,txt,avisar:$('nAvisar').checked})});if(r.j.ok){setTimeout(cargarPush,2500);$('nTit').value='';$('nTxt').value='';pintarNov(r.j.nov);msg('mNov','Publicada',true)}else msg('mNov',r.j.error||'No se pudo publicar')};
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=x=>Math.round(+x||0).toLocaleString('es-PY'),usd=x=>'US$ '+(+x||0).toLocaleString('es-PY',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -658,7 +682,7 @@ async function pintarReportes(){const c=$('vReportes'),r=await api('/admin/api/r
   c.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{await mostrar('cuentas');await abrir(b.dataset.ver);$('ficha').scrollIntoView()});
   c.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await api('/admin/api/reportes',{method:'POST',body:JSON.stringify({k:b.dataset.ok})});pintarReportes()})}
 async function mostrar(t,nuevo){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('oculto',e.dataset.v!==t));
-  if(t==='novedades')return cargarNov();if(t==='reportes')return pintarReportes();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
+  if(t==='novedades')return cargarNov();if(t==='avisos')return cargarPush();if(t==='reportes')return pintarReportes();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
 $('bAct').onclick=async()=>{const b=$('bAct');b.disabled=true;b.textContent='Actualizando…';await mostrar(tab,true);b.disabled=false;b.textContent='Actualizar'};
 {const v0=ver;ver=p=>{v0(p);if(p)mostrar('resumen',true)}}
