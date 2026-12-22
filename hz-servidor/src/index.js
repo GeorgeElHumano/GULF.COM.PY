@@ -940,6 +940,7 @@ export class Lobby {
 }
 
 // ───────── Sala: reparte los mensajes entre el anfitrión y los demás
+const SALA_MUDA = 150_000; // sin señales durante este tiempo, la conexión se da por muerta (el juego manda un latido cada 10 s)
 export class Sala {
   constructor(state, env) {
     this.state = state; this.env = env;
@@ -952,6 +953,9 @@ export class Sala {
     const lobby = this.env.LOBBY.get(this.env.LOBBY.idFromName('global'));
     this.state.waitUntil(lobby.fetch(new Request('https://lobby/aviso', { method: 'POST', body: JSON.stringify({ sala: this.codigo, n: this.jug.size, max: this.max, publica: true }) })).catch(() => {}));
   }
+  echar(id, cod) { const o = this.jug.get(id); if (!o) return; try { o.ws.close(cod, 'fuera'); } catch (e) {} if (o.salir) o.salir(); }
+  // cada tanto, con el latido de alguien que sí está: saca a los que hace rato no mandan nada
+  barrer(ahora) { if (ahora - (this.ultB || 0) < 10000) return; this.ultB = ahora; for (const [oid, o] of [...this.jug]) if (o.late && ahora - o.visto > SALA_MUDA) this.echar(oid, 4002); }
   lista() { return [...this.jug].map(([id, j]) => ({ id, nombre: j.nombre, host: id === this.host })); }
   enviar(id, o) { const j = this.jug.get(id); if (j) try { j.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   todos(o, menos) { const s = JSON.stringify(o); for (const id of this.jug.keys()) if (id !== menos) this.enviar(id, s); }
@@ -964,6 +968,10 @@ export class Sala {
     }
     this.codigo = limpio(url.searchParams.get('sala'), 6).toUpperCase();
     if (url.searchParams.get('publica') === '1') this.publica = true;
+    { // antes de entrar: si esta cuenta ya estaba (otra pestaña, la app instalada, una conexión que quedó colgada), la vieja sale; y se van las que dejaron de dar señales
+      const usr0 = String(url.searchParams.get('usr') || ''), ah = Date.now();
+      for (const [oid, o] of [...this.jug]) { if (usr0 && o.usr === usr0) this.echar(oid, 4001); else if (o.late && ah - o.visto > SALA_MUDA) this.echar(oid, 4002); }
+    }
     if (this.jug.size >= MAX_JUGADORES || this.jug.size >= this.max) return json({ error: 'sala llena' }, 409);
     const par = new WebSocketPair(); const [cli, srv] = Object.values(par);
     srv.accept();
@@ -971,7 +979,7 @@ export class Sala {
     const nombre = limpio(url.searchParams.get('nombre'), 16) || 'Jugador';
     const usr = String(url.searchParams.get('usr') || '');
     this.vistos.set(id, usr); if (this.vistos.size > 60) this.vistos.delete(this.vistos.keys().next().value);
-    const j = { ws: srv, nombre, cuenta: 0, ventana: Date.now() };
+    const j = { ws: srv, nombre, cuenta: 0, ventana: Date.now(), usr, visto: Date.now(), late: false };
     this.jug.set(id, j);
     if (!this.host || !this.jug.has(this.host)) this.host = id;
     this.enviar(id, { t: 'hola', id, host: this.host === id, sala: this.codigo, publica: this.publica, empezada: this.empezada, jugadores: this.lista() });
@@ -984,11 +992,12 @@ export class Sala {
       // ritmo y tamaño: corta lo que no es normal
       const ahora = Date.now();
       if (ahora - j.ventana > 1000) { j.ventana = ahora; j.cuenta = 0; }
+      j.visto = ahora;
       if (++j.cuenta > MAX_POR_SEG[esHost ? 'host' : 'cliente']) return;
       if (typeof ev.data !== 'string' || ev.data.length > MAX_MSG) return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || typeof m.t !== 'string') return;
-      if (m.t === 'ping') return this.enviar(id, { t: 'pong', k: m.k });
+      if (m.t === 'ping') { j.late = true; this.enviar(id, { t: 'pong', k: m.k }); return this.barrer(ahora); }
       if (esHost) {
         if (m.t === 'config') { this.max = Math.max(2, Math.min(MAX_JUGADORES, m.max | 0 || 10)); this.avisarLobby(); return; }
         if (m.t === 'inicio') this.empezada = true;
@@ -1010,6 +1019,7 @@ export class Sala {
       }
       this.avisarLobby();
     };
+    j.salir = salir;
     srv.addEventListener('close', salir);
     srv.addEventListener('error', salir);
     return new Response(null, { status: 101, webSocket: cli });
