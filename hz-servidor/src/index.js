@@ -44,7 +44,7 @@ const codigo = () => Array.from({ length: 6 }, () => LETRAS[Math.floor(Math.rand
 const limpio = (t, n) => String(t || '').replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().slice(0, n);
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const ruta = url.pathname.replace(/^\/hz-api/, '');
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -68,8 +68,14 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'se esperaba websocket' }, 426);
       const sala = limpio(url.searchParams.get('sala'), 6).toUpperCase();
       if (!/^[A-Z0-9]{6}$/.test(sala)) return json({ error: 'sala inválida' }, 400);
+      // solo entra quien tiene sesión: el pase lo da su cuenta, dura un minuto y sirve una vez; el nombre que ven los demás es el de la cuenta
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase(), pase = String(url.searchParams.get('pase') || '');
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario) || !/^[0-9a-f]{32}$/.test(pase)) return json({ error: 'hace falta iniciar sesión' }, 401);
+      const v = await (await cuenta(env, usuario).fetch(new Request('https://cuenta/pase-usar', { method: 'POST', body: JSON.stringify({ p: pase }) }))).json();
+      if (!v.ok) return json({ error: 'pase vencido' }, 401);
+      const u2 = new URL(req.url); u2.searchParams.delete('pase'); u2.searchParams.set('nombre', usuario.slice(0, 14));
       const obj = env.SALA.get(env.SALA.idFromName(sala));
-      return obj.fetch(req);
+      return obj.fetch(new Request(u2.toString(), req));
     }
     if (ruta.startsWith('/admin')) return admin(ruta, req, env, url);
 
@@ -111,18 +117,34 @@ export default {
         return cuenta(env, usuario).fetch(new Request('https://cuenta/guardar', { method: 'PUT', headers: { 'x-tok': tok }, body: cuerpo }));
       }
     }
+    // avisos al celular: clave pública, alta y baja de un dispositivo
+    if (ruta === '/push/clave') return registro(env).fetch(new Request('https://registro/push-clave'));
+    if ((ruta === '/push/alta' || ruta === '/push/baja') && req.method === 'POST') {
+      let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      const s = d.sub || {}, ep = String(s.endpoint || d.ep || ''), k = s.keys || {};
+      let host = ''; try { const x = new URL(ep); if (x.protocol === 'https:' || env.PUSH_PRUEBA) host = x.hostname; } catch (e) {}
+      if (!host || ep.length > 700 || !(env.PUSH_PRUEBA || PUSH_HOSTS.some(h => host === h || host.endsWith('.' + h)))) return json({ error: 'dispositivo inválido' }, 400);
+      if (ruta === '/push/baja') return registro(env).fetch(new Request('https://registro/push-baja', { method: 'POST', body: JSON.stringify({ ep }) }));
+      const p256 = String(k.p256dh || ''), auth = String(k.auth || '');
+      if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256) || !/^[A-Za-z0-9_-]{16,32}$/.test(auth)) return json({ error: 'dispositivo inválido' }, 400);
+      let u = ''; const usuario = String(d.u || '').toLowerCase(), tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      if (/^[a-z0-9_.]{3,16}$/.test(usuario) && tok.length === 64) { const v = await (await cuenta(env, usuario).fetch(new Request('https://cuenta/verificar', { headers: { 'x-tok': tok } }))).json(); if (v.ok) u = usuario; }
+      const pr = d.pr || {};
+      return registro(env).fetch(new Request('https://registro/push-alta', { method: 'POST', body: JSON.stringify({ ep, p256, auth, u, id: Math.max(0, IDIOMAS_P.indexOf(String(d.idioma || 'es'))), tz: Math.max(-840, Math.min(840, Math.round(+d.tz || 0))), pr: { inv: pr.inv !== false, nov: pr.nov !== false, dia: pr.dia !== false } }) }));
+    }
     // novedades: las escribe el administrador desde el panel; cualquiera las lee
     if (ruta === '/novedades') {
       const r = await registro(env).fetch(new Request('https://registro/nov'));
       return new Response(await r.text(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120', ...cors } });
     }
     // invitaciones a una sala entre cuentas
-    if (ruta === '/cuenta/avisos' || ruta === '/cuenta/invitar' || ruta === '/cuenta/invitacion') {
+    if (ruta === '/cuenta/avisos' || ruta === '/cuenta/pase' || ruta === '/cuenta/invitar' || ruta === '/cuenta/invitacion') {
       const usuario = String(url.searchParams.get('u') || '').toLowerCase();
       if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
       const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       const c = cuenta(env, usuario);
       if (ruta === '/cuenta/avisos') return c.fetch(new Request('https://cuenta/avisos', { headers: { 'x-tok': tok } }));
+      if (ruta === '/cuenta/pase') return c.fetch(new Request('https://cuenta/pase', { headers: { 'x-tok': tok } }));
       if (req.method !== 'POST') return json({ error: 'método' }, 405);
       let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
       const otro = String(d.a || d.de || '').trim().toLowerCase();
@@ -132,11 +154,51 @@ export default {
       if (!/^[A-Z0-9]{6}$/.test(sala)) return json({ error: 'sala inválida' }, 400);
       const p = await c.fetch(new Request('https://cuenta/inv-permiso', { method: 'POST', headers: { 'x-tok': tok } }));
       if (!p.ok) return p;
-      return cuenta(env, otro).fetch(new Request('https://cuenta/inv-recibir', { method: 'POST', body: JSON.stringify({ de: usuario, sala }) }));
+      const ri = await cuenta(env, otro).fetch(new Request('https://cuenta/inv-recibir', { method: 'POST', body: JSON.stringify({ de: usuario, sala }) }));
+      const ji = await ri.json(); if (!ji.ok) return json(ji, ri.status);
+      if (!ji.sil) ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-a', { method: 'POST', body: JSON.stringify({ u: otro, tipo: 'inv', tit: IDIOMAS_P.map(() => 'Hostile Zone'), txt: INV_TXT.map(x => usuario + x), url: '/fps/?sala=' + sala, tag: 'inv-' + usuario }) })).catch(() => {}));
+      return json({ ok: true });
     }
     return json({ error: 'no encontrado' }, 404);
   },
+  // cada hora: recordatorios del día, a cada dispositivo según su hora local
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'dia', h: new Date(ev.scheduledTime || Date.now()).getUTCHours() }) })).catch(() => {}));
+  },
 };
+// ───────── avisos al celular (Web Push estándar con WebCrypto; las claves se crean solas la primera vez y quedan guardadas en el servidor)
+const IDIOMAS_P = ['es', 'en', 'de', 'it', 'zh', 'ja'];
+const PUSH_HOSTS = ['fcm.googleapis.com', 'push.apple.com', 'notify.windows.com', 'push.services.mozilla.com'];
+const INV_TXT = [' te invita a su sala', ' invites you to their room', ' lädt dich in seinen Raum ein', ' ti invita nella sua stanza', ' 邀请你加入房间', ' からルームに招待されました'];
+// recordatorios por hora local del dispositivo. sinJugar: solo si esa cuenta todavía no jugó hoy
+const RECORD = {
+  12: { tit: ['Desafíos del día listos', 'Daily challenges are ready', 'Tagesaufgaben sind bereit', 'Sfide del giorno pronte', '每日挑战已刷新', 'デイリーチャレンジ更新'],
+        txt: ['Hay 3 desafíos nuevos. Completalos y sumá XP.', '3 new challenges. Complete them and earn XP.', '3 neue Aufgaben. Schließe sie ab und sammle XP.', '3 nuove sfide. Completale e guadagna XP.', '3 个新挑战，完成即可获得经验。', '新しいチャレンジが3つ。クリアしてXPを獲得しよう。'] },
+  18: { sinJugar: true, tit: ['Tu racha te espera', 'Your streak is waiting', 'Deine Serie wartet', 'La tua serie ti aspetta', '连续登录等你延续', '連続プレイを続けよう'],
+        txt: ['Jugá una partida hoy para no cortar tu racha de días.', 'Play one match today to keep your day streak alive.', 'Spiele heute eine Partie, damit deine Tagesserie hält.', 'Gioca una partita oggi per non interrompere la serie.', '今天打一局，保持你的连续天数。', '今日1試合プレイして連続日数を守ろう。'] },
+  21: { sinJugar: true, tit: ['Hostile Ops contra Zone Ops', 'Hostile Ops vs Zone Ops', 'Hostile Ops gegen Zone Ops', 'Hostile Ops contro Zone Ops', 'Hostile Ops 对 Zone Ops', 'Hostile Ops 対 Zone Ops'],
+        txt: ['Todavía hay tiempo para una partida antes de cerrar el día.', 'There is still time for one match before the day ends.', 'Noch Zeit für eine Partie, bevor der Tag endet.', "C'è ancora tempo per una partita prima di chiudere la giornata.", '今天结束前还来得及打一局。', '今日が終わる前にもう1試合どうですか。'] },
+};
+const b64u = u8 => { let s = ''; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const pCat = (...l) => { const out = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of l) { out.set(x, o); o += x.length; } return out; };
+const pHkdf = async (salt, ikm, info, bytes) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), bytes * 8));
+// cifrado del mensaje (RFC 8291, aes128gcm, un solo registro)
+async function cifrarPush(p256dh, authSecret, plain) {
+  const enc = new TextEncoder(), uaPub = unb64u(p256dh), auth = unb64u(authSecret);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const ikm = await pHkdf(auth, ecdh, pCat(enc.encode('WebPush: info\0'), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await pHkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await pHkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, pCat(enc.encode(plain), new Uint8Array([2]))));
+  const head = new Uint8Array(21); head.set(salt, 0); new DataView(head.buffer).setUint32(16, 4096); head[20] = asPub.length;
+  return pCat(head, asPub, ct);
+}
 // ───────── progreso: el juego lo cuenta en el dispositivo, así que el servidor lo limpia y le pone un techo a cuánto puede subir por minuto
 const TOPES = { xp: 150, bt: 14, hs: 14, cu: 6, gr: 6, rg: 3, pl: 2, de: 2, pj: 1.5, pg: 1, as: 1, ul: 1, ca: 1 }; // por minuto de juego
 const BOLSA_MAX = 1200; // minutos de reserva: lo jugado sin conexión o como invitado entra de a poco
@@ -224,10 +286,74 @@ const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
 
 // ───────── Registro: la lista de usuarios, para buscarlos desde el panel de administración
 export class Registro {
-  constructor(state) { this.state = state; }
+  constructor(state, env) { this.state = state; this.env = env; }
+  async vapid() {
+    if (this.V) return this.V; const st = this.state.storage; let v = await st.get('vapid');
+    if (!v) { const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); v = { pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) }; await st.put('vapid', v); }
+    this.V = { pub: v.pub, key: await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), jwts: new Map() };
+    return this.V;
+  }
+  async vapidAuth(ep) {
+    const V = await this.vapid(), aud = new URL(ep).origin, now = Math.floor(Date.now() / 1000), c = V.jwts.get(aud);
+    if (c && c.exp - now > 3600) return 'vapid t=' + c.jwt + ', k=' + V.pub;
+    const e = new TextEncoder(), exp = now + 12 * 3600, head = b64u(e.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), body = b64u(e.encode(JSON.stringify({ aud, exp, sub: 'mailto:ayuda@gulf.com.py' })));
+    const jwt = head + '.' + body + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, V.key, e.encode(head + '.' + body)));
+    V.jwts.set(aud, { jwt, exp }); return 'vapid t=' + jwt + ', k=' + V.pub;
+  }
+  // manda un aviso a un dispositivo. Si el dispositivo ya no existe (404/410) lo borra. Nunca tira error.
+  async enviar(k, s, m, cambio) {
+    const st = this.state.storage; let cod = 0;
+    try {
+      const body = await cifrarPush(s.p256, s.auth, JSON.stringify({ title: m.tit, body: m.txt, url: m.url || '/fps/', tag: m.tag || 'hz' }));
+      cod = (await fetch(s.ep, { method: 'POST', headers: { TTL: '43200', Urgency: m.tag && m.tag.startsWith('inv') ? 'high' : 'normal', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: await this.vapidAuth(s.ep) }, body })).status;
+    } catch (e) { cod = 0; }
+    if (cod === 404 || cod === 410 || (cod >= 300 && (s.f | 0) >= 20)) { await st.delete('ps:' + k); if (s.u) await st.delete('pu:' + s.u + ':' + k); return false; }
+    if (cod >= 200 && cod < 300) { if (cambio || s.f) { s.f = 0; await st.put('ps:' + k, s); } return true; }
+    s.f = (s.f | 0) + 1; await st.put('ps:' + k, s); return false;
+  }
+  // reparte los avisos a todos de a 25 dispositivos por tanda, para no pasarse de los límites del servidor
+  async alarm() {
+    const st = this.state.storage, c = (await st.get('cola')) || [], j = c[0]; if (!j) return;
+    const m = await st.list(j.cur ? { prefix: 'ps:', limit: 25, startAfter: j.cur } : { prefix: 'ps:', limit: 25 }), hoy = diaPY();
+    for (const [kk, s] of m) {
+      j.cur = kk; const k = kk.slice(3); if (s.pr && s.pr[j.tipo] === false) continue;
+      let tit = j.tit, txt = j.txt, cambio = false;
+      if (j.tipo === 'dia') {
+        const h = (((j.h | 0) + Math.round((s.tz | 0) / 60)) % 24 + 24) % 24, R = RECORD[h], marca = hoy + '-' + h; if (!R || s.ult === marca) continue;
+        if (R.sinJugar && s.u) { const U = await st.get('u:' + s.u); if (U && U.visto === hoy) continue; }
+        tit = R.tit[s.id | 0] || R.tit[1]; txt = R.txt[s.id | 0] || R.txt[1]; s.ult = marca; cambio = true;
+      }
+      if (await this.enviar(k, s, { tit, txt, url: j.url, tag: j.tipo }, cambio)) j.ok = (j.ok | 0) + 1;
+    }
+    if (m.size < 25) { c.shift(); if (j.tipo !== 'dia') { const l = (await st.get('plog')) || []; l.unshift({ t: j.id, tit: j.tit, txt: j.txt, ok: j.ok | 0 }); await st.put('plog', l.slice(0, 15)); } }
+    await st.put('cola', c); if (c.length) await st.setAlarm(Date.now() + 300);
+  }
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/push-clave') return json({ ok: true, pub: (await this.vapid()).pub });
+    if (url.pathname === '/push-alta') {
+      const d = await req.json(), k = (await sha256hex(d.ep)).slice(0, 32), v0 = await st.get('ps:' + k);
+      if (v0 && v0.u && v0.u !== d.u) await st.delete('pu:' + v0.u + ':' + k);
+      await st.put('ps:' + k, { ep: d.ep, p256: d.p256, auth: d.auth, u: d.u || '', id: d.id | 0, tz: d.tz | 0, pr: d.pr || {}, t: Date.now(), f: 0, ult: (v0 && v0.ult) || '' });
+      if (d.u) await st.put('pu:' + d.u + ':' + k, 1);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/push-baja') { const d = await req.json(), k = (await sha256hex(d.ep)).slice(0, 32), v0 = await st.get('ps:' + k); if (v0) { await st.delete('ps:' + k); if (v0.u) await st.delete('pu:' + v0.u + ':' + k); } return json({ ok: true }); }
+    if (url.pathname === '/push-a') { // a los dispositivos de una cuenta (invitaciones)
+      const d = await req.json(), m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 6 }); let n = 0;
+      for (const kk of m.keys()) { const k = kk.split(':')[2], s = await st.get('ps:' + k); if (!s || (s.pr && s.pr[d.tipo] === false)) continue; if (await this.enviar(k, s, { tit: d.tit[s.id | 0] || d.tit[1], txt: d.txt[s.id | 0] || d.txt[1], url: d.url, tag: d.tag })) n++; }
+      return json({ ok: true, n });
+    }
+    if (url.pathname === '/push-todos') {
+      const d = await req.json(), c = (await st.get('cola')) || [];
+      if (c.length < 30) { c.push({ id: Date.now(), tipo: d.tipo, h: d.h | 0, tit: d.tit || '', txt: d.txt || '', url: d.url || '/fps/', cur: '' }); await st.put('cola', c); }
+      await st.setAlarm(Date.now() + 200); return json({ ok: true });
+    }
+    if (url.pathname === '/push-estado') {
+      let n = 0, cu = 0, cur; for (;;) { const m = await st.list(cur ? { prefix: 'ps:', limit: 1000, startAfter: cur } : { prefix: 'ps:', limit: 1000 }); for (const [kk, v] of m) { n++; if (v.u) cu++; cur = kk; } if (m.size < 1000) break; }
+      return json({ ok: true, dispositivos: n, conCuenta: cu, log: (await st.get('plog')) || [], enCola: ((await st.get('cola')) || []).length });
+    }
     if (url.pathname === '/ev') {
       const e = await req.json(), dia = diaPY(), k = 'dia:' + dia;
       const D = (await st.get(k)) || {}, T = (await st.get('tot')) || { desde: dia };
@@ -298,7 +424,14 @@ async function admin(ruta, req, env, url) {
     if (d.borrar) return registro(env).fetch(new Request('https://registro/nov-borrar', { method: 'POST', body: JSON.stringify({ id: +d.borrar }) }));
     const tit = limpio(d.tit, 60), txt = limpio(d.txt, 400);
     if (!tit || !txt) return json({ error: 'falta el título o el texto' }, 400);
+    if (d.avisar !== false) await registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'nov', tit, txt }) })).catch(() => {});
     return registro(env).fetch(new Request('https://registro/nov-poner', { method: 'POST', body: JSON.stringify({ tit, txt }) }));
+  }
+  if (ruta === '/admin/api/push') {
+    if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/push-estado'));
+    let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+    const tit = limpio(d.tit, 60), txt = limpio(d.txt, 180); if (!tit || !txt) return json({ error: 'falta el título o el texto' }, 400);
+    return registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'nov', tit, txt }) }));
   }
   const u = String(url.searchParams.get('u') || '').toLowerCase();
   if (!/^[a-z0-9_.]{3,16}$/.test(u)) return json({ error: 'usuario inválido' }, 400);
@@ -371,7 +504,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 </div><div data-v="novedades" class="oculto"><div class="caja"><h2>Novedades</h2><p>Lo que publiques acá aparece en la campanita del menú del juego. Se guardan las últimas 20.</p>
 <label for="nTit">Título</label><input id="nTit" maxlength="60">
 <label for="nTxt">Texto</label><textarea id="nTxt" maxlength="400" rows="3"></textarea>
-<div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div></div>
+<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--crema);margin-top:10px"><input type="checkbox" id="nAvisar" checked style="width:auto"> Mandarla también como aviso al celular</label>
+<div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div>
+<div class="caja"><h2>Avisos al celular</h2><p id="pEstado">Cargando…</p><p>Los recordatorios del día salen solos (12, 18 y 21 hs de cada jugador; los de la tarde y la noche solo si todavía no jugó). Acá podés mandar uno suelto a todos, sin que quede como novedad.</p>
+<label for="pTit">Título</label><input id="pTit" maxlength="60"><label for="pTxt">Texto</label><input id="pTxt" maxlength="180">
+<div style="margin-top:12px"><button id="bPush">Mandar aviso</button></div><div class="msg" id="mPush"></div><div id="pLog"></div></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -405,9 +542,11 @@ $('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual
   const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' HC',true)}else msg('mCred','No se pudo')};
 $('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
 function pintarNov(l){const c=$('nLista');c.innerHTML='';for(const x of l||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd'),q=document.createElement('button');a.textContent=fecha(x.id);b.textContent=x.tit+' — '+x.txt;q.textContent='Borrar';q.className='sec';q.onclick=async()=>{if(!confirm('¿Borrar esta novedad?'))return;const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({borrar:x.id})});if(r.j.ok)pintarNov(r.j.nov)};d.style.marginTop='12px';d.append(a,b);c.append(d,q)}}
-async function cargarNov(){const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
+async function cargarPush(){const r=await api('/admin/api/push');if(!r.j.ok)return;$('pEstado').textContent=r.j.dispositivos+' dispositivos tienen los avisos activados ('+r.j.conCuenta+' con cuenta).';const c=$('pLog');c.innerHTML='';for(const x of r.j.log||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=fecha(x.t);b.textContent=x.tit+' — '+x.txt+' · llegó a '+x.ok;d.style.marginTop='10px';d.append(a,b);c.append(d)}}
+$('bPush').onclick=async()=>{const tit=$('pTit').value.trim(),txt=$('pTxt').value.trim();if(!tit||!txt){msg('mPush','Falta el título o el texto');return}if(!confirm('¿Mandar este aviso al celular de todos los que los tienen activados?'))return;const r=await api('/admin/api/push',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('pTit').value='';$('pTxt').value='';msg('mPush','Enviándose…',true);setTimeout(cargarPush,3000)}else msg('mPush',r.j.error||'No se pudo mandar')};
+async function cargarNov(){cargarPush();const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
 $('bNov').onclick=async()=>{const tit=$('nTit').value.trim(),txt=$('nTxt').value.trim();if(!tit||!txt){msg('mNov','Falta el título o el texto');return}if(!confirm('¿Publicar esta novedad para todos los jugadores?'))return;
-  const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('nTit').value='';$('nTxt').value='';pintarNov(r.j.nov);msg('mNov','Publicada',true)}else msg('mNov',r.j.error||'No se pudo publicar')};
+  const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({tit,txt,avisar:$('nAvisar').checked})});if(r.j.ok){setTimeout(cargarPush,2500);$('nTit').value='';$('nTxt').value='';pintarNov(r.j.nov);msg('mNov','Publicada',true)}else msg('mNov',r.j.error||'No se pudo publicar')};
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=x=>Math.round(+x||0).toLocaleString('es-PY'),usd=x=>'US$ '+(+x||0).toLocaleString('es-PY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dm=d=>{const p=d.split('-');return +p[2]+'/'+ +p[1]};
 const item=k=>{const m=String(k).match(/^(a|p)_[a-z]+_(.+)$/);return m?(m[2].charAt(0).toUpperCase()+m[2].slice(1))+(m[1]==='a'?' · arma':' · personaje'):k};
@@ -508,16 +647,22 @@ export class Cuenta {
       return json({ ok: true, creditos: b.c });
     }
     if (url.pathname === '/admin-bill') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), movs: ((await st.get('movs')) || []).slice(0, 10) }); }
+    if (url.pathname === '/pase-usar') { // solo desde el Worker
+      const d = await req.json(), l = ((await st.get('pases')) || []).filter(x => x.t > Date.now()), i = l.findIndex(x => igual(x.p, String(d.p || '')));
+      if (i < 0) return json({ ok: false });
+      l.splice(i, 1); await st.put('pases', l); return json({ ok: true });
+    }
     if (url.pathname === '/inv-recibir') { // solo desde el Worker, que ya comprobó la sesión de quien invita
       const d = await req.json(); const ahora = Date.now();
       if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404);
-      if (((await st.get('sil')) || []).includes(d.de)) return json({ ok: true });
+      if (((await st.get('sil')) || []).includes(d.de)) return json({ ok: true, sil: true });
       const l = ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000 && x.de !== d.de);
       l.unshift({ de: d.de, sala: d.sala, t: ahora }); await st.put('inv', l.slice(0, 10));
       return json({ ok: true });
     }
     if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/pase') { const l = ((await st.get('pases')) || []).filter(x => x.t > Date.now()).slice(-4), p = hex(crypto.getRandomValues(new Uint8Array(16))); l.push({ p, t: Date.now() + 60000 }); await st.put('pases', l); return json({ ok: true, pase: p }); }
     if (url.pathname === '/avisos') { const ahora = Date.now(); return json({ ok: true, inv: ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000) }); }
     if (url.pathname === '/inv-permiso') { // ritmo: una cada 4 segundos y 40 por hora
       const ahora = Date.now(); const l = ((await st.get('invT')) || []).filter(x => ahora - x < 3_600_000);

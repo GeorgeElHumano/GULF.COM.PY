@@ -27,5 +27,7 @@
     "TEBEX_TOKEN": "15mjj-7cdfd2e78b1f50546b37eae3d2a17d1f81f84383",
     "TEBEX_PAQUETES": "{\"c300\":\"7896736\",\"c500\":\"7896738\",\"c1100\":\"7896748\",\"c2400\":\"7896799\",\"c6500\":\"7896800\"}"
   },
+  // cada hora: recordatorios del día por aviso al celular
+  "triggers": { "crons": ["0 * * * *"] },
   "observability": { "enabled": true }
 }
