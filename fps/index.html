@@ -1688,9 +1688,12 @@ function vistaCarga(proy,dt){const p=P,m=modVis(p),w=armaDe(p),mir=cfg.mano==='i
   pintarPJ(m,0,0,0,0,p.at.t||[1,1,1],p.equipo,luz,true,skinP(p),null,p.at);gl.uniformMatrix4fv(uVP,false,vpAct);
   partesCarga((x,y,z,sx,sy,sz,c)=>{const E=.68,v=en([x*E,y*E,z*E]);cajaEjes(v[0],v[1],v[2],qVec(q,[sx*E,0,0]),qVec(q,[0,sy*E,0]),qVec(q,[0,0,sz*E]),c.map(n=>n*luz))},planta)}
 // ───────── Fotos de las armas para la tienda
-function fotografiar(solo){const an=cv.width,al=cv.height,w=340,h=112,ss=V2?2:1;cv.width=w*ss;cv.height=h*ss;if(V2){HD.solF=HD.LA;HD.pone(3)}PJ.foto=PJ.foto||{};for(const k in PJ.arm.a){if(solo&&k!==solo)continue;const a=PJ.arm.a[k],gr=!ARMAS[k],L=-a.boca[2]+a.atras,A=a.alto-a.bajo,esc=Math.max(L/3.15,A/.98)*1.06;
+// foto de un arma con la skin que tiene puesta el jugador, para la tienda de la partida. Se saca una vez por arma y skin
+const FOTSK={};
+function fotoSkin(k,sk){const id=k+':'+sk;if(FOTSK[id])return FOTSK[id];if(!PJ.listo||!PJ.arm.a[k])return null;const b0=PJ.foto[k],vp0=vpAct;try{if(V2){gl.bindFramebuffer(gl.FRAMEBUFFER,null);HD.enHdr=false}gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);fotografiar(k,sk);const c=PJ.foto[k],Z=SKINS_A[sk];if(!(V2&&Z.f)||HD.adorno(k,Z.f))FOTSK[id]=c;return c}catch(e){return null}finally{PJ.foto[k]=b0;vpAct=vp0;usar(bufCubo)}}
+function fotografiar(solo,sk=0){const an=cv.width,al=cv.height,w=340,h=112,ss=V2?2:1;cv.width=w*ss;cv.height=h*ss;if(V2){HD.solF=HD.LA;HD.pone(3)}PJ.foto=PJ.foto||{};for(const k in PJ.arm.a){if(solo&&k!==solo)continue;const a=PJ.arm.a[k],gr=!ARMAS[k],L=-a.boca[2]+a.atras,A=a.alto-a.bajo,esc=Math.max(L/3.15,A/.98)*(SKINS_A[sk].f?1.2:1.06);
     gl.viewport(0,0,w*ss,h*ss);gl.clearColor(.149,.184,.259,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const D=esc/(2*Math.tan(.1));vpAct=perspectiva(.2,w/h,.05,60);
-    const g=CIELO;CIELO=[.8,.86,.92];pintarArma(k,qYaw(Math.PI/2),[-(-a.boca[2]-a.atras)/2,-(a.alto+a.bajo)/2,-D],null,gr?1.5:1.7,{cam:[0,0,0],L:[-.35,.7,.62],up:[0,1,0]},false,0);CIELO=g;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,0,0,w,h);PJ.foto[k]=c}cv.width=an;cv.height=al;if(V2)HD.pone(0)}
+    const g=CIELO;CIELO=[.8,.86,.92];pintarArma(k,qYaw(Math.PI/2),[-(-a.boca[2]-a.atras)/2,-(a.alto+a.bajo)/2,-D],null,gr?1.5:1.7,{cam:[0,0,0],L:[-.35,.7,.62],up:[0,1,0]},false,sk);CIELO=g;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,0,0,w,h);PJ.foto[k]=c}cv.width=an;cv.height=al;if(V2)HD.pone(0)}
 // ───────── Aspecto de base (las skins quedan para más adelante): colores en luz lineal; pt = dibujo (0 liso, 1 camuflado, 2 ñandutí, 3 tigre)
 const SKINS_A=[{n:'De fábrica'},{n:'Selva',pt:1,a:[.07,.1,.035],b:[.018,.03,.012],d:[.2,.17,.08],en:/anod|poli|madera/,me:.1},{n:'Carmesí',a:[.32,.012,.02],en:/anod|poli|madera/,me:.45},{n:'Panal',pt:2,a:[.36,.02,.05],b:[.8,.76,.7],en:/anod|poli|madera/,me:.05},{n:'Tigre',pt:3,a:[.62,.27,.05],b:[.015,.011,.008],en:/anod|poli|madera/,me:.1},{n:'Escarcha',pt:1,a:[.55,.68,.78],b:[.16,.32,.5],d:[.85,.9,.93],en:/anod|poli|madera|pavon/,me:.3},{n:'Dorada',a:[.75,.42,.07],en:/acero|anod/,me:1,resto:[.012,.01,.008]},
  // premium: se compran con Hostile Coins y sirven para todas las armas (solo estética)
@@ -2646,8 +2649,8 @@ function abrirTienda(){if(!puedeComprar())return;tiendaAbierta=true;soltarRaton(
 function cerrarTienda(){const a=tiendaAbierta;tiendaAbierta=false;$('tienda').classList.add('oculto');if(a)tomarRaton()}
 $('tCerrar').onclick=cerrarTienda;
 const rgb=c=>`rgb(${c.map(v=>Math.min(255,v*255)|0)})`;
-const fotoArma=(c,k)=>{const f=PJ.foto&&PJ.foto[k];if(f){c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0)}return f};
-function silueta(c,d){if(fotoArma(c,d.k))return;const x=c.getContext('2d'),s=118,y0=22,g='#454b57',ac=rgb(d.c);x.clearRect(0,0,c.width,c.height);
+const fotoArma=(c,k,sk)=>{const f=PJ.foto&&(sk&&fotoSkin(k,sk)||PJ.foto[k]);if(f){c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0)}return f};
+function silueta(c,d){if(fotoArma(c,d.k,d.cat?skinDe(d.k):0))return;const x=c.getContext('2d'),s=118,y0=22,g='#454b57',ac=rgb(d.c);x.clearRect(0,0,c.width,c.height);
   let x0=6;if(d.slot===1){x.fillStyle=ac;x.fillRect(x0,y0+1,.24*s,10);x.fillRect(x0,y0+6,.1*s,12);x0+=.22*s}
   const L=d.L*s;x.fillStyle=g;x.fillRect(x0,y0-2,L,13);x.fillStyle='#2c313a';x.fillRect(x0+L,y0+1,.2*s,4);
   x.fillStyle=g;x.save();x.translate(x0+8,y0+10);x.rotate(.25);x.fillRect(-5,0,9,17);x.restore();
