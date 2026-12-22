@@ -211,10 +211,15 @@ async function webhookTebex(req, env) {
     if (mapa[pack] && String(p.id) !== String(mapa[pack])) { res.push({ i, error: 'el paquete pagado no coincide' }); continue; }
     const n = signo * PACKS[pack].creditos * Math.max(1, p.quantity | 0);
     const r = await cuenta(env, usuario).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ tx: `${S.transaction_id}:${i}:${w.type}`, n, motivo: w.type + ' ' + pack }) }));
-    res.push({ i, usuario, n, ...(await r.json()) });
+    const jr = await r.json();
+    if (jr.ok && !jr.repetido) await anotar(env, { tipo: signo > 0 ? 'venta' : 'reembolso', u: usuario, det: pack, usd: signo * PACKS[pack].usd * Math.max(1, p.quantity | 0), hc: n });
+    res.push({ i, usuario, n, ...jr });
   }
   return json({ ok: true, res });
 }
+// día en hora de Paraguay (UTC-3), como AAAA-MM-DD
+const diaPY = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+const anotar = (env, e) => registro(env).fetch(new Request('https://registro/ev', { method: 'POST', body: JSON.stringify(e) })).catch(() => {});
 const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
 
 // ───────── Registro: la lista de usuarios, para buscarlos desde el panel de administración
@@ -223,6 +228,35 @@ export class Registro {
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/ev') {
+      const e = await req.json(), dia = diaPY(), k = 'dia:' + dia;
+      const D = (await st.get(k)) || {}, T = (await st.get('tot')) || { desde: dia };
+      const mas = (c, n) => { n = +n || 0; D[c] = (D[c] || 0) + n; T[c] = (T[c] || 0) + n; };
+      const U = (await st.get('u:' + e.u)) || { creado: Date.now() }; let cu = false;
+      if (e.tipo === 'juego' || e.tipo === 'compra') { if (U.visto !== dia) { U.visto = dia; cu = true; mas('act', 1); } }
+      if (e.tipo === 'juego') { mas('pj', e.pj | 0); mas('bt', e.bt | 0); if (e.pj > 0 && !U.jugo) { U.jugo = 1; cu = true; } }
+      else if (e.tipo === 'venta') { mas('usd', e.usd); mas('paq', 1); mas('hcV', e.hc); }
+      else if (e.tipo === 'reembolso') { mas('usd', e.usd); mas('reemb', 1); mas('hcV', e.hc); }
+      else if (e.tipo === 'compra') { mas('comp', 1); mas('hcG', e.hc); const s = (await st.get('sk')) || {}; s[e.det] = (s[e.det] || 0) + 1; await st.put('sk', s); if (!U.compro) { U.compro = 1; cu = true; } }
+      else if (e.tipo === 'regalo') mas('hcA', e.hc);
+      else return json({ error: 'tipo' }, 400);
+      if (e.tipo !== 'juego') { const m = (await st.get('movs')) || []; m.unshift({ t: Date.now(), tipo: e.tipo, u: e.u, det: String(e.det || '').slice(0, 40), usd: +e.usd || 0, hc: e.hc | 0 }); await st.put('movs', m.slice(0, 200)); }
+      await st.put(k, D); await st.put('tot', T); if (cu) await st.put('u:' + e.u, U);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/movs') { const tp = url.searchParams.get('tipo'); const m = (await st.get('movs')) || []; return json({ ok: true, movs: (tp ? m.filter(x => x.tipo === tp) : m).slice(0, 100) }); }
+    if (url.pathname === '/resumen') {
+      const us = []; let cur;
+      for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { us.push(v); cur = kk; } if (m.size < 1000) break; }
+      const hoy = diaPY(), dias = []; for (let i = 13; i >= 0; i--) dias.push(diaPY(Date.now() - i * 864e5));
+      const sem = dias[7], altas = {}; let aSem = 0, vSem = 0, vHoy = 0, jug = 0, compr = 0;
+      for (const v of us) { const dc = diaPY(v.creado || 0); altas[dc] = (altas[dc] || 0) + 1; if (dc >= sem) aSem++; if (v.visto && v.visto >= sem) vSem++; if (v.visto === hoy) vHoy++; if (v.jugo) jug++; if (v.compro) compr++; }
+      const dd = await st.get(dias.map(d => 'dia:' + d)), T = (await st.get('tot')) || {}, s = (await st.get('sk')) || {};
+      const fila = dias.map(d => ({ day: d, altas: altas[d] || 0, ...(dd.get('dia:' + d) || {}) }));
+      const suma = c => fila.slice(7).reduce((a, x) => a + (x[c] || 0), 0);
+      return json({ ok: true, hoy, cuentas: { total: us.length, hoy: altas[hoy] || 0, semana: aSem }, activos: { hoy: vHoy, semana: vSem }, jugaron: jug, compradores: compr, tot: T,
+        semana: { usd: suma('usd'), pj: suma('pj'), paq: suma('paq') }, dias: fila, top: Object.entries(s).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([item, n]) => ({ item, n })), novedades: ((await st.get('nov')) || []).length });
+    }
     if (url.pathname === '/nov') return json({ ok: true, nov: (await st.get('nov')) || [] });
     if (url.pathname === '/nov-poner') { const d = await req.json(); const l = (await st.get('nov')) || []; l.unshift({ id: Date.now(), tit: d.tit, txt: d.txt }); await st.put('nov', l.slice(0, 20)); return json({ ok: true, nov: l.slice(0, 20) }); }
     if (url.pathname === '/nov-borrar') { const d = await req.json(); const l = ((await st.get('nov')) || []).filter(x => x.id !== d.id); await st.put('nov', l); return json({ ok: true, nov: l }); }
@@ -253,6 +287,11 @@ async function admin(ruta, req, env, url) {
   }
   if (!(await esAdmin(req, env))) return json({ error: 'sin permiso' }, 403);
   if (ruta === '/admin/api/usuarios') return registro(env).fetch(new Request('https://registro/lista?q=' + encodeURIComponent(url.searchParams.get('q') || '')));
+  if (ruta === '/admin/api/resumen') {
+    const [a, b] = await Promise.all([registro(env).fetch(new Request('https://registro/resumen')), env.LOBBY.get(env.LOBBY.idFromName('global')).fetch(new Request('https://lobby/estado'))]);
+    return json({ ...(await a.json()), online: await b.json(), tienda: !!(env.TEBEX_TOKEN && env.TEBEX_PRIVADA), packs: PACKS });
+  }
+  if (ruta === '/admin/api/movimientos') return registro(env).fetch(new Request('https://registro/movs?tipo=' + encodeURIComponent(url.searchParams.get('tipo') || '')));
   if (ruta === '/admin/api/novedades') {
     if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/nov'));
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -269,7 +308,9 @@ async function admin(ruta, req, env, url) {
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
     const n = Math.trunc(+d.n || 0); if (!n || Math.abs(n) > 100000) return json({ error: 'cantidad inválida' }, 400);
     const quien = (req.headers.get('x-usuario') || '').toLowerCase();
-    return cuenta(env, u).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ n, motivo: 'admin ' + quien }) }));
+    const r = await cuenta(env, u).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ n, motivo: 'admin ' + quien }) }));
+    const j = await r.json(); if (j.ok) await anotar(env, { tipo: 'regalo', u, det: quien, hc: n });
+    return json(j, r.status);
   }
   if (ruta === '/admin/api/restablecer' && req.method === 'POST') return cuenta(env, u).fetch(new Request('https://cuenta/admin-reset', { method: 'POST' }));
   return json({ error: 'no encontrado' }, 404);
@@ -287,7 +328,13 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 .hz b{font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:20px;line-height:.85}
 h1{margin:0;font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:24px;letter-spacing:.02em}h1 span{color:var(--peligro)}
 h1 small{display:block;font-size:12px;letter-spacing:.25em;color:var(--acero);font-weight:700}
-main{max-width:720px;margin:0 auto;padding:20px}
+main{max-width:760px;margin:0 auto;padding:20px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}#tabs button{flex:1;min-width:104px;padding:10px 8px;background:var(--marino);color:var(--acero);box-shadow:inset 0 -3px 0 var(--linea)}#tabs button.on{color:var(--crema);box-shadow:inset 0 -3px 0 var(--peligro)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}.kpi{background:var(--marino);padding:12px 14px;box-shadow:inset 0 3px 0 var(--peligro)}.kpi span{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acero)}.kpi b{display:block;font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:34px;line-height:1.05}.kpi em{font-style:normal;font-size:13px;color:var(--acero)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acero);font-weight:600}.n{text-align:right;white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px}.bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}.bars i{display:block;width:100%;background:var(--peligro);min-height:1px}.bars i.b{background:#5B8DEF}.bars i.g{background:#7be07b}.bars u{text-decoration:none;font-size:11px;color:var(--crema)}.bars small{font-size:10px;color:var(--acero);margin-top:3px}
+.ley{font-size:12px;color:var(--acero);margin:4px 0 14px}.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;background:var(--linea);color:var(--crema)}.tag.venta{background:#7be07b;color:var(--noche)}.tag.reembolso{background:#ff8a70;color:var(--noche)}.tag.compra{background:#5B8DEF;color:var(--noche)}.tag.regalo{background:var(--peligro);color:var(--noche)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.seg button{padding:7px 12px;font-size:14px;background:transparent;color:var(--acero);box-shadow:inset 0 0 0 1px var(--linea)}.seg button.on{color:var(--noche);background:var(--crema)}.vacio{color:var(--acero);font-size:14px;padding:6px 0}.arr{display:flex;justify-content:flex-end;margin-bottom:10px}
 .caja{background:var(--marino);box-shadow:inset 3px 0 0 var(--peligro);padding:16px 18px;margin-bottom:16px}
 h2{margin:0 0 10px;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
 p{margin:0 0 10px;color:var(--acero);font-size:14px}
@@ -310,6 +357,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password">
 <div style="margin-top:12px"><button id="bEntrar">Entrar</button></div><div class="msg" id="mEntrar"></div></section>
 <section class="oculto" id="panel">
+<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="novedades">Novedades</button></nav>
+<div class="arr"><button class="sec" id="bAct">Actualizar</button></div>
+<div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div>
+<div data-v="cuentas" class="oculto">
 <div class="caja"><h2>Buscar cuenta</h2><div class="fila"><div><label for="q">Usuario o comienzo del usuario</label><input id="q" autocapitalize="none"></div><button id="bBuscar">Buscar</button></div><div id="lista"></div><div class="msg" id="mBuscar"></div></div>
 <div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
 <p>Restablecer la contraseña cierra todas las sesiones de esta cuenta. La próxima contraseña que se use para entrar queda como la nueva. El progreso no se toca.</p>
@@ -317,10 +368,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <h2 style="margin-top:18px">Hostile Coins</h2><dl id="fBill"></dl>
 <p>Para regalar Hostile Coins o corregir una compra. Usá un número negativo para descontar.</p>
 <div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar Hostile Coins</button></div><div class="msg" id="mCred"></div></div>
-<div class="caja"><h2>Novedades</h2><p>Lo que publiques acá aparece en la campanita del menú del juego. Se guardan las últimas 20.</p>
+</div><div data-v="novedades" class="oculto"><div class="caja"><h2>Novedades</h2><p>Lo que publiques acá aparece en la campanita del menú del juego. Se guardan las últimas 20.</p>
 <label for="nTit">Título</label><input id="nTit" maxlength="60">
 <label for="nTxt">Texto</label><textarea id="nTxt" maxlength="400" rows="3"></textarea>
-<div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div>
+<div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -357,7 +408,33 @@ function pintarNov(l){const c=$('nLista');c.innerHTML='';for(const x of l||[]){c
 async function cargarNov(){const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
 $('bNov').onclick=async()=>{const tit=$('nTit').value.trim(),txt=$('nTxt').value.trim();if(!tit||!txt){msg('mNov','Falta el título o el texto');return}if(!confirm('¿Publicar esta novedad para todos los jugadores?'))return;
   const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('nTit').value='';$('nTxt').value='';pintarNov(r.j.nov);msg('mNov','Publicada',true)}else msg('mNov',r.j.error||'No se pudo publicar')};
-{const v0=ver;ver=p=>{v0(p);if(p)cargarNov()}}
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=x=>Math.round(+x||0).toLocaleString('es-PY'),usd=x=>'US$ '+(+x||0).toLocaleString('es-PY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dm=d=>{const p=d.split('-');return +p[2]+'/'+ +p[1]};
+const item=k=>{const m=String(k).match(/^(a|p)_[a-z]+_(.+)$/);return m?(m[2].charAt(0).toUpperCase()+m[2].slice(1))+(m[1]==='a'?' · arma':' · personaje'):k};
+function barras(dias,c,cl){const mx=Math.max(1,...dias.map(d=>+d[c]||0));return '<div class="bars">'+dias.map(d=>{const v=+d[c]||0;return '<div title="'+esc(d.day)+': '+v+'"><u>'+(v?(c==='usd'?Math.round(v):v):'')+'</u><i class="'+cl+'" style="height:'+(v/mx*78)+'%"></i><small>'+ +d.day.slice(8)+'</small></div>'}).join('')+'</div>'}
+let R=null,tab='resumen',tipoMov='';
+async function traer(){const r=await api('/admin/api/resumen');if(r.st===403){S=null;ver(false);return null}R=r.j&&r.j.ok?r.j:null;return R}
+function pintarResumen(){const c=$('vResumen');if(!R){c.innerHTML='<div class="caja vacio">No se pudo leer el resumen.</div>';return}const T=R.tot||{},enB=(T.hcV||0)+(T.hcA||0)-(T.hcG||0);
+  c.innerHTML='<div class="kpis"><div class="kpi"><span>Cuentas</span><b>'+num(R.cuentas.total)+'</b><em>+'+num(R.cuentas.hoy)+' hoy · +'+num(R.cuentas.semana)+' en 7 días</em></div>'
+   +'<div class="kpi"><span>Activos hoy</span><b>'+num(R.activos.hoy)+'</b><em>'+num(R.activos.semana)+' en 7 días · '+num(R.online.jugadores)+' online ahora</em></div>'
+   +'<div class="kpi"><span>Ventas</span><b>'+usd(T.usd)+'</b><em>'+num(T.paq)+' paquetes · '+usd(R.semana.usd)+' en 7 días</em></div>'
+   +'<div class="kpi"><span>Compras de skins</span><b>'+num(T.comp)+'</b><em>'+num(R.compradores)+(R.compradores===1?' persona · ':' personas · ')+num(T.hcG)+' HC</em></div></div>'
+   +'<div class="caja"><h2>Últimos 14 días</h2>'+barras(R.dias,'altas','')+'<div class="ley">Cuentas nuevas por día</div>'+barras(R.dias,'act','b')+'<div class="ley">Cuentas activas por día</div>'+((T.usd||0)?barras(R.dias,'usd','g')+'<div class="ley">US$ vendidos por día</div>':'')+'</div>'
+   +'<div class="caja"><h2>Hostile Coins</h2><table><tr><td>En las billeteras ahora</td><td class="n"><b>'+num(enB)+'</b></td></tr><tr><td>Vendidas en paquetes</td><td class="n">'+num(T.hcV)+'</td></tr><tr><td>Regaladas desde este panel</td><td class="n">'+num(T.hcA)+'</td></tr><tr><td>Gastadas en skins</td><td class="n">'+num(T.hcG)+'</td></tr><tr><td>Reembolsos</td><td class="n">'+num(T.reemb)+'</td></tr></table><p style="margin:10px 0 0">Pagos: '+(R.tienda?'Tebex configurado':'Tebex sin configurar')+(T.desde?' · se cuenta desde el '+dm(T.desde):' · el contador arranca con el primer movimiento')+'</p></div>'
+   +'<div class="caja"><h2>Skins más compradas</h2>'+(R.top.length?'<table>'+R.top.map(t=>'<tr><td>'+esc(item(t.item))+'</td><td class="n"><b>'+num(t.n)+'</b></td></tr>').join('')+'</table>':'<div class="vacio">Todavía nadie compró skins.</div>')+'</div>'
+   +'<div class="caja"><h2>Estado</h2><table><tr><td>Salas públicas abiertas ahora</td><td class="n">'+num(R.online.salas)+'</td></tr><tr><td>Jugadores en salas públicas</td><td class="n">'+num(R.online.jugadores)+'</td></tr><tr><td>Cuentas que jugaron al menos una partida</td><td class="n">'+num(R.jugaron)+'</td></tr><tr><td>Novedades publicadas</td><td class="n">'+num(R.novedades)+'</td></tr></table></div>'}
+function pintarPartidas(){const c=$('vPartidas');if(!R){c.innerHTML='';return}const T=R.tot||{},h=R.dias[R.dias.length-1]||{};
+  c.innerHTML='<div class="kpis"><div class="kpi"><span>Partidas jugadas</span><b>'+num(T.pj)+'</b><em>'+(T.desde?'desde el '+dm(T.desde):'el contador arranca con la primera partida')+'</em></div><div class="kpi"><span>Hoy</span><b>'+num(h.pj)+'</b><em>'+num(R.semana.pj)+' en 7 días</em></div><div class="kpi"><span>Personas que jugaron</span><b>'+num(R.jugaron)+'</b><em>cuentas con al menos una partida</em></div><div class="kpi"><span>Bajas</span><b>'+num(T.bt)+'</b><em>'+num(h.bt)+' hoy</em></div></div>'
+   +'<div class="caja"><h2>Últimos 14 días</h2><table><tr><th>Día</th><th class="n">Partidas</th><th class="n">Bajas</th><th class="n">Activos</th><th class="n">Nuevas</th></tr>'+R.dias.slice().reverse().map(d=>'<tr><td>'+dm(d.day)+'</td><td class="n"><b>'+num(d.pj)+'</b></td><td class="n">'+num(d.bt)+'</td><td class="n">'+num(d.act)+'</td><td class="n">'+num(d.altas)+'</td></tr>').join('')+'</table><p style="margin:10px 0 0">Cuenta las partidas terminadas de jugadores con sesión iniciada, contra bots u online. Las de invitados no suman.</p></div>'}
+async function pintarVentas(){const c=$('vVentas'),r=await api('/admin/api/movimientos?tipo='+tipoMov),l=r.j&&r.j.movs||[],N={venta:'Venta',reembolso:'Reembolso',compra:'Compra',regalo:'Regalo'};
+  c.innerHTML='<div class="caja"><h2>Movimientos</h2><div class="seg">'+[['','Todo'],['venta','Ventas US$'],['compra','Compras de skins'],['regalo','Regalos'],['reembolso','Reembolsos']].map(x=>'<button data-m="'+x[0]+'" class="'+(tipoMov===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
+   +(l.length?'<table><tr><th>Qué</th><th>Usuario</th><th class="n">HC</th></tr>'+l.map(m=>'<tr><td><span class="tag '+esc(m.tipo)+'">'+esc(N[m.tipo]||m.tipo)+'</span>'+(m.usd?' <b>'+usd(m.usd)+'</b>':'')+'<br><small>'+esc(m.tipo==='compra'?item(m.det):m.tipo==='regalo'?'por '+m.det:(R&&R.packs&&R.packs[m.det]?R.packs[m.det].creditos+' Hostile Coins':m.det))+' · '+esc(fecha(m.t))+'</small></td><td>'+esc(m.u)+'</td><td class="n" style="color:'+(m.hc<0||m.tipo==='compra'?'#ff8a70':'#7be07b')+'">'+(m.tipo==='compra'?'-':m.hc>0?'+':'')+num(m.hc)+'</td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay movimientos acá.</div>')+'</div>';
+  c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{tipoMov=b.dataset.m;pintarVentas()})}
+async function mostrar(t,nuevo){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('oculto',e.dataset.v!==t));
+  if(t==='novedades')return cargarNov();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
+$('bAct').onclick=async()=>{const b=$('bAct');b.disabled=true;b.textContent='Actualizando…';await mostrar(tab,true);b.disabled=false;b.textContent='Actualizar'};
+{const v0=ver;ver=p=>{v0(p);if(p)mostrar('resumen',true)}}
 comprobar();
 </script></body></html>`;
 
@@ -461,6 +538,7 @@ export class Cuenta {
       if (b.p[item]) return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), ya: true });
       if (b.c < precio) return json({ error: 'Hostile Coins insuficientes', creditos: b.c }, 402);
       b.c -= precio; b.p[item] = Date.now(); await st.put('bill', b);
+      { const dd = await st.get('datos'); if (dd) this.state.waitUntil(anotar(this.env, { tipo: 'compra', u: dd.usuario, det: item, hc: precio })); }
       const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: -precio, m: 'compra ' + item }); await st.put('movs', h.slice(0, 50));
       return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) });
     }
@@ -472,6 +550,10 @@ export class Cuenta {
       const ahora = Date.now();
       const bolsa = Math.min(BOLSA_MAX, (d.pm === undefined ? BOLSA_MAX : d.pm) + Math.max(0, ahora - (d.act || ahora)) / 60000 * 1.5);
       const v = validarProg(prog, d.prog, bolsa);
+      { const o = d.prog || {}, pe = d.pe || { pj: 0, bt: 0 }, dpj = Math.max(0, v.prog.pj - (o.pj | 0)), dbt = Math.max(0, v.prog.bt - (o.bt | 0)), hoy = diaPY(ahora);
+        if (dpj <= 3) { pe.pj += dpj; pe.bt += Math.min(dbt, 300); } // un salto grande es progreso traído de otro dispositivo, no partidas de hoy
+        if (pe.pj > 0 || d.dia !== hoy) { d.dia = hoy; this.state.waitUntil(anotar(this.env, { tipo: 'juego', u: d.usuario, pj: pe.pj, bt: pe.bt })); pe.pj = 0; pe.bt = 0; }
+        d.pe = pe; }
       d.prog = v.prog; d.pm = Math.max(0, bolsa - v.usado); d.act = ahora; await st.put('datos', d);
       return json({ ok: true, ajustado: v.ajustado });
     }
@@ -497,6 +579,7 @@ export class Lobby {
       await this.state.storage.put('salas', this.salas);
       return json({ sala: c, nueva: !mejor });
     }
+    if (url.pathname === '/estado') { const l = Object.values(this.salas); return json({ salas: l.length, jugadores: l.reduce((a, s) => a + (s.n | 0), 0) }); }
     if (url.pathname === '/aviso') { // la sala informa cuántos hay
       const d = await req.json();
       if (d.n <= 0 || !d.publica) delete this.salas[d.sala];
