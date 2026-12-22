@@ -22,6 +22,10 @@ const PREMIUM = {
   p_comando: 300, p_neon: 300, p_hazmat: 300, p_digital: 300, p_flamenco: 300, p_realeza: 300,
   // personajes completos de Mixamo (solo se ven distintos; reciben los tiros igual que el soldado base)
   p_mx_esqueleto: 300, p_mx_vampiro: 300, p_mx_exo: 300, p_mx_alien: 300, p_mx_caballero: 300, p_mx_pirata: 300, p_mx_payaso: 300, p_mx_piloto: 300, p_mx_ninja: 300, p_mx_polizombi: 300,
+  // grafitis animados de arma y personajes esculpidos
+  a_f_cristal: 80, a_f_hielo: 80, a_f_espinas: 80, a_f_craneos: 80, a_f_dragon: 80, a_f_engranajes: 80, a_f_alambre: 80, a_f_magma: 80, a_f_tentaculos: 80, a_f_aracnido: 80,
+  a_g_zona: 50, a_g_firma: 50, a_g_calacas: 50, a_g_boom: 50, a_g_incendio: 50, a_g_siempre: 50, a_g_arcoiris: 50, a_g_aerosol: 50, a_g_reyes: 50, a_g_falla: 50, a_g_toxico: 50, a_g_baba: 50, a_g_vapor: 50, a_g_garabato: 50, a_g_ojo: 50, a_g_historieta: 50, a_g_llamafria: 50, a_g_asfalto: 50, a_g_chicle: 50, a_g_medianoche: 50,
+  p_e_esqueleto: 300, p_e_vampiro: 300, p_e_segador: 300, p_e_lobo: 300, p_e_demonio: 300, p_e_samurai: 300, p_e_vikingo: 300, p_e_centurion: 300, p_e_momia: 300, p_e_peste: 300, p_e_buzo: 300, p_e_astronauta: 300, p_e_robot: 300, p_e_calabaza: 300, p_e_tiburon: 300, p_e_minotauro: 300, p_e_dragon: 300, p_e_soldador: 300, p_e_forajido: 300, p_e_gorila: 300,
 };
 const TEBEX_IPS = ['18.209.80.3', '54.87.231.232'];
 const sha256hex = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -107,9 +111,57 @@ export default {
         return cuenta(env, usuario).fetch(new Request('https://cuenta/guardar', { method: 'PUT', headers: { 'x-tok': tok }, body: cuerpo }));
       }
     }
+    // novedades: las escribe el administrador desde el panel; cualquiera las lee
+    if (ruta === '/novedades') {
+      const r = await registro(env).fetch(new Request('https://registro/nov'));
+      return new Response(await r.text(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120', ...cors } });
+    }
+    // invitaciones a una sala entre cuentas
+    if (ruta === '/cuenta/avisos' || ruta === '/cuenta/invitar' || ruta === '/cuenta/invitacion') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase();
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      const c = cuenta(env, usuario);
+      if (ruta === '/cuenta/avisos') return c.fetch(new Request('https://cuenta/avisos', { headers: { 'x-tok': tok } }));
+      if (req.method !== 'POST') return json({ error: 'método' }, 405);
+      let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      const otro = String(d.a || d.de || '').trim().toLowerCase();
+      if (!/^[a-z0-9_.]{3,16}$/.test(otro) || otro === usuario) return json({ error: 'usuario inválido' }, 400);
+      if (ruta === '/cuenta/invitacion') return c.fetch(new Request('https://cuenta/inv-quitar', { method: 'POST', headers: { 'x-tok': tok }, body: JSON.stringify({ de: otro, silenciar: d.silenciar === true }) }));
+      const sala = String(d.sala || '').toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(sala)) return json({ error: 'sala inválida' }, 400);
+      const p = await c.fetch(new Request('https://cuenta/inv-permiso', { method: 'POST', headers: { 'x-tok': tok } }));
+      if (!p.ok) return p;
+      return cuenta(env, otro).fetch(new Request('https://cuenta/inv-recibir', { method: 'POST', body: JSON.stringify({ de: usuario, sala }) }));
+    }
     return json({ error: 'no encontrado' }, 404);
   },
 };
+// ───────── progreso: el juego lo cuenta en el dispositivo, así que el servidor lo limpia y le pone un techo a cuánto puede subir por minuto
+const TOPES = { xp: 150, bt: 14, hs: 14, cu: 6, gr: 6, rg: 3, pl: 2, de: 2, pj: 1.5, pg: 1, as: 1, ul: 1, ca: 1 }; // por minuto de juego
+const BOLSA_MAX = 1200; // minutos de reserva: lo jugado sin conexión o como invitado entra de a poco
+function sanear(v, prof) {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e13) : 0;
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'string') return limpio(v, 40);
+  if (!v || typeof v !== 'object' || Array.isArray(v) || prof >= 3) return undefined;
+  const o = {}; let n = 0;
+  for (const k of Object.keys(v)) { if (!/^[\w.\-]{1,24}$/.test(k) || ++n > 400) continue; const x = sanear(v[k], prof + 1); if (x !== undefined) o[k] = x; }
+  return o;
+}
+function validarProg(nuevo, viejo, minutos) {
+  const p = sanear(nuevo, 0) || {}; const v = viejo && typeof viejo === 'object' ? viejo : {};
+  let usado = 0, ajustado = false;
+  for (const [k, r] of Object.entries(TOPES)) {
+    const a = Math.floor(+v[k] || 0); let b = Math.floor(+p[k] || 0);
+    if (b > a + r * minutos) { b = Math.floor(a + r * minutos); ajustado = true; }
+    if (b < a) b = a;
+    usado = Math.max(usado, (b - a) / r); p[k] = b;
+  }
+  if (p.hs > p.bt) { p.hs = p.bt; ajustado = true; }
+  if (p.pg > p.pj) { p.pg = p.pj; ajustado = true; }
+  return { prog: p, usado, ajustado };
+}
 const cuenta = (env, u) => env.CUENTA.get(env.CUENTA.idFromName(u));
 
 // ───────── Tebex
@@ -171,6 +223,9 @@ export class Registro {
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/nov') return json({ ok: true, nov: (await st.get('nov')) || [] });
+    if (url.pathname === '/nov-poner') { const d = await req.json(); const l = (await st.get('nov')) || []; l.unshift({ id: Date.now(), tit: d.tit, txt: d.txt }); await st.put('nov', l.slice(0, 20)); return json({ ok: true, nov: l.slice(0, 20) }); }
+    if (url.pathname === '/nov-borrar') { const d = await req.json(); const l = ((await st.get('nov')) || []).filter(x => x.id !== d.id); await st.put('nov', l); return json({ ok: true, nov: l }); }
     if (url.pathname === '/lista') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
       const m = await st.list({ prefix: 'u:' + q, limit: 50 });
@@ -198,6 +253,14 @@ async function admin(ruta, req, env, url) {
   }
   if (!(await esAdmin(req, env))) return json({ error: 'sin permiso' }, 403);
   if (ruta === '/admin/api/usuarios') return registro(env).fetch(new Request('https://registro/lista?q=' + encodeURIComponent(url.searchParams.get('q') || '')));
+  if (ruta === '/admin/api/novedades') {
+    if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/nov'));
+    let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+    if (d.borrar) return registro(env).fetch(new Request('https://registro/nov-borrar', { method: 'POST', body: JSON.stringify({ id: +d.borrar }) }));
+    const tit = limpio(d.tit, 60), txt = limpio(d.txt, 400);
+    if (!tit || !txt) return json({ error: 'falta el título o el texto' }, 400);
+    return registro(env).fetch(new Request('https://registro/nov-poner', { method: 'POST', body: JSON.stringify({ tit, txt }) }));
+  }
   const u = String(url.searchParams.get('u') || '').toLowerCase();
   if (!/^[a-z0-9_.]{3,16}$/.test(u)) return json({ error: 'usuario inválido' }, 400);
   if (ruta === '/admin/api/usuario') return cuenta(env, u).fetch(new Request('https://cuenta/admin-info'));
@@ -229,7 +292,7 @@ main{max-width:720px;margin:0 auto;padding:20px}
 h2{margin:0 0 10px;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
 p{margin:0 0 10px;color:var(--acero);font-size:14px}
 label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acero);margin:8px 0 4px}
-input{width:100%;background:var(--noche);border:1px solid var(--linea);color:inherit;font:inherit;padding:10px 12px}
+input,textarea{width:100%;background:var(--noche);border:1px solid var(--linea);color:inherit;font:inherit;padding:10px 12px}
 .fila{display:flex;gap:8px;align-items:flex-end}.fila>*{flex:1}.fila button{flex:none}
 button{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:16px;letter-spacing:.05em;text-transform:uppercase;border:0;cursor:pointer;padding:11px 18px;background:var(--peligro);color:var(--noche)}
 button.sec{background:transparent;color:var(--crema);box-shadow:inset 0 0 0 1px var(--linea)}
@@ -254,6 +317,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <h2 style="margin-top:18px">Hostile Coins</h2><dl id="fBill"></dl>
 <p>Para regalar Hostile Coins o corregir una compra. Usá un número negativo para descontar.</p>
 <div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar Hostile Coins</button></div><div class="msg" id="mCred"></div></div>
+<div class="caja"><h2>Novedades</h2><p>Lo que publiques acá aparece en la campanita del menú del juego. Se guardan las últimas 20.</p>
+<label for="nTit">Título</label><input id="nTit" maxlength="60">
+<label for="nTxt">Texto</label><textarea id="nTxt" maxlength="400" rows="3"></textarea>
+<div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div>
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
@@ -262,7 +329,7 @@ const $=i=>document.getElementById(i);let S=JSON.parse(sessionStorage.getItem('h
 const api=(r,o={})=>fetch('/hz-api'+r,{...o,headers:{...(o.headers||{}),'Authorization':'Bearer '+(S&&S.tok),'x-usuario':S&&S.u,'Content-Type':'application/json'}}).then(async x=>({st:x.status,j:await x.json().catch(()=>({}))}));
 const fecha=t=>t?new Date(t).toLocaleString('es-PY'):'—';
 function msg(id,t,ok){const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'mal')}
-function ver(p){$('entrar').classList.toggle('oculto',p);$('panel').classList.toggle('oculto',!p)}
+let ver=function(p){$('entrar').classList.toggle('oculto',p);$('panel').classList.toggle('oculto',!p)};
 async function comprobar(){if(!S)return ver(false);const r=await api('/admin/api/soy');ver(r.j.ok===true);if(!r.j.ok){S=null;sessionStorage.removeItem('hzAdmin')}}
 $('bEntrar').onclick=async()=>{const u=$('u').value.trim().toLowerCase(),c=$('c').value;msg('mEntrar','Entrando…',true);
   const r=await fetch('/hz-api/cuenta/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:u,clave:c})});const j=await r.json().catch(()=>({}));
@@ -286,6 +353,11 @@ $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña
 $('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual||!n)return;if(!confirm((n>0?'¿Dar ':'¿Descontar ')+Math.abs(n)+' HC a '+actual+'?'))return;
   const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' HC',true)}else msg('mCred','No se pudo')};
 $('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
+function pintarNov(l){const c=$('nLista');c.innerHTML='';for(const x of l||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd'),q=document.createElement('button');a.textContent=fecha(x.id);b.textContent=x.tit+' — '+x.txt;q.textContent='Borrar';q.className='sec';q.onclick=async()=>{if(!confirm('¿Borrar esta novedad?'))return;const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({borrar:x.id})});if(r.j.ok)pintarNov(r.j.nov)};d.style.marginTop='12px';d.append(a,b);c.append(d,q)}}
+async function cargarNov(){const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
+$('bNov').onclick=async()=>{const tit=$('nTit').value.trim(),txt=$('nTxt').value.trim();if(!tit||!txt){msg('mNov','Falta el título o el texto');return}if(!confirm('¿Publicar esta novedad para todos los jugadores?'))return;
+  const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('nTit').value='';$('nTxt').value='';pintarNov(r.j.nov);msg('mNov','Publicada',true)}else msg('mNov',r.j.error||'No se pudo publicar')};
+{const v0=ver;ver=p=>{v0(p);if(p)cargarNov()}}
 comprobar();
 </script></body></html>`;
 
@@ -359,8 +431,28 @@ export class Cuenta {
       return json({ ok: true, creditos: b.c });
     }
     if (url.pathname === '/admin-bill') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), movs: ((await st.get('movs')) || []).slice(0, 10) }); }
+    if (url.pathname === '/inv-recibir') { // solo desde el Worker, que ya comprobó la sesión de quien invita
+      const d = await req.json(); const ahora = Date.now();
+      if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404);
+      if (((await st.get('sil')) || []).includes(d.de)) return json({ ok: true });
+      const l = ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000 && x.de !== d.de);
+      l.unshift({ de: d.de, sala: d.sala, t: ahora }); await st.put('inv', l.slice(0, 10));
+      return json({ ok: true });
+    }
     if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/avisos') { const ahora = Date.now(); return json({ ok: true, inv: ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000) }); }
+    if (url.pathname === '/inv-permiso') { // ritmo: una cada 4 segundos y 40 por hora
+      const ahora = Date.now(); const l = ((await st.get('invT')) || []).filter(x => ahora - x < 3_600_000);
+      if (l.length >= 40 || (l.length && ahora - l[l.length - 1] < 4000)) return json({ error: 'demasiadas invitaciones' }, 429);
+      l.push(ahora); await st.put('invT', l); return json({ ok: true });
+    }
+    if (url.pathname === '/inv-quitar') {
+      const d = await req.json();
+      await st.put('inv', ((await st.get('inv')) || []).filter(x => x.de !== d.de));
+      if (d.silenciar) { const s = (await st.get('sil')) || []; if (!s.includes(d.de)) { s.push(d.de); await st.put('sil', s.slice(-100)); } }
+      return json({ ok: true });
+    }
     if (url.pathname === '/billetera') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) }); }
     if (url.pathname === '/comprar') {
       const { item } = await req.json(); const precio = PREMIUM[item];
@@ -377,8 +469,11 @@ export class Cuenta {
       let prog; try { prog = JSON.parse(await req.text()).prog; } catch (e) { return json({ error: 'datos inválidos' }, 400); }
       if (!prog || typeof prog !== 'object') return json({ error: 'datos inválidos' }, 400);
       const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
-      d.prog = prog; d.act = Date.now(); await st.put('datos', d);
-      return json({ ok: true });
+      const ahora = Date.now();
+      const bolsa = Math.min(BOLSA_MAX, (d.pm === undefined ? BOLSA_MAX : d.pm) + Math.max(0, ahora - (d.act || ahora)) / 60000 * 1.5);
+      const v = validarProg(prog, d.prog, bolsa);
+      d.prog = v.prog; d.pm = Math.max(0, bolsa - v.usado); d.act = ahora; await st.put('datos', d);
+      return json({ ok: true, ajustado: v.ajustado });
     }
     return json({ error: 'no encontrado' }, 404);
   }
