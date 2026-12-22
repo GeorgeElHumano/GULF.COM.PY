@@ -138,6 +138,13 @@ export default {
       return registro(env).fetch(new Request('https://registro/push-alta', { method: 'POST', body: JSON.stringify({ ep, p256, auth, u, id: Math.max(0, IDIOMAS_P.indexOf(String(d.idioma || 'es'))), tz: Math.max(-840, Math.min(840, Math.round(+d.tz || 0))), pr: { inv: pr.inv !== false, nov: pr.nov !== false, dia: pr.dia !== false } }) }));
     }
     // novedades: las escribe el administrador desde el panel; cualquiera las lee
+    if (ruta === '/ranking') {
+      const u = String(url.searchParams.get('u') || '').toLowerCase();
+      let yo = ''; const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); // "mi puesto" solo con sesión: así un nombre oculto no se puede consultar desde afuera
+      if (/^[a-z0-9_.]{3,16}$/.test(u) && tok.length === 64) { const v = await (await cuenta(env, u).fetch(new Request('https://cuenta/verificar', { headers: { 'x-tok': tok } }))).json(); if (v.ok) yo = u; }
+      const r = await registro(env).fetch(new Request('https://registro/ranking' + (yo ? '?u=' + yo : '')));
+      return new Response(await r.text(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
+    }
     if (ruta === '/novedades') {
       const r = await registro(env).fetch(new Request('https://registro/nov'));
       return new Response(await r.text(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120', ...cors } });
@@ -332,6 +339,9 @@ async function webhookTebex(req, env) {
 }
 // día en hora de Paraguay (UTC-3), como AAAA-MM-DD
 const diaPY = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+// semana en hora de Paraguay: empieza el lunes. Se identifica por la fecha de ese lunes
+const semanaPY = (t = Date.now()) => { const d = new Date(t - 3 * 3600e3), dia = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia)).toISOString().slice(0, 10); };
+const finSemanaPY = (t = Date.now()) => Date.parse(semanaPY(t) + 'T03:00:00Z') + 7 * 864e5;
 const anotar = (env, e) => registro(env).fetch(new Request('https://registro/ev', { method: 'POST', body: JSON.stringify(e) })).catch(() => {});
 const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
 
@@ -438,7 +448,12 @@ export class Registro {
       const mas = (c, n) => { n = +n || 0; D[c] = (D[c] || 0) + n; T[c] = (T[c] || 0) + n; };
       const U = (await st.get('u:' + e.u)) || { creado: Date.now() }; let cu = false;
       if (e.tipo === 'juego' || e.tipo === 'compra') { if (U.visto !== dia) { U.visto = dia; cu = true; mas('act', 1); } }
-      if (e.tipo === 'juego') { mas('pj', e.pj | 0); mas('bt', e.bt | 0); if (e.pj > 0 && !U.jugo) { U.jugo = 1; cu = true; } }
+      if (e.tipo === 'juego') { mas('pj', e.pj | 0); mas('bt', e.bt | 0); if (e.pj > 0 && !U.jugo) { U.jugo = 1; cu = true; }
+        if (e.xp != null) { // para el ranking: experiencia total y la que tenía al empezar la semana
+          const wk = semanaPY(), xp = Math.max(0, e.xp | 0), oc = e.oc ? 1 : 0;
+          if (U.xp == null || U.wk !== wk) { U.xw = U.xp == null ? xp : U.xp; U.wk = wk; cu = true; }
+          if (U.xp !== xp || (U.oc | 0) !== oc || !U.n) { U.xp = xp; U.oc = oc; U.n = e.u; cu = true; this.rk = null; }
+        } }
       else if (e.tipo === 'venta') { mas('usd', e.usd); mas('paq', 1); mas('hcV', e.hc); }
       else if (e.tipo === 'reembolso') { mas('usd', e.usd); mas('reemb', 1); mas('hcV', e.hc); }
       else if (e.tipo === 'compra') { mas('comp', 1); mas('hcG', e.hc); const s = (await st.get('sk')) || {}; s[e.det] = (s[e.det] || 0) + 1; await st.put('sk', s); if (!U.compro) { U.compro = 1; cu = true; } }
@@ -449,6 +464,19 @@ export class Registro {
       return json({ ok: true });
     }
     if (url.pathname === '/movs') { const tp = url.searchParams.get('tipo'); const m = (await st.get('movs')) || []; return json({ ok: true, movs: (tp ? m.filter(x => x.tipo === tp) : m).slice(0, 100) }); }
+    if (url.pathname === '/rk-susp') { const d = await req.json(), U = await st.get('u:' + d.u); if (U) { if (d.s) U.su = 1; else delete U.su; await st.put('u:' + d.u, U); this.rk = null; } return json({ ok: true }); }
+    if (url.pathname === '/ranking') { // se arma como mucho una vez por minuto
+      const ahora = Date.now(), wk = semanaPY();
+      if (!this.rk || ahora - this.rk.t > 60000 || this.rk.wk !== wk) {
+        const l = []; let cur;
+        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, g: v.wk === wk ? Math.max(0, v.xp - (v.xw | 0)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
+        const tot = l.slice().sort((a, b) => b.xp - a.xp), sem = l.filter(x => x.g > 0).sort((a, b) => b.g - a.g || b.xp - a.xp);
+        this.rk = { t: ahora, wk, tot, sem };
+      }
+      const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), R = this.rk;
+      const mio = a => { const i = yo ? a.findIndex(x => x.u === yo) : -1; return i < 0 ? null : ver(a[i], i); };
+      return json({ ok: true, jugadores: R.tot.length, total: R.tot.slice(0, 50).map(ver), semana: R.sem.slice(0, 50).map(ver), yo: yo ? { total: mio(R.tot), semana: mio(R.sem) } : null, hasta: finSemanaPY() });
+    }
     if (url.pathname === '/resumen') {
       const us = []; let cur;
       for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { us.push(v); cur = kk; } if (m.size < 1000) break; }
@@ -523,7 +551,9 @@ async function admin(ruta, req, env, url) {
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
     if (esNombreAdmin(env, u) && d.que !== 'edad') return json({ error: 'es administrador' }, 403);
     if (d.que === 'borrar') { const r = await cuenta(env, u).fetch(new Request('https://cuenta/admin-borrar', { method: 'POST' })); if (r.ok) await registro(env).fetch(new Request('https://registro/baja', { method: 'POST', body: JSON.stringify({ u }) })); return r; }
-    return cuenta(env, u).fetch(new Request('https://cuenta/admin-medida', { method: 'POST', body: JSON.stringify({ que: String(d.que || ''), dias: Math.max(0, Math.min(3650, d.dias | 0)), mot: limpio(d.mot, 40) }) }));
+    const rm = await cuenta(env, u).fetch(new Request('https://cuenta/admin-medida', { method: 'POST', body: JSON.stringify({ que: String(d.que || ''), dias: Math.max(0, Math.min(3650, d.dias | 0)), mot: limpio(d.mot, 40) }) }));
+    if (rm.ok && (d.que === 'suspender' || d.que === 'levantar')) await registro(env).fetch(new Request('https://registro/rk-susp', { method: 'POST', body: JSON.stringify({ u, s: d.que === 'suspender' ? 1 : 0 }) })).catch(() => {}); // una cuenta suspendida sale del ranking
+    return rm;
   }
   if (ruta === '/admin/api/billetera') return cuenta(env, u).fetch(new Request('https://cuenta/admin-bill'));
   if (ruta === '/admin/api/creditos' && req.method === 'POST') {
@@ -870,7 +900,7 @@ export class Cuenta {
       const v = validarProg(prog, d.prog, bolsa);
       { const o = d.prog || {}, pe = d.pe || { pj: 0, bt: 0 }, dpj = Math.max(0, v.prog.pj - (o.pj | 0)), dbt = Math.max(0, v.prog.bt - (o.bt | 0)), hoy = diaPY(ahora);
         if (dpj <= 3) { pe.pj += dpj; pe.bt += Math.min(dbt, 300); } // un salto grande es progreso traído de otro dispositivo, no partidas de hoy
-        if (pe.pj > 0 || d.dia !== hoy) { d.dia = hoy; this.state.waitUntil(anotar(this.env, { tipo: 'juego', u: d.usuario, pj: pe.pj, bt: pe.bt })); pe.pj = 0; pe.bt = 0; }
+        if (pe.pj > 0 || d.dia !== hoy) { d.dia = hoy; this.state.waitUntil(anotar(this.env, { tipo: 'juego', u: d.usuario, pj: pe.pj, bt: pe.bt, xp: v.prog.xp | 0, oc: !!d.oculto || (!esNombreAdmin(this.env, d.usuario) && !!nombreMalo(d.usuario)) })); pe.pj = 0; pe.bt = 0; }
         d.pe = pe; }
       d.prog = v.prog; d.pm = Math.max(0, bolsa - v.usado); d.act = ahora; await st.put('datos', d);
       return json({ ok: true, ajustado: v.ajustado });
