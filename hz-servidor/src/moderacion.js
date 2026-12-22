@@ -1,7 +1,7 @@
 // Hostile Zone: reglas de seguridad. Edad, nombres de usuario, motivos de reporte y límite de compras.
 export const EDAD_MIN = 13;        // edad mínima para tener cuenta
 export const EDAD_COMPRA = 18;     // edad mínima para comprar Hostile Coins
-export const TOPE_USD_30D = 100;   // máximo que una cuenta puede gastar en 30 días
+export const TOPE_USD_30D = 500;   // máximo que una cuenta puede gastar en 30 días
 export const MOTIVOS = ['nombre', 'acoso', 'menor', 'trampas', 'otro'];
 
 // nac = 'AAAA-MM'. Sin el día: cuenta como cumplido recién al terminar el mes de cumpleaños.
