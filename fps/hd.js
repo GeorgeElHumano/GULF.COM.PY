@@ -327,7 +327,7 @@ HD.cambiar=()=>{if(!V2)return;const a=HD.cal;HD.nivel();if(a!==HD.cal)HD.compila
 HD.medir=dt=>{if(!V2||!HD.auto||document.hidden||dt<=0||dt>.25)return;HD.mt+=dt;HD.mn++;if(HD.mt<1.5)return;const m=HD.mt/HD.mn;HD.mt=HD.mn=0;
   if(m>1/43){HD.lento++;HD.bien=0;if(HD.lento>=2){HD.lento=0;if(HD.esc>.75)HD.esc-=.125;else if(HD.cal>0){HD.calA=--HD.cal;HD.esc=HD.cal?1:.9;HD.compilar()}else if(HD.esc>.55)HD.esc-=.1;HD.escA=HD.esc;try{localStorage.setItem('hz.cal',JSON.stringify([HD.cal,HD.esc,Date.now()]))}catch(e){}}}else HD.lento=0};
 // alta al levantar el juego: qué resolución usar
-HD.dpr=()=>Math.min([1.15,1.5,2][HD.cal],window.devicePixelRatio||1)*HD.esc;
+HD.mf=1;HD.dpr=()=>Math.min([1.15,1.5,2][HD.cal],window.devicePixelRatio||1)*HD.esc*HD.mf;
 HD.comunes=p=>{const U=p.U,M=HD.MAPA[mapaAct]||HD.MAPA[0],f3=(k,v)=>U[k]&&gl.uniform3f(U[k],v[0],v[1],v[2]),f1=(k,v)=>U[k]&&gl.uniform1f(U[k],v);p.v=HD.ver;
   const vm=HD.modo===1;f3('uCam',vm||HD.modo===3?[0,0,0]:[cam.x,cam.y,cam.z]);f3('uSl',HD.modo>1?HD.solF:SOL);f3('uSolC',HD.modo>1?[3,2.85,2.6]:M.sol);f3('uAmbC',HD.modo>1?[.75,.8,.9]:M.amb);f3('uNiebC',M.niebla);f1('uHdr',HD.enHdr?1:0);f1('uExp',M.exp*(HD.modo>1?1.15:HD.expo));f1('uTm',tiempoTot);f1('uMo',HD.modo?1:0);f1('uDin',HD.din?1:0);
   if(U.uPl){const s=HD.modo>1||!P?1:solJ(),o=HD.modo>1||!P?1:HD.cieloEn(P.x,P.py+1.4,P.z);gl.uniform2f(U.uPl,s,o)}if(U.uSz)gl.uniform2f(U.uSz,W*CELL,H*CELL);if(U.uVE)gl.uniformMatrix4fv(U.uVE,false,HD.vE);if(U.uVD)gl.uniformMatrix4fv(U.uVD,false,HD.vD);
