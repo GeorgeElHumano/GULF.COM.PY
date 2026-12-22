@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612222037",
+  "titulo": "Tus skins compradas al elegir atuendo",
+  "notas": [
+   "Al elegir atuendo ahora también aparecen tus skins de personaje compradas",
+   "La que tenés puesta queda marcada y se elige con un toque"
+  ]
+ },
+ {
   "build": "202612221551",
   "titulo": "Ranking, avisos y salas más firmes",
   "notas": [
