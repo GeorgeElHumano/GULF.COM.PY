@@ -1,6 +1,8 @@
 // Servidor de Hostile Zone: salas en línea (Durable Objects) y búsqueda de partida.
 // El anfitrión de cada sala corre la partida; el servidor reparte los mensajes, controla el ritmo y avisa entradas y salidas.
 
+import { EDAD_MIN, EDAD_COMPRA, TOPE_USD_30D, MOTIVOS, edadDe, nombreMalo } from './moderacion.js';
+
 const MAX_JUGADORES = 14;          // humanos por sala
 const MAX_MSG = 6000;              // bytes por mensaje
 const MAX_POR_SEG = { host: 90, cliente: 45 };
@@ -73,7 +75,8 @@ export default {
       if (!/^[a-z0-9_.]{3,16}$/.test(usuario) || !/^[0-9a-f]{32}$/.test(pase)) return json({ error: 'hace falta iniciar sesión' }, 401);
       const v = await (await cuenta(env, usuario).fetch(new Request('https://cuenta/pase-usar', { method: 'POST', body: JSON.stringify({ p: pase }) }))).json();
       if (!v.ok) return json({ error: 'pase vencido' }, 401);
-      const u2 = new URL(req.url); u2.searchParams.delete('pase'); u2.searchParams.set('nombre', usuario.slice(0, 14));
+      // un nombre que no cumple las reglas (o que un administrador ocultó) se ve como «Jugador»
+      const u2 = new URL(req.url); u2.searchParams.delete('pase'); u2.searchParams.set('nombre', v.oculto || (!v.admin && nombreMalo(usuario)) ? 'Jugador' : usuario); u2.searchParams.set('usr', usuario);
       const obj = env.SALA.get(env.SALA.idFromName(sala));
       return obj.fetch(new Request(u2.toString(), req));
     }
@@ -91,8 +94,9 @@ export default {
       let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
       if (ruta === '/cuenta/comprar') return c.fetch(new Request('https://cuenta/comprar', { method: 'POST', headers: { 'x-tok': tok }, body: JSON.stringify({ item: String(d.item || '') }) }));
       // pagar: crea la canasta en Tebex con el paquete elegido y devuelve el link de pago
-      const v = await (await c.fetch(new Request('https://cuenta/verificar', { headers: { 'x-tok': tok } }))).json();
-      if (!v.ok) return json({ error: 'sesión vencida' }, 401);
+      const pk = PACKS[String(d.pack || '')]; if (!pk) return json({ error: 'paquete inválido' }, 400);
+      const v = await c.fetch(new Request('https://cuenta/pagar-permiso?usd=' + pk.usd, { headers: { 'x-tok': tok } }));
+      if (!v.ok) return v; // sin sesión, sin edad, menor de 18 o pasó el límite de 30 días
       return pagar(env, usuario, String(d.pack || ''), req);
     }
     if (ruta === '/tebex/webhook' && req.method === 'POST') return webhookTebex(req, env);
@@ -104,8 +108,9 @@ export default {
       const clave = String(d.clave || '');
       if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
       if (clave.length < 4 || clave.length > 64) return json({ error: 'contraseña inválida' }, 400);
-      return cuenta(env, usuario).fetch(new Request('https://cuenta/entrar', { method: 'POST', body: JSON.stringify({ usuario, clave }) }));
+      return cuenta(env, usuario).fetch(new Request('https://cuenta/entrar', { method: 'POST', body: JSON.stringify({ usuario, clave, nac: String(d.nac || ''), acepta: d.acepta === true, admin: esNombreAdmin(env, usuario) }) }));
     }
+    if (SEGURIDAD.includes(ruta)) return seguridad(ruta, req, env, url, ctx);
     if (ruta === '/cuenta/progreso') {
       const usuario = String(url.searchParams.get('u') || '').toLowerCase();
       if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
@@ -152,6 +157,7 @@ export default {
       if (ruta === '/cuenta/invitacion') return c.fetch(new Request('https://cuenta/inv-quitar', { method: 'POST', headers: { 'x-tok': tok }, body: JSON.stringify({ de: otro, silenciar: d.silenciar === true }) }));
       const sala = String(d.sala || '').toUpperCase();
       if (!/^[A-Z0-9]{6}$/.test(sala)) return json({ error: 'sala inválida' }, 400);
+      if (!esNombreAdmin(env, usuario) && nombreMalo(usuario)) return json({ error: 'nombre' }, 403);
       const p = await c.fetch(new Request('https://cuenta/inv-permiso', { method: 'POST', headers: { 'x-tok': tok } }));
       if (!p.ok) return p;
       const ri = await cuenta(env, otro).fetch(new Request('https://cuenta/inv-recibir', { method: 'POST', body: JSON.stringify({ de: usuario, sala }) }));
@@ -164,8 +170,53 @@ export default {
   // cada hora: recordatorios del día, a cada dispositivo según su hora local
   async scheduled(ev, env, ctx) {
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'dia', h: new Date(ev.scheduledTime || Date.now()).getUTCHours() }) })).catch(() => {}));
+    ctx.waitUntil(registro(env).fetch(new Request('https://registro/rep-limpiar')).catch(() => {}));
   },
 };
+// ───────── seguridad: edad, reportes, bloqueos, privacidad y borrado de la cuenta
+const SEGURIDAD = ['/cuenta/edad', '/cuenta/reportar', '/cuenta/bloquear', '/cuenta/privacidad', '/cuenta/borrar'];
+const listaAdmins = env => String(env.ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+const esNombreAdmin = (env, u) => listaAdmins(env).includes(u);
+const MOT_TXT = { nombre: 'nombre ofensivo', acoso: 'acoso', menor: 'POSIBLE RIESGO PARA UN MENOR', trampas: 'trampas', otro: 'otro motivo', edad: 'cuenta de menor de ' + EDAD_MIN };
+async function guardarReporte(env, ctx, r) {
+  await registro(env).fetch(new Request('https://registro/rep-poner', { method: 'POST', body: JSON.stringify(r) }));
+  const tx = r.a + ': ' + MOT_TXT[r.mot];
+  for (const u of listaAdmins(env)) ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-a', { method: 'POST', body: JSON.stringify({ u, tipo: 'rep', tit: IDIOMAS_P.map(() => 'Reporte en Hostile Zone'), txt: IDIOMAS_P.map(() => tx), url: '/fps/', tag: 'rep' + (r.mot === 'menor' ? '-menor' : '') }) })).catch(() => {}));
+}
+async function seguridad(ruta, req, env, url, ctx) {
+  const usuario = String(url.searchParams.get('u') || '').toLowerCase();
+  if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+  const h = { 'x-tok': (req.headers.get('Authorization') || '').replace(/^Bearer /, '') }, c = cuenta(env, usuario);
+  if (ruta === '/cuenta/privacidad' && req.method === 'GET') return c.fetch(new Request('https://cuenta/privacidad', { headers: h }));
+  if (req.method !== 'POST') return json({ error: 'método' }, 405);
+  let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+  const post = (r, o) => c.fetch(new Request('https://cuenta' + r, { method: 'POST', headers: h, body: JSON.stringify(o) }));
+  if (ruta === '/cuenta/privacidad') return post('/privacidad', { inv: d.inv === true });
+  if (ruta === '/cuenta/edad') {
+    const r = await post('/edad', { nac: String(d.nac || ''), acepta: d.acepta === true }), j = await r.json();
+    if (j.error === 'menor') await guardarReporte(env, ctx, { de: 'sistema', a: usuario, mot: 'edad', sala: '' });
+    return json(j, r.status);
+  }
+  if (ruta === '/cuenta/borrar') {
+    if (esNombreAdmin(env, usuario)) return json({ error: 'es administrador' }, 403);
+    const r = await post('/borrar', { clave: String(d.clave || '') });
+    if (r.ok) await registro(env).fetch(new Request('https://registro/baja', { method: 'POST', body: JSON.stringify({ u: usuario }) }));
+    return r;
+  }
+  // a quién: por su número en la sala (así sirve aunque el nombre esté oculto) o por su usuario
+  const sala = String(d.sala || '').toUpperCase(); let otro = String(d.a || '').trim().toLowerCase();
+  if (d.id && /^[A-Z0-9]{6}$/.test(sala)) {
+    const v = await (await c.fetch(new Request('https://cuenta/verificar', { headers: h }))).json(); if (!v.ok) return json({ error: 'sesión vencida' }, 401);
+    otro = (await (await env.SALA.get(env.SALA.idFromName(sala)).fetch(new Request('https://sala/quien?id=' + (d.id | 0) + '&de=' + encodeURIComponent(usuario)))).json()).a;
+  }
+  if (!/^[a-z0-9_.]{3,16}$/.test(otro || '') || otro === usuario) return json({ error: 'usuario inválido' }, 400);
+  if (ruta === '/cuenta/bloquear') return post('/bloquear', { a: otro, si: d.si !== false });
+  if (!MOTIVOS.includes(d.motivo)) return json({ error: 'motivo inválido' }, 400);
+  if (!(await (await cuenta(env, otro).fetch(new Request('https://cuenta/existe'))).json()).ok) return json({ error: 'no existe' }, 404);
+  const r = await post('/rep-permiso', { a: otro, mot: d.motivo }), j = await r.json();
+  if (r.ok && !j.repetido) await guardarReporte(env, ctx, { de: usuario, a: otro, mot: d.motivo, sala: /^[A-Z0-9]{6}$/.test(sala) ? sala : '' });
+  return json(j, r.status);
+}
 // ───────── avisos al celular (Web Push estándar con WebCrypto; las claves se crean solas la primera vez y quedan guardadas en el servidor)
 const IDIOMAS_P = ['es', 'en', 'de', 'it', 'zh', 'ja'];
 const PUSH_HOSTS = ['fcm.googleapis.com', 'push.apple.com', 'notify.windows.com', 'push.services.mozilla.com'];
@@ -272,7 +323,7 @@ async function webhookTebex(req, env) {
     if (!pack || !/^[a-z0-9_.]{3,16}$/.test(usuario)) { res.push({ i, error: 'sin usuario o paquete' }); continue; }
     if (mapa[pack] && String(p.id) !== String(mapa[pack])) { res.push({ i, error: 'el paquete pagado no coincide' }); continue; }
     const n = signo * PACKS[pack].creditos * Math.max(1, p.quantity | 0);
-    const r = await cuenta(env, usuario).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ tx: `${S.transaction_id}:${i}:${w.type}`, n, motivo: w.type + ' ' + pack }) }));
+    const r = await cuenta(env, usuario).fetch(new Request('https://cuenta/acreditar', { method: 'POST', body: JSON.stringify({ tx: `${S.transaction_id}:${i}:${w.type}`, n, usd: signo * PACKS[pack].usd * Math.max(1, p.quantity | 0), motivo: w.type + ' ' + pack }) }));
     const jr = await r.json();
     if (jr.ok && !jr.repetido) await anotar(env, { tipo: signo > 0 ? 'venta' : 'reembolso', u: usuario, det: pack, usd: signo * PACKS[pack].usd * Math.max(1, p.quantity | 0), hc: n });
     res.push({ i, usuario, n, ...jr });
@@ -331,6 +382,21 @@ export class Registro {
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/baja') { // cuenta borrada: sale de la lista y se borran sus dispositivos. Las ventas quedan como registro contable
+      const d = await req.json(); await st.delete('u:' + d.u);
+      for (;;) { const m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 50 }); if (!m.size) break; for (const kk of m.keys()) { await st.delete('ps:' + kk.split(':')[2]); await st.delete(kk); } }
+      return json({ ok: true });
+    }
+    if (url.pathname === '/rep-poner') { const d = await req.json(); await st.put('rep:' + String(Date.now()).padStart(14, '0') + hex(crypto.getRandomValues(new Uint8Array(3))), { t: Date.now(), de: d.de, a: d.a, mot: d.mot, sala: d.sala || '', est: 0 }); return json({ ok: true }); }
+    if (url.pathname === '/rep-lista') {
+      const m = await st.list({ prefix: 'rep:', reverse: true, limit: 200 }), cu = {};
+      for (const v of m.values()) if (v.de !== 'sistema') (cu[v.a] = cu[v.a] || new Set()).add(v.de);
+      return json({ ok: true, reps: [...m].map(([k, v]) => ({ k: k.slice(4), ...v, n: cu[v.a] ? cu[v.a].size : 0 })) });
+    }
+    if (url.pathname === '/rep-cerrar') { const d = await req.json(), k = 'rep:' + d.k, v = await st.get(k); if (!v) return json({ error: 'no existe' }, 404); v.est = d.abrir ? 0 : 1; v.por = d.por; v.tc = Date.now(); await st.put(k, v); return json({ ok: true }); }
+    if (url.pathname === '/rep-limpiar') { // los reportes se guardan 12 meses
+      const m = await st.list({ prefix: 'rep:', end: 'rep:' + String(Date.now() - 365 * 864e5).padStart(14, '0'), limit: 100 }); for (const k of m.keys()) await st.delete(k); return json({ ok: true, n: m.size });
+    }
     if (url.pathname === '/push-clave') return json({ ok: true, pub: (await this.vapid()).pub });
     if (url.pathname === '/push-alta') {
       const d = await req.json(), k = (await sha256hex(d.ep)).slice(0, 32), v0 = await st.get('ps:' + k);
@@ -433,9 +499,20 @@ async function admin(ruta, req, env, url) {
     const tit = limpio(d.tit, 60), txt = limpio(d.txt, 180); if (!tit || !txt) return json({ error: 'falta el título o el texto' }, 400);
     return registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'nov', tit, txt }) }));
   }
+  if (ruta === '/admin/api/reportes') {
+    if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/rep-lista'));
+    let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+    return registro(env).fetch(new Request('https://registro/rep-cerrar', { method: 'POST', body: JSON.stringify({ k: String(d.k || '').slice(0, 30), abrir: d.abrir === true, por: (req.headers.get('x-usuario') || '').toLowerCase() }) }));
+  }
   const u = String(url.searchParams.get('u') || '').toLowerCase();
   if (!/^[a-z0-9_.]{3,16}$/.test(u)) return json({ error: 'usuario inválido' }, 400);
   if (ruta === '/admin/api/usuario') return cuenta(env, u).fetch(new Request('https://cuenta/admin-info'));
+  if (ruta === '/admin/api/medida' && req.method === 'POST') {
+    let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+    if (esNombreAdmin(env, u) && d.que !== 'edad') return json({ error: 'es administrador' }, 403);
+    if (d.que === 'borrar') { const r = await cuenta(env, u).fetch(new Request('https://cuenta/admin-borrar', { method: 'POST' })); if (r.ok) await registro(env).fetch(new Request('https://registro/baja', { method: 'POST', body: JSON.stringify({ u }) })); return r; }
+    return cuenta(env, u).fetch(new Request('https://cuenta/admin-medida', { method: 'POST', body: JSON.stringify({ que: String(d.que || ''), dias: Math.max(0, Math.min(3650, d.dias | 0)), mot: limpio(d.mot, 40) }) }));
+  }
   if (ruta === '/admin/api/billetera') return cuenta(env, u).fetch(new Request('https://cuenta/admin-bill'));
   if (ruta === '/admin/api/creditos' && req.method === 'POST') {
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -462,7 +539,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 h1{margin:0;font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:24px;letter-spacing:.02em}h1 span{color:var(--peligro)}
 h1 small{display:block;font-size:12px;letter-spacing:.25em;color:var(--acero);font-weight:700}
 main{max-width:760px;margin:0 auto;padding:20px}
-#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}#tabs button{flex:1;min-width:104px;padding:10px 8px;background:var(--marino);color:var(--acero);box-shadow:inset 0 -3px 0 var(--linea)}#tabs button.on{color:var(--crema);box-shadow:inset 0 -3px 0 var(--peligro)}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}#tabs button{flex:1;min-width:104px;padding:10px 4px;font-size:15px;letter-spacing:.02em;background:var(--marino);color:var(--acero);box-shadow:inset 0 -3px 0 var(--linea)}#tabs button.on{color:var(--crema);box-shadow:inset 0 -3px 0 var(--peligro)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}.kpi{background:var(--marino);padding:12px 14px;box-shadow:inset 0 3px 0 var(--peligro)}.kpi span{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acero)}.kpi b{display:block;font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:34px;line-height:1.05}.kpi em{font-style:normal;font-size:13px;color:var(--acero)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acero);font-weight:600}.n{text-align:right;white-space:nowrap}
 .bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px}.bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}.bars i{display:block;width:100%;background:var(--peligro);min-height:1px}.bars i.b{background:#5B8DEF}.bars i.g{background:#7be07b}.bars u{text-decoration:none;font-size:11px;color:var(--crema)}.bars small{font-size:10px;color:var(--acero);margin-top:3px}
@@ -490,14 +567,16 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password">
 <div style="margin-top:12px"><button id="bEntrar">Entrar</button></div><div class="msg" id="mEntrar"></div></section>
 <section class="oculto" id="panel">
-<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="novedades">Novedades</button></nav>
+<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="reportes">Reportes</button><button data-t="novedades">Novedades</button></nav>
 <div class="arr"><button class="sec" id="bAct">Actualizar</button></div>
-<div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div>
+<div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div><div data-v="reportes" id="vReportes" class="oculto"></div>
 <div data-v="cuentas" class="oculto">
 <div class="caja"><h2>Buscar cuenta</h2><div class="fila"><div><label for="q">Usuario o comienzo del usuario</label><input id="q" autocapitalize="none"></div><button id="bBuscar">Buscar</button></div><div id="lista"></div><div class="msg" id="mBuscar"></div></div>
 <div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
 <p>Restablecer la contraseña cierra todas las sesiones de esta cuenta. La próxima contraseña que se use para entrar queda como la nueva. El progreso no se toca.</p>
 <button id="bReset">Restablecer contraseña</button><div class="msg" id="mReset"></div>
+<h2 style="margin-top:18px">Seguridad</h2><dl id="fSeg"></dl>
+<div class="seg"><button data-m2="7">Suspender 7 días</button><button data-m2="30">Suspender 30 días</button><button data-m2="0">Suspender sin plazo</button><button data-m2="levantar">Levantar suspensión</button><button data-m2="ocultar">Ocultar o mostrar nombre</button><button data-m2="edad">Volver a pedir la edad</button><button data-m2="borrar">Borrar cuenta</button></div><div class="msg" id="mSeg"></div>
 <h2 style="margin-top:18px">Hostile Coins</h2><dl id="fBill"></dl>
 <p>Para regalar Hostile Coins o corregir una compra. Usá un número negativo para descontar.</p>
 <div class="fila"><div><label for="nCred">Cantidad</label><input id="nCred" type="number" inputmode="numeric" placeholder="500"></div><button id="bCred">Dar Hostile Coins</button></div><div class="msg" id="mCred"></div></div>
@@ -534,7 +613,11 @@ $('bBuscar').onclick=buscar;$('q').onkeydown=e=>{if(e.key==='Enter')buscar()};
 async function abrir(u){actual=u;const r=await api('/admin/api/usuario?u='+encodeURIComponent(u));if(!r.j.ok)return;const d=r.j,R=d.resumen;
   $('ficha').classList.remove('oculto');$('fNombre').textContent=d.usuario;msg('mReset','',true);$('bReset').disabled=false;
   {const b=await api('/admin/api/billetera?u='+encodeURIComponent(u)),bl=$('fBill');bl.innerHTML='';const B=b.j||{};for(const[k,v]of[['Saldo',(B.creditos|0)+' HC'],['Skins premium',(B.premium||[]).join(', ')||'ninguna'],['Últimos movimientos',(B.movs||[]).map(m=>(m.n>0?'+':'')+m.n+' '+m.m).join(' · ')||'—']]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;bl.append(t,e)}}
-  const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Nivel',R.nivel],['Experiencia',R.xp],['Mejor racha',R.racha+' días'],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
+  pintarSeg(d);msg('mSeg','',true);const dl=$('fDatos');dl.innerHTML='';for(const[k,v]of[['Creada',fecha(d.creado)],['Último guardado',fecha(d.act)],['Contraseña',d.sinClave?'Restablecida, espera una nueva ('+fecha(d.restablecida)+')':'Activa'],['Nivel',R.nivel],['Experiencia',R.xp],['Mejor racha',R.racha+' días'],['Bajas',R.bajas+' ('+R.cabezas+' a la cabeza)'],['Partidas',R.partidas+' ('+R.ganadas+' ganadas)'],['Logros',R.logros]]){const t=document.createElement('dt');t.textContent=k;const e=document.createElement('dd');e.textContent=v;dl.append(t,e)}}
+function pintarSeg(d){const dl=$('fSeg');dl.innerHTML='';for(const[k,v]of[['Edad declarada',d.edad],['Suspensión',d.susp?(d.susp.hasta?'hasta el '+fecha(d.susp.hasta):'sin plazo')+(d.susp.mot==='edad'?' · declaró menos de 13 años':''):'no'],['Nombre',d.oculto?'oculto (se ve «Jugador»)':d.nombreMal?'no cumple las reglas: se ve «Jugador»':'visible']]){const t=document.createElement('dt'),e=document.createElement('dd');t.textContent=k;e.textContent=v;dl.append(t,e)}}
+document.querySelectorAll('[data-m2]').forEach(b=>b.onclick=async()=>{const m=b.dataset.m2,n=/^\\d+$/.test(m);if(!actual)return;if(!confirm(b.textContent+' · '+actual+(m==='borrar'?'. Se borran su progreso, sus skins y sus Hostile Coins. No se puede deshacer.':'')+' ¿Seguro?'))return;
+  const r=await api('/admin/api/medida?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify(n?{que:'suspender',dias:+m}:{que:m})});if(!r.j.ok){msg('mSeg',r.j.error==='es administrador'?'No se puede con una cuenta administradora':'No se pudo');return}
+  if(m==='borrar'){$('ficha').classList.add('oculto');msg('mBuscar','Cuenta '+actual+' borrada',true);actual='';return}await abrir(actual);msg('mSeg','Listo',true)});
 $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña de '+actual+'? Se cierran sus sesiones y la próxima contraseña que use queda como la nueva.'))return;
   $('bReset').disabled=true;const r=await api('/admin/api/restablecer?u='+encodeURIComponent(actual),{method:'POST'});
   if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
@@ -569,8 +652,13 @@ async function pintarVentas(){const c=$('vVentas'),r=await api('/admin/api/movim
   c.innerHTML='<div class="caja"><h2>Movimientos</h2><div class="seg">'+[['','Todo'],['venta','Ventas US$'],['compra','Compras de skins'],['regalo','Regalos'],['reembolso','Reembolsos']].map(x=>'<button data-m="'+x[0]+'" class="'+(tipoMov===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
    +(l.length?'<table><tr><th>Qué</th><th>Usuario</th><th class="n">HC</th></tr>'+l.map(m=>'<tr><td><span class="tag '+esc(m.tipo)+'">'+esc(N[m.tipo]||m.tipo)+'</span>'+(m.usd?' <b>'+usd(m.usd)+'</b>':'')+'<br><small>'+esc(m.tipo==='compra'?item(m.det):m.tipo==='regalo'?'por '+m.det:(R&&R.packs&&R.packs[m.det]?R.packs[m.det].creditos+' Hostile Coins':m.det))+' · '+esc(fecha(m.t))+'</small></td><td>'+esc(m.u)+'</td><td class="n" style="color:'+(m.hc<0||m.tipo==='compra'?'#ff8a70':'#7be07b')+'">'+(m.tipo==='compra'?'-':m.hc>0?'+':'')+num(m.hc)+'</td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay movimientos acá.</div>')+'</div>';
   c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{tipoMov=b.dataset.m;pintarVentas()})}
+const MOT={nombre:'Nombre ofensivo',acoso:'Acoso',menor:'Riesgo para un menor',trampas:'Trampas',otro:'Otro',edad:'Declaró menos de 13'};
+async function pintarReportes(){const c=$('vReportes'),r=await api('/admin/api/reportes'),l=(r.j&&r.j.reps||[]).sort((a,b)=>a.est-b.est||(b.mot==='menor')-(a.mot==='menor')||b.t-a.t),ab=l.filter(x=>!x.est).length;
+  c.innerHTML='<div class="caja"><h2>Reportes</h2><p>'+(ab?ab+' sin revisar. ':'Nada sin revisar. ')+'Los de riesgo para un menor van primero: suspendé la cuenta, no borres nada y avisá al 147 (Fono Ayuda) o a la Fiscalía.</p>'+(l.length?'<table>'+l.map(x=>'<tr><td><span class="tag '+(x.est?'':'reembolso')+'">'+esc(MOT[x.mot]||x.mot)+'</span> <b>'+esc(x.a)+'</b>'+(x.n>1?' · '+x.n+' personas':'')+'<br><small>por '+esc(x.de)+(x.sala?' · sala '+esc(x.sala):'')+' · '+esc(fecha(x.t))+(x.est?' · revisado por '+esc(x.por):'')+'</small></td><td class="n"><button class="sec" data-ver="'+esc(x.a)+'">Ver</button> '+(x.est?'':'<button data-ok="'+esc(x.k)+'">Revisado</button>')+'</td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay reportes.</div>')+'</div>';
+  c.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{await mostrar('cuentas');await abrir(b.dataset.ver);$('ficha').scrollIntoView()});
+  c.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await api('/admin/api/reportes',{method:'POST',body:JSON.stringify({k:b.dataset.ok})});pintarReportes()})}
 async function mostrar(t,nuevo){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('oculto',e.dataset.v!==t));
-  if(t==='novedades')return cargarNov();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
+  if(t==='novedades')return cargarNov();if(t==='reportes')return pintarReportes();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
 $('bAct').onclick=async()=>{const b=$('bAct');b.disabled=true;b.textContent='Actualizando…';await mostrar(tab,true);b.disabled=false;b.textContent='Actualizar'};
 {const v0=ver;ver=p=>{v0(p);if(p)mostrar('resumen',true)}}
@@ -584,6 +672,8 @@ async function hashClave(clave, salt) {
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256));
 }
 const igual = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+// invitaciones: abiertas para mayores de 18, cerradas para menores hasta que las prendan
+const invAbiertas = d => d.invOk !== undefined ? d.invOk : d.nac ? edadDe(d.nac) >= EDAD_COMPRA : false;
 export class Cuenta {
   constructor(state, env) { this.state = state; this.env = env; }
   async tokenOk(tok) {
@@ -598,15 +688,20 @@ export class Cuenta {
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
     if (url.pathname === '/entrar') {
-      const { usuario, clave } = await req.json();
+      const { usuario, clave, nac, acepta, admin } = await req.json();
       const ahora = Date.now();
+      if (await st.get('borrada')) return json({ error: 'no disponible' }, 410);
       let d = await st.get('datos');
       const fallos = ((await st.get('fallos')) || []).filter(t => ahora - t < 600_000);
       if (fallos.length >= 8) return json({ error: 'demasiados intentos' }, 429);
       let nuevo = false;
       if (!d) { // usuario nuevo: esta contraseña queda como la suya
+        const mal = admin ? '' : nombreMalo(usuario); if (mal) return json({ error: 'nombre', por: mal }, 422);
+        const ed = edadDe(nac);
+        if (ed === null || !acepta) return json({ error: 'edad', nuevo: true }, 428); // todavía no se creó nada: el juego pide la fecha y vuelve a mandar
+        if (ed < EDAD_MIN) return json({ error: 'menor' }, 403); // no se guarda ningún dato
         const salt = crypto.getRandomValues(new Uint8Array(16));
-        d = { usuario, salt: hex(salt), hash: await hashClave(clave, salt), creado: ahora, prog: null };
+        d = { usuario, salt: hex(salt), hash: await hashClave(clave, salt), creado: ahora, prog: null, nac, acepto: ahora };
         await st.put('datos', d); nuevo = true;
         this.state.waitUntil(registro(this.env).fetch(new Request('https://registro/alta', { method: 'POST', body: JSON.stringify({ usuario, creado: ahora }) })).catch(() => {}));
       } else if (!d.hash) { // un administrador restableció la contraseña: la que se use ahora queda como la nueva
@@ -616,19 +711,21 @@ export class Cuenta {
         const salt = new Uint8Array(d.salt.match(/../g).map(h => parseInt(h, 16)));
         if (!igual(await hashClave(clave, salt), d.hash)) { fallos.push(ahora); await st.put('fallos', fallos); return json({ error: 'contraseña incorrecta' }, 401); }
       }
+      if (d.susp && (!d.susp.hasta || d.susp.hasta > ahora)) return json({ error: 'suspendida', hasta: d.susp.hasta || 0, mot: d.susp.mot || '' }, 403);
       await st.put('fallos', []);
       const token = hex(crypto.getRandomValues(new Uint8Array(32)));
       const toks = (await st.get('tokens')) || {};
       for (const [t, v] of Object.entries(toks)) if (v < ahora) delete toks[t];
       const lista = Object.entries(toks).sort((a, b) => a[1] - b[1]); while (lista.length >= 10) delete toks[lista.shift()[0]];
       toks[token] = ahora + 180 * 864e5; await st.put('tokens', toks);
-      return json({ ok: true, usuario: d.usuario, token, nuevo, prog: d.prog });
+      return json({ ok: true, usuario: d.usuario, token, nuevo, prog: d.prog, faltaEdad: !d.nac });
     }
     // pedidos del panel de administración (el Worker ya comprobó que quien pide es administrador)
     if (url.pathname === '/admin-info') {
       const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
       const pr = d.prog || {};
       return json({ ok: true, usuario: d.usuario, creado: d.creado, act: d.act || null, restablecida: d.restablecida || null, sinClave: !d.hash,
+        edad: d.nac ? (edadDe(d.nac) >= EDAD_COMPRA ? '18 o más' : EDAD_MIN + ' a 17') : 'sin declarar', oculto: !!d.oculto, susp: d.susp && (!d.susp.hasta || d.susp.hasta > Date.now()) ? d.susp : null, nombreMal: nombreMalo(d.usuario),
         resumen: { nivel: Math.floor((1 + Math.sqrt(1 + (pr.xp | 0) / 25)) / 2), racha: pr.rmax | 0, xp: pr.xp | 0, bajas: pr.bt | 0, cabezas: pr.hs | 0, partidas: pr.pj | 0, ganadas: pr.pg | 0, logros: Object.keys(pr.lg || {}).length } });
     }
     if (url.pathname === '/admin-reset') {
@@ -637,11 +734,23 @@ export class Cuenta {
       await st.put('tokens', {}); await st.put('fallos', []); // cierra todas sus sesiones
       return json({ ok: true });
     }
+    if (url.pathname === '/admin-medida') { // suspender, levantar, ocultar el nombre o volver a pedir la edad
+      const m = await req.json(), d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      if (m.que === 'suspender') { d.susp = { t: Date.now(), hasta: m.dias > 0 ? Date.now() + m.dias * 864e5 : 0, mot: m.mot || '' }; await st.put('tokens', {}); await st.put('pases', []); }
+      else if (m.que === 'levantar') delete d.susp;
+      else if (m.que === 'ocultar') d.oculto = !d.oculto;
+      else if (m.que === 'edad') { delete d.nac; delete d.invOk; }
+      else return json({ error: 'medida' }, 400);
+      await st.put('datos', d); return json({ ok: true });
+    }
+    if (url.pathname === '/admin-borrar') { if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404); await st.deleteAll(); await st.put('borrada', Date.now()); return json({ ok: true }); }
+    if (url.pathname === '/existe') return json({ ok: !!(await st.get('datos')) });
     if (url.pathname === '/acreditar') { // solo desde el webhook de Tebex o el panel de administración
       const d = await req.json();
       if (d.tx && await st.get('tx:' + d.tx)) return json({ ok: true, repetido: true });
       const b = (await st.get('bill')) || { c: 0, p: {} };
       b.c += d.n | 0; await st.put('bill', b);
+      if (d.usd) { const g = ((await st.get('gasto')) || []).filter(x => Date.now() - x.t < 30 * 864e5); g.push({ t: Date.now(), usd: +d.usd }); await st.put('gasto', g); }
       if (d.tx) await st.put('tx:' + d.tx, { n: d.n | 0, t: Date.now() });
       const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: d.n | 0, m: String(d.motivo || '').slice(0, 60) }); await st.put('movs', h.slice(0, 50));
       return json({ ok: true, creditos: b.c });
@@ -650,11 +759,12 @@ export class Cuenta {
     if (url.pathname === '/pase-usar') { // solo desde el Worker
       const d = await req.json(), l = ((await st.get('pases')) || []).filter(x => x.t > Date.now()), i = l.findIndex(x => igual(x.p, String(d.p || '')));
       if (i < 0) return json({ ok: false });
-      l.splice(i, 1); await st.put('pases', l); return json({ ok: true });
+      l.splice(i, 1); await st.put('pases', l); const dd = await st.get('datos'); return json({ ok: true, oculto: !!(dd && dd.oculto), admin: esNombreAdmin(this.env, dd ? dd.usuario : '') });
     }
     if (url.pathname === '/inv-recibir') { // solo desde el Worker, que ya comprobó la sesión de quien invita
       const d = await req.json(); const ahora = Date.now();
-      if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404);
+      const yo = await st.get('datos'); if (!yo) return json({ error: 'no existe' }, 404);
+      if (!invAbiertas(yo)) return json({ ok: true, sil: true }); // tiene las invitaciones apagadas: no se le avisa a quien invita
       if (((await st.get('sil')) || []).includes(d.de)) return json({ ok: true, sil: true });
       const l = ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000 && x.de !== d.de);
       l.unshift({ de: d.de, sala: d.sala, t: ahora }); await st.put('inv', l.slice(0, 10));
@@ -662,6 +772,45 @@ export class Cuenta {
     }
     if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/edad') {
+      const { nac, acepta } = await req.json(), d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      if (d.nac) return json({ ok: true, ya: true }); // se declara una sola vez; para corregirla, un administrador
+      const ed = edadDe(nac); if (ed === null || !acepta) return json({ error: 'edad' }, 428);
+      if (ed < EDAD_MIN) { d.susp = { t: Date.now(), hasta: 0, mot: 'edad' }; await st.put('datos', d); await st.put('tokens', {}); return json({ error: 'menor' }, 403); }
+      d.nac = nac; d.acepto = Date.now(); await st.put('datos', d); return json({ ok: true });
+    }
+    if (url.pathname === '/privacidad') {
+      const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
+      if (req.method === 'POST') { d.invOk = (await req.json()).inv === true; await st.put('datos', d); }
+      const g = ((await st.get('gasto')) || []).filter(x => Date.now() - x.t < 30 * 864e5).reduce((a, x) => a + x.usd, 0);
+      return json({ ok: true, faltaEdad: !d.nac, adulto: d.nac ? edadDe(d.nac) >= EDAD_COMPRA : false, inv: invAbiertas(d), bloq: (await st.get('sil')) || [], gasto: Math.max(0, Math.round(g * 100) / 100), tope: TOPE_USD_30D });
+    }
+    if (url.pathname === '/bloquear') {
+      const { a, si } = await req.json(); let s = ((await st.get('sil')) || []).filter(x => x !== a); if (si) s.push(a);
+      await st.put('sil', s.slice(-200)); if (si) await st.put('inv', ((await st.get('inv')) || []).filter(x => x.de !== a));
+      return json({ ok: true, bloq: s.slice(-200) });
+    }
+    if (url.pathname === '/rep-permiso') { // 10 reportes por día, y uno por persona y motivo cada 24 horas
+      const { a, mot } = await req.json(), ahora = Date.now(), l = ((await st.get('repT')) || []).filter(x => ahora - x.t < 864e5);
+      if (l.some(x => x.a === a && x.mot === mot)) return json({ ok: true, repetido: true });
+      if (l.length >= 10 && mot !== 'menor' || l.length >= 30) return json({ error: 'demasiados reportes' }, 429);
+      l.push({ a, mot, t: ahora }); await st.put('repT', l); return json({ ok: true });
+    }
+    if (url.pathname === '/borrar') {
+      const { clave } = await req.json(), d = await st.get('datos'), ahora = Date.now(), f = ((await st.get('fallos')) || []).filter(t => ahora - t < 600_000);
+      if (f.length >= 8) return json({ error: 'demasiados intentos' }, 429);
+      if (!d || !d.hash || !igual(await hashClave(clave, new Uint8Array(d.salt.match(/../g).map(h => parseInt(h, 16)))), d.hash)) { f.push(ahora); await st.put('fallos', f); return json({ error: 'contraseña incorrecta' }, 401); }
+      await st.deleteAll(); await st.put('borrada', ahora); return json({ ok: true });
+    }
+    if (url.pathname === '/pagar-permiso') {
+      const d = await st.get('datos'), usd = +url.searchParams.get('usd') || 0;
+      if (!d || !d.nac) return json({ error: 'edad' }, 428);
+      if (edadDe(d.nac) < EDAD_COMPRA) return json({ error: 'solo mayores' }, 403);
+      const g = ((await st.get('gasto')) || []).filter(x => Date.now() - x.t < 30 * 864e5).reduce((a, x) => a + x.usd, 0);
+      if (g + usd > TOPE_USD_30D) return json({ error: 'límite', gasto: g, tope: TOPE_USD_30D }, 409);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/pase' && !((await st.get('datos')) || {}).nac) return json({ error: 'edad' }, 428); // sin edad declarada no hay online
     if (url.pathname === '/pase') { const l = ((await st.get('pases')) || []).filter(x => x.t > Date.now()).slice(-4), p = hex(crypto.getRandomValues(new Uint8Array(16))); l.push({ p, t: Date.now() + 60000 }); await st.put('pases', l); return json({ ok: true, pase: p }); }
     if (url.pathname === '/avisos') { const ahora = Date.now(); return json({ ok: true, inv: ((await st.get('inv')) || []).filter(x => ahora - x.t < 600_000) }); }
     if (url.pathname === '/inv-permiso') { // ritmo: una cada 4 segundos y 40 por hora
@@ -741,6 +890,7 @@ export class Sala {
   constructor(state, env) {
     this.state = state; this.env = env;
     this.jug = new Map();   // id -> {ws, nombre, host, cuenta, ventana}
+    this.vistos = new Map(); // id -> cuenta, para poder reportar o bloquear también a quien ya se fue
     this.host = null; this.sig = 1; this.publica = false; this.max = 10; this.empezada = false; this.codigo = '';
   }
   avisarLobby() {
@@ -754,13 +904,19 @@ export class Sala {
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/quien') { // solo desde el Worker: qué cuenta es el jugador número id, si quien pregunta estuvo en la sala
+      const de = url.searchParams.get('de'), a = this.vistos.get(+url.searchParams.get('id'));
+      return json({ a: a && [...this.vistos.values()].includes(de) ? a : '' });
+    }
     this.codigo = limpio(url.searchParams.get('sala'), 6).toUpperCase();
     if (url.searchParams.get('publica') === '1') this.publica = true;
     if (this.jug.size >= MAX_JUGADORES || this.jug.size >= this.max) return json({ error: 'sala llena' }, 409);
     const par = new WebSocketPair(); const [cli, srv] = Object.values(par);
     srv.accept();
     const id = this.sig++;
-    const nombre = limpio(url.searchParams.get('nombre'), 14) || 'Jugador';
+    const nombre = limpio(url.searchParams.get('nombre'), 16) || 'Jugador';
+    const usr = String(url.searchParams.get('usr') || '');
+    this.vistos.set(id, usr); if (this.vistos.size > 60) this.vistos.delete(this.vistos.keys().next().value);
     const j = { ws: srv, nombre, cuenta: 0, ventana: Date.now() };
     this.jug.set(id, j);
     if (!this.host || !this.jug.has(this.host)) this.host = id;
