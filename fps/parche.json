@@ -1,11 +1,10 @@
 {
- "build": "202612231748",
- "min": "202612231748",
- "titulo": "Repeticiones mejoradas",
+ "build": "202612232025",
+ "min": "202612232025",
+ "titulo": "Alt+Tab y códigos Alt",
  "notas": [
-  "Borde de transmisión en la repetición del MVP, con cartel de cámara lenta y cámara de bala",
-  "La repetición muestra la mira y el zoom del MVP",
-  "Arreglos: doble imagen al morir, estelas que salen del arma y cuerpos que caen al piso",
-  "Tienda: los personajes se ven quietos y alternan entre el uniforme azul y el rojo"
+  "Alt+Tab vuelve a funcionar en pantalla completa",
+  "Los códigos con Alt (como Alt+64 para @) funcionan al escribir en un campo",
+  "Al volver al juego ya no quedan teclas trabadas"
  ]
 }

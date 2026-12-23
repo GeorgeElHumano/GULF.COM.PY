@@ -882,7 +882,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js"></script>
 <script>
-const HZ_BUILD='202612231748'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612232025'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2785,17 +2785,19 @@ function editarBotones(v){const E=$('editB');if(v===!E.classList.contains('ocult
 const toque=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});
 toque('bRecarga',()=>recargar(P));toque('bAgarra',agarrar);toque('bCarga',ponerseCarga);toque('bSoltar',soltarCarga);toque('bArma',()=>cambiarArma());toque('bMira',()=>zoom(!conZoom));toque('bCorre',()=>{correrBtn=!correrBtn});toque('bSalto',saltar);toque('bAgacha',()=>agachar());toque('bGranada',tirarGranada);toque('bTipo',ciclarGr);
 toque('bTienda',()=>abrirTienda());toque('bPausa',()=>pausar(true));toque('bTabla',()=>verTabla(!tablaVis));toque('bRadio',()=>rueda.on?cerrarRueda(false):abrirRueda(true));
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();teclas[k]=true;if(!enJuego)return;if(k==='alt'||e.altKey)e.preventDefault();if(k==='alt'){if(!e.repeat){if(rueda.on)cerrarRueda(true);else abrirRueda()}return}if(rueda.on){if(k>='1'&&k<='8'){marcaRueda(+k-1);cerrarRueda(true);return}if(k==='escape'){cerrarRueda(false);return}}if((e.ctrlKey||e.metaKey)&&k!=='control'&&k!=='meta')e.preventDefault();if(k==='escape'&&tiendaAbierta){cerrarTienda();return}
+const escribiendo=e=>{const t=e.target;return!!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)};
+addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;try{usando=false}catch(e){}});
+addEventListener('keydown',e=>{if(escribiendo(e))return;const k=String(e.key||'').toLowerCase();teclas[k]=true;if(!enJuego)return;if(k==='alt'||e.altKey)e.preventDefault();if(k==='alt'){if(!e.repeat){if(rueda.on)cerrarRueda(true);else abrirRueda()}return}if(rueda.on){if(k>='1'&&k<='8'){marcaRueda(+k-1);cerrarRueda(true);return}if(k==='escape'){cerrarRueda(false);return}}if((e.ctrlKey||e.metaKey)&&k!=='control'&&k!=='meta')e.preventDefault();if(k==='escape'&&tiendaAbierta){cerrarTienda();return}
   if(k==='tab'){e.preventDefault();verTabla(true);return}if(tiendaAbierta&&k>='1'&&k<='7'){const c=catsVisibles();if(c[+k-1]){tCat=c[+k-1];pintarTienda()}return}
   if(k==='r')recargar(P);if(k==='q')cambiarArma();if(k===' '){e.preventDefault();saltar()}if(k==='control'||k==='c')agachar(true);if(k==='g')tirarGranada();if(k==='h')ciclarGr();if(k==='e'){if(puedePlantar()||puedeDesactivar())usando=true;else if(!e.repeat)agarrar()}
   if(k==='b'){tiendaAbierta?cerrarTienda():abrirTienda()}if(k==='1'||k==='2'||k==='3')ponerArma(+k);if(k==='4'){if(tipoGr())tirarGranada()}if(k==='5')ponerseCarga();if(k==='x')soltarCarga();
   if(k==='p'||k==='escape')pausar(!pausado);if(k==='arrowleft')cambiarEspec(-1);if(k==='arrowright')cambiarEspec(1);if(k==='f'){if(P.vivo)agarrar();else vistaLibre()}});
 addEventListener('mousemove',e=>{if(!document.body.classList.contains('raton')&&!('ontouchstart'in window)&&matchMedia('(pointer:fine)').matches)document.body.classList.add('raton')},{once:true});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();teclas[k]=false;if(k==='alt'){if(enJuego)e.preventDefault();if(rueda.on&&(rueda.sel>=0||performance.now()-rueda.t>260))cerrarRueda(true)}if(k==='e')usando=false;if((k==='c'||k==='control')&&P)agachar(false);if(k==='tab')verTabla(false)});
+addEventListener('keyup',e=>{const k=String(e.key||'').toLowerCase();teclas[k]=false;if(escribiendo(e))return;if(k==='alt'){if(enJuego)e.preventDefault();if(rueda.on&&(rueda.sel>=0||performance.now()-rueda.t>260))cerrarRueda(true)}if(k==='e')usando=false;if((k==='c'||k==='control')&&P)agachar(false);if(k==='tab')verTabla(false)});
 // en pantalla completa se toma el teclado (Chrome/Edge): así Ctrl+W y otros atajos no cierran el juego
 let tecladoTomado=false;
 function tomarTeclado(){if(!enPC()||document.fullscreenElement)return;try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}catch(e){}}
-document.addEventListener('fullscreenchange',()=>{const kb=navigator.keyboard;if(document.fullscreenElement&&kb&&kb.lock)kb.lock().then(()=>{tecladoTomado=true}).catch(()=>{});else{tecladoTomado=false;try{kb&&kb.unlock&&kb.unlock()}catch(e){}}});
+document.addEventListener('fullscreenchange',()=>{const kb=navigator.keyboard;if(document.fullscreenElement&&kb&&kb.lock)kb.lock(['Escape','KeyW','KeyT','KeyN','KeyR','KeyD','KeyS','KeyP','KeyQ','KeyH','KeyJ','KeyL','KeyU','F1','F3','F5','F6','F7','F12']).then(()=>{tecladoTomado=true}).catch(()=>{});else{tecladoTomado=false;try{kb&&kb.unlock&&kb.unlock()}catch(e){}}});
 // durante una partida, cerrar la pestaña pide confirmación
 addEventListener('beforeunload',e=>{if(enJuego){e.preventDefault();e.returnValue=''}});
 let ratonLibre=true,ratonT=0;

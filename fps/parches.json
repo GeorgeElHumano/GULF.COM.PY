@@ -1,5 +1,14 @@
 [
  {
+  "build": "202612232025",
+  "titulo": "Alt+Tab y códigos Alt",
+  "notas": [
+   "Alt+Tab vuelve a funcionar en pantalla completa",
+   "Los códigos con Alt (como Alt+64 para @) funcionan al escribir en un campo",
+   "Al volver al juego ya no quedan teclas trabadas"
+  ]
+ },
+ {
   "build": "202612231748",
   "titulo": "Repeticiones mejoradas",
   "notas": [
