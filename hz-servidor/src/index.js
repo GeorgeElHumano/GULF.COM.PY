@@ -468,9 +468,9 @@ export class Registro {
     if (url.pathname === '/ranking') { // se arma como mucho una vez por minuto
       const ahora = Date.now(), wk = semanaPY();
       if (!this.rk || ahora - this.rk.t > 60000 || this.rk.wk !== wk) {
-        const l = []; let cur;
-        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, g: v.wk === wk ? Math.max(0, v.xp - (v.xw | 0)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
-        const tot = l.slice().sort((a, b) => b.xp - a.xp), sem = l.filter(x => x.g > 0).sort((a, b) => b.g - a.g || b.xp - a.xp);
+        const l = [], ini = finSemanaPY() - 7 * 864e5; let cur;
+        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, a: v.wk === wk ? 1 : 0, g: v.wk === wk ? Math.max(0, v.xp - ((v.creado || 0) >= ini ? 0 : v.xw | 0)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
+        const tot = l.slice().sort((a, b) => b.xp - a.xp), sem = l.filter(x => x.a).sort((a, b) => b.g - a.g || b.xp - a.xp);
         this.rk = { t: ahora, wk, tot, sem };
       }
       const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), R = this.rk;
