@@ -1,10 +1,9 @@
 {
- "build": "202612232025",
- "min": "202612232025",
- "titulo": "Alt+Tab y códigos Alt",
+ "build": "202612232034",
+ "min": "202612232034",
+ "titulo": "Cerrar la tabla en celulares",
  "notas": [
-  "Alt+Tab vuelve a funcionar en pantalla completa",
-  "Los códigos con Alt (como Alt+64 para @) funcionan al escribir en un campo",
-  "Al volver al juego ya no quedan teclas trabadas"
+  "Botón ✕ para cerrar la tabla durante la partida en celulares",
+  "El título de arma ya no se corta en la tabla en pantallas angostas"
  ]
 }

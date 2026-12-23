@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612232034",
+  "titulo": "Cerrar la tabla en celulares",
+  "notas": [
+   "Botón ✕ para cerrar la tabla durante la partida en celulares",
+   "El título de arma ya no se corta en la tabla en pantallas angostas"
+  ]
+ },
+ {
   "build": "202612232025",
   "titulo": "Alt+Tab y códigos Alt",
   "notas": [

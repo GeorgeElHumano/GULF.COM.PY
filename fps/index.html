@@ -570,6 +570,8 @@ body.raton .tb:not(#bTienda):not(#bPausa):not(#bTabla){display:none}
 .fl i{height:3px;background:linear-gradient(to right,var(--hueso) var(--v),#2E3750 var(--v))}
 #tabla{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;background:rgba(20,26,38,.93);padding:12px 18px;border-radius:3px;font-size:13px;line-height:1.5;color:var(--gris);display:flex;gap:30px;white-space:nowrap}
 #tabla b{color:var(--hueso)}
+#tabla .tbCerrar{position:absolute;right:4px;top:5px;z-index:2;width:38px;height:38px;min-width:0;padding:0;pointer-events:auto;background:#1C2232;border:1px solid #2E3750;color:var(--hueso);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#tabla .tbCerrar:active{background:#F26A1B;color:#141A26}body.raton #tabla .tbCerrar{display:none}body:not(.raton) #tabla .tbl>:first-child{padding-right:52px}@media (max-width:900px){.tbJ .rg.ar span{display:none}.tbJ .rg.ar{gap:3px}}
 .centro{align-items:center;text-align:center;gap:12px}.centro>:first-child{margin-top:auto}.centro>:last-child{margin-bottom:auto}
 #tabla{display:block;padding:0;white-space:normal;width:min(720px,96vw);max-height:96vh;overflow:hidden}#finTabla{display:block!important;width:min(720px,92vw)}
 .tbl{font-size:14px;color:var(--hueso);text-align:left}.tbTit{display:flex;align-items:baseline;gap:14px;padding:9px 14px 7px;border-bottom:1px solid var(--linea)}.tbTit b{font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:19px;letter-spacing:.03em;margin-right:auto}.tbTit em{font-style:normal;color:#F26A1B}.tbTit span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
@@ -882,7 +884,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js"></script>
 <script>
-const HZ_BUILD='202612232025'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612232034'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2173,11 +2175,12 @@ function htmlTabla(){const X=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt
   if(ca)return'<div class="tbl">'+tit+'<div class="tbEq"><table>'+cab+ents.slice().sort((a,b)=>b.nivel-a.nivel||b.bajas-a.bajas).map(fila).join('')+'</table></div></div>';
   const eq=q=>{const l=vivosTodos(q).sort((a,b)=>b.bajas-a.bajas||a.muertes-b.muertes);return'<div class="tbEq tb'+q+'"><div class="tbCab"><b>'+X(EQ[q].n)+'</b><span>'+(ro?'Vivos '+l.filter(e=>e.vivo).length+' / '+l.length:'')+'</span><strong>'+(q==='T'?G.pT:G.pD)+'</strong></div><table>'+cab+l.map(fila).join('')+'</table></div>'};
   const o=P&&P.equipo==='D'?['D','T']:['T','D'];return'<div class="tbl">'+tit+'<div class="tbDos">'+eq(o[0])+eq(o[1])+'</div></div>'}
-setInterval(()=>{if(tablaVis&&enJuego){const h=htmlTabla();if(h!==htmlTabla.u){htmlTabla.u=h;$('tabla').innerHTML=h}}},400);
+setInterval(()=>{if(tablaVis&&enJuego){const h=htmlTabla();if(h!==htmlTabla.u){htmlTabla.u=h;$('tabla').innerHTML='<button class="tbCerrar" type="button" aria-label="Cerrar">✕</button>'+h}}},400);
 function htmlTablaVieja(){if(G.modo==='carrera')return'<div><div class="eqT">Carrera de armas, todos contra todos</div>'+ents.slice().sort((a,b)=>b.nivel-a.nivel||b.bajas-a.bajas).map(e=>`${nvB(e)}${e.jugador?'<b>Vos</b>':tagB(e)+e.nombre}: arma ${Math.min(e.nivel+1,ORDEN_CARRERA.length)} de ${ORDEN_CARRERA.length}, ${e.muertes} muertes`).join('<br>')+'</div>';
   const fila=e=>`${nvB(e)}${e.jugador?'<b>Vos</b>':tagB(e)+e.nombre}: ${e.bajas} bajas${e.cabezas?' ('+e.cabezas+' a la cabeza)':''}, ${e.muertes} muertes${e.vivo||G.modo!=='rondas'?'':' · caído'}`;
   return['T','D'].map(q=>`<div><div class="${EQ[q].css}">${EQ[q].n}${G.modo==='carrera'?'':': '+(q==='T'?G.pT:G.pD)}</div>`+vivosTodos(q).sort((a,b)=>b.bajas-a.bajas).map(fila).join('<br>')+'</div>').join('')}
-let tablaVis=false;function verTabla(v){tablaVis=v&&enJuego;if(tablaVis)$('tabla').innerHTML=htmlTabla();$('tabla').classList.toggle('oculto',!tablaVis)}
+let tablaVis=false;addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.closest&&t.closest('.tbCerrar')){e.preventDefault();e.stopPropagation();try{clic()}catch(x){}verTabla(false)}},true);
+function verTabla(v){tablaVis=v&&enJuego;if(tablaVis)$('tabla').innerHTML='<button class="tbCerrar" type="button" aria-label="Cerrar">✕</button>'+htmlTabla();$('tabla').classList.toggle('oculto',!tablaVis)}
 function comprobarEliminados(){if(G.tut||RED.rol==='cliente')return;if(G.modo!=='rondas'||(G.fase!=='vivo'&&G.fase!=='puesta'))return;
   if(!vivos('D').length)finRonda('T','Zone Ops eliminados');else if(!vivos('T').length&&G.fase==='vivo')finRonda('D','Hostile Ops eliminados')}
 
