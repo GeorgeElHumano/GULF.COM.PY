@@ -1,5 +1,15 @@
 [
  {
+  "build": "202612231748",
+  "titulo": "Repeticiones mejoradas",
+  "notas": [
+   "Borde de transmisión en la repetición del MVP, con cartel de cámara lenta y cámara de bala",
+   "La repetición muestra la mira y el zoom del MVP",
+   "Arreglos: doble imagen al morir, estelas que salen del arma y cuerpos que caen al piso",
+   "Tienda: los personajes se ven quietos y alternan entre el uniforme azul y el rojo"
+  ]
+ },
+ {
   "build": "202612231500",
   "titulo": "Títulos de arma",
   "notas": [
