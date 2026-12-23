@@ -176,6 +176,7 @@ export default {
   },
   // cada hora: recordatorios del día, a cada dispositivo según su hora local
   async scheduled(ev, env, ctx) {
+    ctx.waitUntil(registro(env).fetch(new Request('https://registro/ranking')).catch(() => {}));
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'dia', h: new Date(ev.scheduledTime || Date.now()).getUTCHours() }) })).catch(() => {}));
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/rep-limpiar')).catch(() => {}));
   },
@@ -342,6 +343,11 @@ const diaPY = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0
 // semana en hora de Paraguay: empieza el lunes. Se identifica por la fecha de ese lunes
 const semanaPY = (t = Date.now()) => { const d = new Date(t - 3 * 3600e3), dia = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia)).toISOString().slice(0, 10); };
 const finSemanaPY = (t = Date.now()) => Date.parse(semanaPY(t) + 'T03:00:00Z') + 7 * 864e5;
+const mesPY = (t = Date.now()) => diaPY(t).slice(0, 7);
+const iniMesPY = mk => Date.parse(mk + '-01T03:00:00Z');
+const finMesPY = (t = Date.now()) => { const [a, m] = mesPY(t).split('-').map(Number); return Date.parse((m === 12 ? a + 1 : a) + '-' + String(m === 12 ? 1 : m + 1).padStart(2, '0') + '-01T03:00:00Z'); };
+// lo que subió una cuenta en un período: si se creó dentro del período, cuenta todo
+const subio = (v, base, ini) => Math.max(0, (v.xp | 0) - ((v.creado || 0) >= ini ? 0 : base | 0));
 const anotar = (env, e) => registro(env).fetch(new Request('https://registro/ev', { method: 'POST', body: JSON.stringify(e) })).catch(() => {});
 const registro = env => env.REGISTRO.get(env.REGISTRO.idFromName('global'));
 
@@ -377,6 +383,17 @@ export class Registro {
     D[c] = (D[c] || 0) + n; T[c] = (T[c] || 0) + n; await st.put(k, D); await st.put('tot', T);
   }
   // reparte los avisos a todos de a 25 dispositivos por tanda, para no pasarse de los límites del servidor
+  async cerrarRanking() {
+    const st = this.state.storage, wk = semanaPY(), mk = mesPY(); let c = await st.get('rkc');
+    if (!c) { c = { wk, mk, n: 0, camp: [] }; await st.put('rkc', c); return c.camp; }
+    if (c.wk === wk && c.mk === mk) return c.camp;
+    const us = []; let cur;
+    for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) us.push([kk.slice(2), v]); } if (m.size < 1000) break; }
+    const mejor = f => { let g = null; for (const [u, v] of us) { const q = f(v); if (q > 0 && (!g || q > g.g || (q === g.g && (v.xp | 0) > g.xp))) g = { u, g: q, xp: v.xp | 0 }; } return g; };
+    if (c.wk !== wk) { const w = c.wk, ini = Date.parse(w + 'T03:00:00Z'), g = mejor(v => v.wk === w ? subio(v, v.xw, ini) : v.pw && v.pw.wk === w ? v.pw.g | 0 : 0); c.n = (c.n | 0) + 1; if (g) c.camp.push({ t: 's', n: c.n, u: g.u, g: g.g, k: w }); c.wk = wk; }
+    if (c.mk !== mk) { const m0 = c.mk, ini = iniMesPY(m0), g = mejor(v => v.mk === m0 ? subio(v, v.xm, ini) : v.pm && v.pm.mk === m0 ? v.pm.g | 0 : 0); if (g) c.camp.push({ t: 'm', u: g.u, g: g.g, k: m0 }); c.mk = mk; }
+    c.camp = c.camp.slice(-400); await st.put('rkc', c); this.rk = null; return c.camp;
+  }
   async alarm() {
     const st = this.state.storage, c = (await st.get('cola')) || [], j = c[0]; if (!j) return;
     const m = await st.list(j.cur ? { prefix: 'ps:', limit: 25, startAfter: j.cur } : { prefix: 'ps:', limit: 25 }), hoy = diaPY();
@@ -451,7 +468,9 @@ export class Registro {
       if (e.tipo === 'juego') { mas('pj', e.pj | 0); mas('bt', e.bt | 0); if (e.pj > 0 && !U.jugo) { U.jugo = 1; cu = true; }
         if (e.xp != null) { // para el ranking: experiencia total y la que tenía al empezar la semana
           const wk = semanaPY(), xp = Math.max(0, e.xp | 0), oc = e.oc ? 1 : 0;
-          if (U.xp == null || U.wk !== wk) { U.xw = U.xp == null ? xp : U.xp; U.wk = wk; cu = true; }
+          const mk = mesPY();
+          if (U.xp == null || U.wk !== wk) { if (U.xp != null && U.wk) U.pw = { wk: U.wk, g: subio(U, U.xw, Date.parse(U.wk + 'T03:00:00Z')) }; U.xw = U.xp == null ? xp : U.xp; U.wk = wk; cu = true; }
+          if (U.xp == null || U.mk !== mk) { if (U.xp != null && U.mk) U.pm = { mk: U.mk, g: subio(U, U.xm, iniMesPY(U.mk)) }; U.xm = U.xp == null ? xp : U.xp; U.mk = mk; cu = true; }
           if (U.xp !== xp || (U.oc | 0) !== oc || !U.n) { U.xp = xp; U.oc = oc; U.n = e.u; cu = true; this.rk = null; }
         } }
       else if (e.tipo === 'venta') { mas('usd', e.usd); mas('paq', 1); mas('hcV', e.hc); }
@@ -466,16 +485,18 @@ export class Registro {
     if (url.pathname === '/movs') { const tp = url.searchParams.get('tipo'); const m = (await st.get('movs')) || []; return json({ ok: true, movs: (tp ? m.filter(x => x.tipo === tp) : m).slice(0, 100) }); }
     if (url.pathname === '/rk-susp') { const d = await req.json(), U = await st.get('u:' + d.u); if (U) { if (d.s) U.su = 1; else delete U.su; await st.put('u:' + d.u, U); this.rk = null; } return json({ ok: true }); }
     if (url.pathname === '/ranking') { // se arma como mucho una vez por minuto
-      const ahora = Date.now(), wk = semanaPY();
-      if (!this.rk || ahora - this.rk.t > 60000 || this.rk.wk !== wk) {
+      const ahora = Date.now(), wk = semanaPY(), mk = mesPY();
+      if (!this.rk || ahora - this.rk.t > 60000 || this.rk.wk !== wk || this.rk.mk !== mk) {
+        const camp = await this.cerrarRanking();
         const l = [], ini = finSemanaPY() - 7 * 864e5; let cur;
-        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, a: v.wk === wk ? 1 : 0, g: v.wk === wk ? Math.max(0, v.xp - ((v.creado || 0) >= ini ? 0 : v.xw | 0)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
+        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, a: v.wk === wk ? 1 : 0, g: v.wk === wk ? subio(v, v.xw, ini) : 0, am: v.mk === mk ? 1 : 0, gm: v.mk === mk ? subio(v, v.xm, iniMesPY(mk)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
         const tot = l.slice().sort((a, b) => b.xp - a.xp), sem = l.filter(x => x.a).sort((a, b) => b.g - a.g || b.xp - a.xp);
-        this.rk = { t: ahora, wk, tot, sem };
+        const mes = l.filter(x => x.am).sort((a, b) => b.gm - a.gm || b.xp - a.xp), ocu = new Set(l.filter(x => x.oc).map(x => x.u));
+        this.rk = { t: ahora, wk, mk, tot, sem, mes, camp: (camp || []).filter(c => !ocu.has(c.u)) };
       }
-      const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), R = this.rk;
+      const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), verM = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.gm }), R = this.rk;
       const mio = a => { const i = yo ? a.findIndex(x => x.u === yo) : -1; return i < 0 ? null : ver(a[i], i); };
-      return json({ ok: true, jugadores: R.tot.length, total: R.tot.slice(0, 50).map(ver), semana: R.sem.slice(0, 50).map(ver), yo: yo ? { total: mio(R.tot), semana: mio(R.sem) } : null, hasta: finSemanaPY() });
+      return json({ ok: true, jugadores: R.tot.length, total: R.tot.slice(0, 50).map(ver), semana: R.sem.slice(0, 50).map(ver), mes: R.mes.slice(0, 50).map(verM), yo: yo ? { total: mio(R.tot), semana: mio(R.sem), mes: (i => i < 0 ? null : verM(R.mes[i], i))(R.mes.findIndex(x => x.u === yo)) } : null, hasta: finSemanaPY(), hastaMes: finMesPY(), campeones: R.camp });
     }
     if (url.pathname === '/resumen') {
       const us = []; let cur;

@@ -1,5 +1,18 @@
 [
  {
+  "build": "202612231331",
+  "titulo": "MVP, títulos y balas de verdad",
+  "notas": [
+   "MVP al final de cada ronda y de la partida, con repetición en primera persona, cámara lenta y cámara de bala",
+   "Títulos de campeón semanal y mensual, y tarjetas de rango con diseño propio",
+   "Bots que disparan balas reales: cubrirte y agacharte ahora sirve",
+   "Las balas frenan en todo lo que se ve: árboles, toldos, balcones y techos",
+   "Cuchillo con tajo y estocada",
+   "Munición real según el calibre de cada arma",
+   "Skins de arma al azar por partida, zonas de impacto parejas y arreglos de recarga, disparo automático y radar"
+  ]
+ },
+ {
   "build": "202612222037",
   "titulo": "Tus skins compradas al elegir atuendo",
   "notas": [
