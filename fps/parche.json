@@ -1,14 +1,10 @@
 {
- "build": "202612231331",
- "min": "202612231331",
- "titulo": "MVP, títulos y balas de verdad",
+ "build": "202612231500",
+ "min": "202612231500",
+ "titulo": "Títulos de arma",
  "notas": [
-  "MVP al final de cada ronda y de la partida, con repetición en primera persona, cámara lenta y cámara de bala",
-  "Títulos de campeón semanal y mensual, y tarjetas de rango con diseño propio",
-  "Bots que disparan balas reales: cubrirte y agacharte ahora sirve",
-  "Las balas frenan en todo lo que se ve: árboles, toldos, balcones y techos",
-  "Cuchillo con tajo y estocada",
-  "Munición real según el calibre de cada arma",
-  "Skins de arma al azar por partida, zonas de impacto parejas y arreglos de recarga, disparo automático y radar"
+  "Títulos por bajas con cada arma, con el dibujo del arma y más animación cuanto más alto el título",
+  "Elegí en Progreso qué título mostrar junto a tu nombre",
+  "Tu título se ve en tu perfil, en la tabla, en la tarjeta de baja y en la repetición del MVP"
  ]
 }
