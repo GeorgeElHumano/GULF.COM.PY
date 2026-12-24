@@ -862,11 +862,11 @@ export class Cuenta {
     if (nuevo - toks[tok] > 864e5) { toks[tok] = nuevo; await this.state.storage.put('tokens', toks); }
     return true;
   }
-  // temporada: puntos y pase de un mes. Al llegar al último nivel con el pase comprado, la skin exclusiva entra a la cuenta
-  async tempDar(mk, t) { const T = TEMPORADAS[mk], st = this.state.storage; if (!T || !t.c || nivelPase(t.p) < PREMIOS.length) return; const b = (await st.get('bill')) || { c: 0, p: {} }; if (b.p[T.exc]) return; b.p[T.exc] = Date.now(); await st.put('bill', b); }
+  // temporada: puntos y pase de un mes. Al llegar a su nivel con el pase comprado, cada exclusiva entra a la cuenta
+  async tempDar(mk, t) { const T = TEMPORADAS[mk], st = this.state.storage; if (!T || !t.c) return; const nv = nivelPase(t.p), l = PREMIOS.filter(([q], j) => q === 'x' && j < nv).map(x => T.exc[x[1]]); if (!l.length) return; const b = (await st.get('bill')) || { c: 0, p: {} }, n = l.filter(x => !b.p[x]); if (!n.length) return; for (const x of n) b.p[x] = Date.now(); await st.put('bill', b); }
   async tempVer() {
     const st = this.state.storage, mk = mesPY(), T = TEMPORADAS[mk], M = await st.list({ prefix: 'tmp:' }), tit = [], pend = [];
-    for (const [k, t] of M) { const m = k.slice(4), X = TEMPORADAS[m]; if (!X || !t.c) continue; const nv = nivelPase(t.p); PREMIOS.forEach(([q, i], j) => { if (j >= nv) return; if (q === 't') tit.push('t' + X.n + '.' + i); if (q === 'c' && !(t.q && t.q[i])) pend.push({ mk: m, n: X.n, i }); }); }
+    for (const [k, t] of M) { const m = k.slice(4), X = TEMPORADAS[m]; if (!X || !t.c) continue; const nv = nivelPase(t.p); PREMIOS.forEach(([q, i], j) => { if (j >= nv) return; if (q === 't') tit.push('t' + X.n + '.' + i); if ((q === 'c' || q === 'p') && !(t.q && t.q[i])) pend.push({ mk: m, n: X.n, i, p: q === 'p' }); }); }
     const base = { ok: true, tit, pend, precio: PASE.precio, porNivel: PASE.porNivel, topeDia: PASE.topeDia, premios: PREMIOS, compras: Object.fromEntries([...M].filter(([k, t]) => t.c).map(([k, t]) => [k.slice(4), t.q || {}])) };
     if (!T) { const pr = Object.keys(TEMPORADAS).filter(k => k > mk).sort()[0]; return { ...base, act: null, prox: pr ? { mk: pr, n: TEMPORADAS[pr].n, exc: TEMPORADAS[pr].exc, ini: iniMesPY(pr) } : null }; }
     const t = M.get('tmp:' + mk) || {}; return { ...base, act: { mk, n: T.n, exc: T.exc, hasta: finMesPY(), pts: t.p | 0, hoy: t.d === diaPY() ? t.h | 0 : 0, nivel: nivelPase(t.p), tiene: !!t.c } };
@@ -1034,9 +1034,9 @@ export class Cuenta {
       const f = (await st.get('bill')); return json({ ...(await this.tempVer()), creditos: f.c, premium: Object.keys(f.p) });
     }
     if (url.pathname === '/temporada-cofre') { // el jugador elige la skin: no hay azar. Un cofre ganado se puede abrir aunque la temporada haya terminado
-      const { mk, i, item } = await req.json(), T = TEMPORADAS[mk], t = T && await st.get('tmp:' + mk), j = PREMIOS.findIndex(x => x[0] === 'c' && x[1] === i);
+      const { mk, i, item } = await req.json(), T = TEMPORADAS[mk], t = T && await st.get('tmp:' + mk), j = PREMIOS.findIndex(x => (x[0] === 'c' || x[0] === 'p') && x[1] === i);
       if (!t || !t.c || j < 0 || nivelPase(t.p) <= j) return json({ error: 'todavía no' }, 403); if (t.q && t.q[i]) return json({ error: 'ya abierto' }, 409);
-      if (!PREMIUM[item]) return json({ error: 'no existe' }, 400); const b = (await st.get('bill')) || { c: 0, p: {} }; if (b.p[item]) return json({ error: 'ya la tenés' }, 409);
+      if (!PREMIUM[item] || (PREMIOS[j][0] === 'p' && !item.startsWith('p_'))) return json({ error: 'no existe' }, 400); const b = (await st.get('bill')) || { c: 0, p: {} }; if (b.p[item]) return json({ error: 'ya la tenés' }, 409);
       b.p[item] = Date.now(); (t.q = t.q || {})[i] = item; await st.put('bill', b); await st.put('tmp:' + mk, t);
       const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: 0, m: 'cofre ' + item }); await st.put('movs', h.slice(0, 50));
       return json({ ...(await this.tempVer()), creditos: b.c, premium: Object.keys(b.p) });
