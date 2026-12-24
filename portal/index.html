@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>The BnKr Media: juegos y productora</title>
+<meta name="claude:search" content="Portada de The BnKr Media con cinco pestañas: Space Adventure, Hostile Zone, Pixelitos, NOX y la productora. Vitrina grande con el arte de cada juego y un botón para jugar, estilo tienda de juegos, en rojo búnker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Juegos gratis hechos en Paraguay: Space Adventure, Hostile Zone, Pixelitos y NOX. Y la productora: sala de ensayo, streaming, audiovisuales y sonido en Asunción.">
+<link rel="canonical" href="https://www.thebnkrmedia.com/">
+<meta property="og:title" content="The BnKr Media: juegos y productora">
+<meta property="og:description" content="Cuatro juegos gratis hechos en Paraguay y una productora en Asunción.">
+<meta property="og:image" content="https://www.thebnkrmedia.com/portal/img/og.jpg">
+<meta property="og:url" content="https://www.thebnkrmedia.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a0c0e">
+<link rel="icon" href="/portal/img/icono.png">
+<style>
+@font-face{font-family:Spartan;src:url(/portal/img/league-spartan-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(/portal/img/figtree-latin-wght-normal.woff2);font-weight:300 900;font-display:swap}
+/* Búnker: rojo de la lámpara, cobre del logo, blanco. Un solo tema, de noche. */
+:root{color-scheme:dark;--bg:#2a0c0e;--hondo:#1c0709;--muro:#461416;--rojo:#f04842;--cobre:#e0a478;--ink:#fff6ef;--suave:#dcbcae}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2,h3{font-family:Spartan,Figtree,sans-serif;font-weight:800;line-height:1;letter-spacing:-.02em;text-wrap:balance}
+a{color:inherit}img{display:block}
+.ancho{width:min(1240px,100% - 40px);margin-inline:auto}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:4px 28px 0;border-radius:4px;background:var(--rojo);color:#1c0709;font:800 20px/1 Spartan,sans-serif;text-decoration:none}
+.btn:hover{background:#ff6a5f}
+:focus-visible{outline:3px solid var(--cobre);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--hondo)}
+.top .ancho{display:flex;align-items:center;gap:36px;height:72px}
+.top img{height:56px;width:auto}
+nav{display:flex;gap:4px;height:100%;overflow-x:auto;scrollbar-width:none}
+nav a{display:flex;align-items:center;flex:none;padding:4px 16px 0;font:700 18px/1 Spartan,sans-serif;text-decoration:none;color:var(--suave);box-shadow:inset 0 0 0 var(--rojo)}
+nav a:hover,nav a.on{color:var(--ink);box-shadow:inset 0 -4px 0 var(--rojo)}
+@media(max-width:760px){.top .ancho{width:100%;gap:0;height:auto;flex-direction:column;align-items:stretch}.top .marca{padding:10px 20px 6px}.top img{height:48px}nav{height:48px;padding-inline:8px}nav a{padding-inline:12px;font-size:17px}}
+</style>
+<header class="top"><div class="ancho">
+<a class="marca" href="#inicio" aria-label="The BnKr Media, inicio"><img src="/portal/img/logo.png" alt="The BnKr Media" width="22" height="56"></a>
+<nav aria-label="Juegos y productora">
+<a href="https://www.thebnkrmedia.com/spaceadventure/">Space Adventure</a>
+<a href="https://www.thebnkrmedia.com/hz/">Hostile Zone</a>
+<a href="https://pixepolis.com/">Pixelitos</a>
+<a href="https://noxparaguay.com/">NOX</a>
+<a href="#productora">La productora</a>
+</nav></div></header>
+
+<style>
+.vit{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:16px;padding-block:24px 56px}
+.esc{position:relative;height:min(660px,calc(100vh - 130px));min-height:460px;border-radius:10px;overflow:hidden;background:var(--hondo)}
+.pza{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.pza.on{opacity:1;visibility:visible}
+.pza>img{width:100%;height:100%;object-fit:cover}
+.pza::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(20 5 6/.86),rgb(20 5 6/.55) 36%,transparent 66%),linear-gradient(0deg,rgb(20 5 6/.7),transparent 45%)}
+.txt{position:absolute;z-index:1;left:clamp(20px,4vw,48px);bottom:clamp(20px,4vw,48px);width:min(440px,calc(100% - 40px));display:grid;gap:16px;justify-items:start}
+.txt h2{font-size:clamp(42px,5.4vw,72px)}
+.lis{display:grid;gap:8px;align-content:stretch;margin:0;padding:0;list-style:none}
+.lis li{display:grid}
+.lis button{position:relative;display:grid;grid-template-columns:92px 1fr;align-items:center;gap:14px;width:100%;padding:10px;border:0;border-radius:8px;background:none;color:var(--suave);font:700 18px/1.1 Spartan,sans-serif;text-align:left;cursor:pointer;overflow:hidden}
+.lis img{width:92px;height:64px;object-fit:cover;border-radius:5px}
+.lis button:hover{background:#3a1214}
+.lis button[aria-pressed=true]{background:var(--muro);color:var(--ink)}
+.lis i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--rojo)}
+.gira [aria-pressed=true] i{animation:va 8s linear forwards}@keyframes va{to{width:100%}}
+@media(max-width:900px){.vit{grid-template-columns:minmax(0,1fr);width:100%;padding-block:0 40px;gap:14px}.esc{border-radius:0;height:min(600px,74vh)}.pza::after{background:linear-gradient(0deg,rgb(20 5 6/.94) 12%,rgb(20 5 6/.6) 46%,transparent 78%)}
+.pza>img{object-position:var(--foco,50%) 50%}.lis{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-inline:20px;scrollbar-width:none}.lis li{flex:none;width:128px;scroll-snap-align:center}.lis button{grid-template-columns:1fr;align-content:start;gap:10px;padding:8px 8px 12px;font-size:16px}.lis img{width:100%}}
+</style>
+<main id="inicio">
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">The BnKr Media: juegos y productora</h1>
+<section class="vit ancho" id="vit" aria-label="Vitrina">
+<div class="esc">
+<article class="pza on"><img src="/portal/img/hz.webp" alt="Escena de Hostile Zone en una calle de Asunción" style="--foco:88%"><div class="txt"><h2>Hostile Zone</h2><p>Shooter táctico por equipos. Rondas con bots o en línea con tus amigos, en Asunción, Buenos Aires, Nápoles y Ciudad de México. Para mayores de 13.</p><a class="btn" href="https://www.thebnkrmedia.com/hz/">Jugar gratis</a></div></article>
+<article class="pza"><img src="/portal/img/space.webp" alt="Logo de Space Adventure sobre una batalla espacial" style="--foco:72%"><div class="txt"><h2>Space Adventure</h2><p>Piloteá tu nave, destruí asteroides y enemigos, y entrá al ranking de la temporada.</p><a class="btn" href="https://www.thebnkrmedia.com/spaceadventure/">Jugar gratis</a></div></article>
+<article class="pza"><img src="/portal/img/pix.webp" alt="La ciudad de Pixépolis vista desde arriba"><div class="txt"><h2>Pixelitos</h2><p>Pixépolis, la ciudad de los pixelitos. Armá el tuyo, decorá tu lote, jugá, bailá y encontrate con todos.</p><a class="btn" href="https://pixepolis.com/">Entrar a la ciudad</a></div></article>
+<article class="pza"><img src="/portal/img/nox.webp" alt="Caballero alado en la plaza de Asunción de NOX" style="--foco:48%"><div class="txt"><h2>NOX</h2><p>Rol en línea en el Paraguay de las leyendas guaraníes. Elegí tu clase, armá tu grupo y enfrentá la Noche Larga.</p><a class="btn" href="https://noxparaguay.com/">Jugar gratis</a></div></article>
+<article class="pza"><img src="/portal/img/prod.webp" alt="Lámpara roja del búnker encendida" style="--foco:76%"><div class="txt"><h2>La productora</h2><p>Sala de ensayo abierta las 24 horas, streaming, audiovisuales, diseño y sonido en Asunción.</p><a class="btn" href="#productora">Ver servicios</a></div></article>
+</div>
+<ul class="lis">
+<li><button aria-pressed="true"><img src="/portal/img/hz_m.webp" alt="">Hostile Zone<i></i></button></li>
+<li><button aria-pressed="false"><img src="/portal/img/space_m.webp" alt="">Space Adventure<i></i></button></li>
+<li><button aria-pressed="false"><img src="/portal/img/pix_m.webp" alt="">Pixelitos<i></i></button></li>
+<li><button aria-pressed="false"><img src="/portal/img/nox_m.webp" alt="">NOX<i></i></button></li>
+<li><button aria-pressed="false"><img src="/portal/img/prod_m.webp" alt="">La productora<i></i></button></li>
+</ul>
+</section>
+
+<style>
+.prod{background:var(--muro);padding-block:clamp(56px,8vw,96px)}
+.prod .ancho{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,88px);align-items:start}
+.prod h2{font-size:clamp(38px,5vw,60px);margin-bottom:20px}
+.prod .btn{margin-top:28px}
+.datos{margin-top:20px;color:var(--suave)}
+.serv{margin:0;padding:0;list-style:none}
+.serv li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 24px;padding-block:20px;border-top:1px solid rgb(224 164 120/.35)}
+.serv li:last-child{border-bottom:1px solid rgb(224 164 120/.35)}
+.serv h3{font-size:25px;color:var(--cobre)}
+@media(max-width:820px){.prod .ancho,.serv li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="prod" id="productora"><div class="ancho">
+<div><h2>La productora</h2><p>El búnker queda en el centro de Asunción. Vení a ensayar, a grabar o a salir en vivo.</p>
+<a class="btn" href="https://wa.me/595981187259">Reservar por WhatsApp</a>
+<p class="datos">0981 187 259<br>Oliva 572, Asunción, frente a Asunción Super Centro<br><a href="https://www.instagram.com/thebnkrmedia/">@thebnkrmedia en Instagram</a></p></div>
+<ul class="serv">
+<li><h3>Sala de ensayo</h3><p>Para bandas, abierta las 24 horas, con reserva.</p></li>
+<li><h3>Streaming</h3><p>Transmisiones en vivo de shows y eventos.</p></li>
+<li><h3>Audiovisuales</h3><p>Producción de video para bandas y marcas.</p></li>
+<li><h3>Diseño gráfico</h3><p>Afiches, piezas para redes e identidad.</p></li>
+<li><h3>Sonido y luces</h3><p>Sonido para bandas en vivo y alquiler de equipos para fiestas y eventos pequeños.</p></li>
+</ul></div></section>
+</main>
+
+<style>
+footer{background:var(--hondo);padding-block:40px}
+footer .ancho{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;color:var(--suave);font-size:16px}
+footer a{display:inline-block;padding-block:8px}
+</style>
+<footer><div class="ancho"><p>The BnKr Media. Hecho en Asunción, Paraguay.</p><p><a href="mailto:ayuda@thebnkrmedia.com">ayuda@thebnkrmedia.com</a></p></div></footer>
+<script>
+{
+const v=document.getElementById('vit'),p=[...v.querySelectorAll('.pza')],b=[...v.querySelectorAll('.lis button')];
+let n=0,gira=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ver=(k,mano)=>{n=(k+p.length)%p.length;p.forEach((e,i)=>{e.classList.toggle('on',i===n);e.inert=i!==n});b.forEach((e,i)=>e.setAttribute('aria-pressed',i===n));
+if(mano){gira=false;v.classList.remove('gira')}const l=v.querySelector('.lis');if(l.scrollWidth>l.clientWidth)l.scrollTo({left:b[n].parentNode.offsetLeft-l.clientWidth/2+64,behavior:'smooth'})};
+b.forEach((e,i)=>e.addEventListener('click',()=>ver(i,true)));
+v.addEventListener('animationend',e=>{if(e.animationName==='va'&&gira)ver(n+1)});
+v.addEventListener('focusin',()=>{gira=false;v.classList.remove('gira')});
+let x=0;const s=v.querySelector('.esc');s.addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});s.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>50)ver(n+(d<0?1:-1),true)});
+ver(0);if(gira)v.classList.add('gira');
+}
+</script>
+</body>
+</html>
