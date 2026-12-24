@@ -1,12 +1,11 @@
 {
- "build": "202612241944",
- "min": "202612241944",
- "titulo": "Clanes, pase de temporada y bots más astutos",
+ "build": "202612242055",
+ "min": "202612242055",
+ "titulo": "Fin de partida y hora del día",
  "notas": [
-  "Clanes: creá el tuyo con nombre, sigla y emblema, o entrá a uno",
-  "Ranking de clanes por la experiencia de la semana",
-  "Pase de temporada: la temporada 1 empieza el 1 de enero, con personaje y skin de arma exclusivos",
-  "Los bots se cubren contra cajas y paredes y pasan junto a los árboles",
-  "Menú más ordenado en el celular"
+  "Al terminar una partida elegís: jugar de nuevo, votar el siguiente mapa o siguiente mapa al azar",
+  "En sala, la votación de mapa dura 15 segundos y gana el más votado",
+  "La pantalla de fin de partida entra entera, sin deslizar",
+  "Cada partida toca una hora distinta: mañana, mediodía, tarde, atardecer o noche"
  ]
 }

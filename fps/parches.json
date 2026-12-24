@@ -1,5 +1,15 @@
 [
  {
+  "build": "202612242055",
+  "titulo": "Fin de partida y hora del día",
+  "notas": [
+   "Al terminar una partida elegís: jugar de nuevo, votar el siguiente mapa o siguiente mapa al azar",
+   "En sala, la votación de mapa dura 15 segundos y gana el más votado",
+   "La pantalla de fin de partida entra entera, sin deslizar",
+   "Cada partida toca una hora distinta: mañana, mediodía, tarde, atardecer o noche"
+  ]
+ },
+ {
   "build": "202612241944",
   "titulo": "Clanes, pase de temporada y bots más astutos",
   "notas": [
