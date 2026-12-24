@@ -1,9 +1,11 @@
 {
- "build": "202612232034",
- "min": "202612232034",
- "titulo": "Cerrar la tabla en celulares",
+ "build": "202612240312",
+ "min": "202612240312",
+ "titulo": "Personajes mejorados",
  "notas": [
-  "Botón ✕ para cerrar la tabla durante la partida en celulares",
-  "El título de arma ya no se corta en la tabla en pantallas angostas"
+  "Postura de pie natural con fusil y con pistola, y caminata con paso corto en vez de correr en cámara lenta",
+  "Se sacaron la mochila que asomaba como un ala y las correas que se estiraban; rodilleras y hombreras mejor ubicadas",
+  "Uniformes de fábrica con camuflaje nítido en calidad media y alta",
+  "La capa de la Corsaria ya no se abre hacia arriba"
  ]
 }

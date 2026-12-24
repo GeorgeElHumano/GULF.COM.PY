@@ -167,7 +167,7 @@ void arma(out vec3 p,out vec3 n){vec3 v=aP*uR0;p=vec3(0.);n=vec3(0.);for(int k=0
 HD.srcPJ=NB=>[`#version 300 es
 precision highp float;uniform mat4 uVP;out vec2 vU;out vec3 vR,vN,vP,vL;out float vT,vH;${HUESOS(NB)}
 void main(){vec3 p,n;arma(p,n);vH=0.;for(int k=0;k<4;k++)if(int(aJ[k]+.5)==5)vH+=aW[k];vN=n;vL=aN.xyz;vP=p;vU=aU;vR=aP*uR0;vT=aN.w;gl_Position=uVP*vec4(p,1.);}`,HD.glsl()+`
-in vec2 vU;in vec3 vR,vN,vP,vL;in float vT,vH;uniform float uCa,uAp;out vec4 oC;uniform sampler2D uS;uniform sampler2DArray uTc,uTr;uniform vec4 uS1,uGr;uniform vec3 uS2,uS3,uG0,uG1,uG2,uG3,uT,uE,uAx;uniform float uLm,uBz,uMx,uEq;
+in vec2 vU;in vec3 vR,vN,vP,vL;in float vT,vH;uniform float uCa,uAp;out vec4 oC;uniform sampler2D uS;uniform sampler2DArray uTc,uTr;uniform vec4 uS1,uGr;uniform vec3 uS2,uS3,uG0,uG1,uG2,uG3,uT,uE,uAx;uniform float uLm,uBz,uMx,uEq;const vec2 uTx=vec2(0.,.22);
 float camo(vec3 p){return sin(p.x*21.+sin(p.y*16.+p.z*7.)*1.8)+sin(p.y*19.+sin(p.z*18.+p.x*8.)*1.9)+.7*sin(p.z*24.+p.x*13.+p.y*5.);}
 vec2 plan(vec3 p,vec3 n){vec3 a=abs(n)*vec3(.6,.75,1.);return a.y>a.x&&a.y>a.z?vec2(p.x,p.z):a.x>a.z?vec2(p.z,-p.y):vec2(p.x,-p.y);}
 mat2 gi(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -190,7 +190,9 @@ void main(){if(abs(vR.x)>uMx&&vR.y>1.1)discard;if(uCa>.5&&(vH>.55||uCa>1.5&&vR.y
   float fa=guan?19.:lisa?22.:uGr.x>-.5?uGr.y:17.;
   if(!lisa&&vT>.1){float l=clamp(dot(c,vec3(.3,.59,.11))/uLm,.35,1.7);
     if(uGr.x>-.5){int k=int(uGr.x+.5);vec3 t=patron(u,k);if(k==9){t=uG0*(.85+.3*fb(u*7.));float y=uv0,x=abs(vR.x);float b=step(abs(y-1.18),.035)+step(abs(y-.38),.03)+step(abs(x-.46),.03)*step(1.2,y);float bo=step(abs(y-1.18),.05)+step(abs(y-.38),.045)+step(abs(x-.46),.045)*step(1.2,y);t=mix(t,uG1,min(bo,1.));t=mix(t,uG2,min(b,1.)*step(.25,fract(u.y*170.)));}c=mix(c,t*mix(1.,l,.8),.95*vT);}
-    else if(uS1.a>.01){float k=camo(vR*1.15);vec3 t=uS3.r<0.?uS1.rgb:k>.75?uS2:k<-.85?uS3:uS1.rgb;c=mix(c,mix(vec3(dot(t,vec3(.33))),t,.72)*l*.85,uS1.a*vT);}}
+    else if(uS1.a>.01){float k=camo(vR*1.15);vec3 t=uS3.r<0.?uS1.rgb:k>.75?uS2:k<-.85?uS3:uS1.rgb;c=mix(c,mix(vec3(dot(t,vec3(.33))),t,.72)*l*.85,uS1.a*vT);}
+    // uniforme de fábrica: la textura original es chica y se ve borrosa de cerca; se le suma un camuflaje de píxel nítido y se levanta la tela muy oscura para que tenga lectura
+    else if(uBz<.5){vec2 q=u/(.2+uTx.x),g=floor(q*24.)/24.,g2=floor(q*48.)/48.;float n1=fb(g*2.3)+(h1(g*83.)-.5)*.16,n2=fb(g2*3.1+9.)+(h1(g2*41.)-.5)*.1,m=(step(.5,n1)-.5)*uTx.y+(step(.57,n2)-.5)*uTx.y*.6,lm=dot(c,vec3(.3,.59,.11));c=mix(c,c*(1.+m)+vec3(.05,.045,.045)*(1.-smoothstep(.04,.2,lm))*(.5+m*2.2),vT);}}
   c*=uT;float a=abs(vR.x),lu=dot(c,vec3(.3,.59,.11));int cel=int(vU.x*8.);
   // rojo oscuro Zapadores, azul oscuro Vigías: chaleco, casco, brazaletes y franja; la tela con el color del rival se pasa al propio
   if(uEq>.5){if(!lisa){float ma=eqT?c.b-max(c.r,c.g):c.r-max(c.g,c.b)*1.02;c=mix(c,uE*(.25+1.1*lu),smoothstep(eqT?.05:.2,eqT?.16:.34,ma)*.85);}
@@ -511,10 +513,10 @@ HD.equipo=(m,r,p,ix)=>{const R=m.R,q=PJ.anim.i,re=m.rest,S={chaleco:[],correaje:
   const S1=re[q.Spine1],S2=re[q.Spine2];
   for(const n of['chaleco','correaje']){const L=pt[n],l=S[n],y1=S1[1]-.03,zb=ext(L,0,S2[1]-.03,2,1,.09,.1);
     if(n==='chaleco')for(const x of[-.088,0,.088]){const z=ext(L,x,y1,2,-1)??-.17;caj(l,[x,y1,z-.012],[.037,.072,.021],.007,1,q.Spine1,.05);caj(l,[x,y1+.056,z-.018],[.039,.024,.023],.007,0,q.Spine1,.05);caj(l,[x,y1+.03,z-.041],[.006,.016,.003],.002,5,q.Spine1,.05)}
-    {const y=S2[1]+.055,x=-.1,z=ext(L,x,y,2,-1)??-.14;caj(l,[x,y,z-.012],[.025,.052,.018],.006,5,q.Spine2);tub(l,[x-.014,y+.05,z-.012],[x-.02,y+.21,z-.004],.0045,5,q.Spine2)}
+    {const y=S2[1]+.055,x=-.1,z=ext(L,x,y,2,-1)??-.14;caj(l,[x,y,z-.012],[.025,.052,.018],.006,5,q.Spine2);tub(l,[x-.014,y+.05,z-.012],[x-.018,y+.135,z-.006],.004,5,q.Spine2)}
     if(n==='chaleco'){const x=.07,y=S2[1]+.045,z=ext(L,x,y,2,-1)??-.14;caj(l,[x,y,z-.007],[.05,.032,.012],.006,1,q.Spine2)}
-    if(zb!==null){const y=S2[1]-.04;caj(l,[0,y,zb+.032],[.125,.155,.045],.022,0,q.Spine2);caj(l,[0,y-.05,zb+.082],[.095,.075,.022],.013,1,q.Spine2);caj(l,[0,y+.075,zb+.077],[.09,.03,.014],.009,1,q.Spine2);for(const x of[-.075,.075])caj(l,[x,y,zb+.079],[.011,.15,.004],.003,2,q.Spine2)}}
-  {const L=cu,l=S.base;for(const[lado,sg]of[['Right',1],['Left',-1]]){const u=re[q[lado+'UpLeg']],k=re[q[lado+'Leg']],bl=q[lado+'Leg'],bu=q[lado+'UpLeg'];const zk=ext(L,k[0],k[1]+.01,2,-1,.05,.05);if(zk!==null){caj(l,[k[0],k[1]+.012,zk-.004],[.052,.066,.017],.014,5,bl);caj(l,[k[0],k[1]+.012,zk-.018],[.034,.044,.009],.007,2,bl)}
+    if(zb!==null){const y=S1[1]-.02,z1=ext(L,0,y,2,1,.09,.08);if(z1!==null)caj(l,[0,y,z1+.014],[.085,.055,.02],.012,1,q.Spine1)}}
+  {const L=cu,l=S.base;for(const[lado,sg]of[['Right',1],['Left',-1]]){const u=re[q[lado+'UpLeg']],k=re[q[lado+'Leg']],bl=q[lado+'Leg'],bu=q[lado+'UpLeg'];const zk=ext(L,k[0],k[1]+.01,2,-1,.05,.05);if(zk!==null){caj(l,[k[0],k[1]-.03,zk+.006],[.046,.058,.014],.012,5,bl);caj(l,[k[0],k[1]-.03,zk-.006],[.03,.038,.008],.006,2,bl)}
       const y=u[1]-.2,cx=(u[0]+k[0])/2,xe=ext(L,u[2],y,0,sg,.06,.05);if(xe!==null)if(sg>0){caj(l,[xe+.012,y,u[2]],[.017,.085,.04],.009,5,bu);caj(l,[xe+.014,y+.1,u[2]+.018],[.012,.036,.019],.006,5,bu,-.3)}else caj(l,[xe-.014,y+.02,u[2]],[.022,.062,.052],.012,1,bu)}}
   const tot=[];r.eq={};for(const n in S){r.eq[n]=[tot.length,S[n].length];tot.push(...S[n])}const b=new ArrayBuffer(tot.length*28),d=new DataView(b);tot.forEach(([o,n,mt,h],i)=>{const k=i*28;for(let c=0;c<3;c++){d.setInt16(k+c*2,clamp(o[c]/R,-1,1)*32767,true);d.setInt8(k+8+c,n[c]*127)}d.setUint16(k+12,(mt+.5)/8*65535,true);d.setUint16(k+14,32768,true);d.setUint8(k+16,h);d.setUint8(k+20,255)});
   r.eb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,r.eb);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);m.pf=null};

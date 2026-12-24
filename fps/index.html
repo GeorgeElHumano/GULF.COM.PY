@@ -884,7 +884,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js"></script>
 <script>
-const HZ_BUILD='202612232034'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612240312'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -1672,16 +1672,17 @@ function poseDe(e,dt){const A=e.an||(e.an=nuevaAnim());if(e.foto===undefined&&!R
   if(A.pies===null||anda||salto)A.pies=e.yaw;else{const df=envolver(e.yaw-A.pies);if(Math.abs(df)>.85||A.gira>0){if(A.gira<=0)A.gira=.32;A.gira-=dt;A.pies+=df*Math.min(1,dt*9);if(A.gira<=0&&Math.abs(df)<.2)A.gira=0}}
   if(salto){bajo='salta';tb=.75+(1-e.hopT/.5)*.6}
   else if(anda){if(e.agach){bajo='agachAnda';ritmo=vel/.6}else{
-      const a=Math.atan2(A.vx,-A.vz)-e.yaw,act=DIR8.indexOf(A.dir)*Math.PI/4;if(Math.abs(envolver(a-act))>.55)A.dir=DIR8[((Math.round(a/(Math.PI/4))%8)+8)%8];bajo=A.dir;ritmo=clamp(vel/(VPIE[bajo]||4.8),.55,1.6)}}
-  else if(e.trab)bajo='agach';else if(A.gira>0&&!e.agach){bajo='pAnda';ritmo=1.1}else bajo=e.agach?'agach':corta?'pQuieto':caza?'apunta':'quieto';
+      const a=Math.atan2(A.vx,-A.vz)-e.yaw,act=DIR8.indexOf(A.dir)*Math.PI/4;if(Math.abs(envolver(a-act))>.55)A.dir=DIR8[((Math.round(a/(Math.PI/4))%8)+8)%8];bajo=A.dir;A.kp=clamp((vel-.6)/3.6,window.KPX??.42,1);ritmo=clamp(vel/((VPIE[bajo]||4.8)*(.25+.75*A.kp)),.55,1.6)}}
+  else if(e.trab)bajo='agach';else if(A.gira>0&&!e.agach){bajo='pAnda';ritmo=1.1}else bajo=e.agach?'agach':'apunta';const descansa=bajo==='apunta'&&!caza&&!corta;
   A.t+=dt*ritmo;let alto,ta=A.t,bucle=true;
   const rc=RECN&&e.rec>0&&!d.melee?1-e.rec/d.rl:-1,rk=rc<0?0:suave(0,.14,rc)*(1-suave(.82,1,rc));
-  if(corta&&rc>=0){alto='pRecarga';ta=rc*an.c.pRecarga.d;bucle=false}else if(corta)alto='pQuieto';else if(A.tiro<.16){alto='tira';ta=A.tiro;bucle=false}else if(A.apunta>0||salto)alto='apunta';else alto=bajo;
+  if(corta&&rc>=0){alto='pRecarga';ta=rc*an.c.pRecarga.d;bucle=false}else if(corta)alto='pQuieto';else if(A.tiro<.16){alto='tira';ta=A.tiro;bucle=false}else if(A.apunta>0||salto)alto='apunta';else alto=descansa?'quieto':bajo;
   // al cambiar de animación se parte de la pose que se veía y se pasa a la nueva en un instante
   if(bajo!==A.bajo){if(A.bajo)for(let b=0;b<NB;b++)if(!an.sup[b])for(let k=0;k<4;k++)A.De[b*4+k]=A.S[b*4+k];A.HDe=A.H.slice();A.fb=A.bajo?0:1;A.bajo=bajo}
   if(alto!==A.alto){if(A.alto)for(let b=0;b<NB;b++)if(an.sup[b])for(let k=0;k<4;k++)A.De[b*4+k]=A.S[b*4+k];A.fa=A.alto?0:1;A.alto=alto}
   A.fb=Math.min(1,A.fb+dt/.16);A.fa=Math.min(1,A.fa+dt/(alto==='tira'?.03:.16));
-  muestra(A.S,A.H,bajo,salto?tb:A.t,0,!salto);if(salto)A.H=[0,-.04,0];muestra(A.S,A.H,alto,ta,1,bucle);
+  muestra(A.S,A.H,bajo,salto?tb:A.t,0,!salto);if(salto)A.H=[0,-.04,0];
+  if(anda&&!e.agach&&!salto&&A.kp<1){const T=poseDe.T||(poseDe.T={S:new Float32Array(NB*4),H:[0,0,0]}),k=A.kp;muestra(T.S,T.H,'apunta',0,0,true);for(let b=0;b<NB;b++)if(!an.sup[b]){const o=b*4;let d=0;for(let c=0;c<4;c++)d+=A.S[o+c]*T.S[o+c];const sg=d<0?-1:1;let l=0;for(let c=0;c<4;c++){A.S[o+c]=T.S[o+c]*sg*(1-k)+A.S[o+c]*k;l+=A.S[o+c]*A.S[o+c]}l=Math.sqrt(l)||1;for(let c=0;c<4;c++)A.S[o+c]/=l}for(let c=0;c<3;c++)A.H[c]=T.H[c]*(1-k)+A.H[c]*k}muestra(A.S,A.H,alto,ta,1,bucle);
   mezclar(A);const dp=envolver(A.pies-e.yaw);if(Math.abs(dp)>.01){const q=qYaw(dp);for(let b=0;b<NB;b++)if(!an.sup[b]){const r=qMul(q,[A.S[b*4],A.S[b*4+1],A.S[b*4+2],A.S[b*4+3]]);A.S.set(r,b*4)}}
   // el tiro empuja el torso en la dirección en que venía
   A.inc=null;if(e.gol&&e.gol.t<.4){const g=e.gol,k=Math.sin(Math.min(1,g.t/.4)*Math.PI)*(1-g.t/.4)*.75*g.f,h=k/2;A.inc=[g.z*Math.sin(h),0,-g.x*Math.sin(h),Math.cos(h)]}if(e.trab)A.inc=[-Math.sin(.28),0,0,Math.cos(.28)];if(e.lanza<LANZA_D){const u=e.lanza/LANZA_D,tw=(suave(0,.2,u)*.5-suave(.2,.46,u)*.95+suave(.6,1,u)*.45)*(window.TWS||1),le=suave(0,.2,u)*.12-suave(.2,.5,u)*.34+suave(.62,1,u)*.22,g=qMul([0,Math.sin(tw/2),0,Math.cos(tw/2)],[Math.sin(le/2),0,0,Math.cos(le/2)]);A.inc=A.inc?qMul(A.inc,g):g}
@@ -1951,6 +1952,7 @@ function iniciarRopa(){const col=o=>new Uint8Array(o.flatMap(c=>[c[0],c[1],c[2],
   const z=[0,0,0];PJ.telas={};for(const[n,c]of Object.entries({Obrador:[[84,74,48],[104,92,60],[74,60,38],[78,80,52],[164,44,34],[24,24,26],z,z],'Tizón':[[58,52,44],[84,74,58],[98,84,58],[46,46,44],[198,158,64],[24,24,26],z,z],Arenal:[[92,80,54],[118,102,68],[86,66,42],[98,92,64],[52,84,60],[24,24,26],z,z],Brasero:[[70,62,44],[96,86,58],[110,92,60],[62,60,48],[176,52,36],[24,24,26],z,z],
     Guardia:[[40,44,46],[56,60,62],[34,36,38],[58,62,62],[30,32,36],[18,18,20],z,z],Marea:[[34,46,58],[50,64,78],[32,38,46],[52,74,92],[28,36,46],[18,18,20],z,z],Musgo:[[44,52,34],[62,72,46],[40,44,30],[58,68,44],[30,34,26],[18,18,20],z,z],Niebla:[[32,33,38],[48,48,54],[30,30,34],[38,40,46],[24,24,28],[18,18,20],z,z]}))PJ.telas[n]=tex(c);
   PJ.prepRopa=k=>{const r=PJ.ropa[k];if(!r||r.vb||!PJ.mod[k])return;const n=r.nv,b=new ArrayBuffer(n*28),d=new DataView(b),u8=new Uint8Array(b),p=bytes64(r.p,Int16Array),no=bytes64(r.n,Int8Array),mt=bytes64(r.m,Uint8Array),j=bytes64(r.j,Uint8Array),w=bytes64(r.w,Uint8Array);
+    {const I=PJ.anim.i,S2=I.Spine2,K=window.HOMX??.6,hom=new Set([I.LeftShoulder,I.RightShoulder,I.LeftArm,I.RightArm]);for(let i=0;i<n;i++){let s=-1;for(let c=0;c<4;c++)if(j[i*4+c]===S2&&w[i*4+c]>0)s=c;for(let c=0;c<4;c++){const o=i*4+c;if(!hom.has(j[o])||!w[o])continue;if(s>=0){const m=Math.round(w[o]*K);w[o]-=m;w[i*4+s]=Math.min(255,w[i*4+s]+m)}else{j[o]=S2;s=c}}}}
     for(let i=0;i<n;i++){const o=i*28;for(let c=0;c<3;c++){d.setInt16(o+c*2,p[i*3+c],true);d.setInt8(o+8+c,no[i*3+c])}d.setUint16(o+12,(mt[i]+.5)/8*65535,true);d.setUint16(o+14,32768,true);for(let c=0;c<4;c++){u8[o+16+c]=j[i*4+c];u8[o+20+c]=w[i*4+c]}}
     r.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,r.vb);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);r.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,r.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,bytes64(r.i,Uint16Array),gl.STATIC_DRAW);PJ.mod[k].ropa=r;if(V2)try{HD.equipo(PJ.mod[k],r,p,bytes64(r.i,Uint16Array))}catch(e){console.error(e)}};for(const k in PJ.ropa)PJ.prepRopa(k)}
 function ropaDe(e){const l=[e.at];if(e.chaleco>0)l.push('chaleco');else if(e.equipo==='T'||e.at.rig)l.push('correaje');if(e.casco&&!e.at.yaCasco)l.push('casco');if(e.at.pa)l.push(e.at.pa);return l}
