@@ -2,6 +2,9 @@
 // El anfitrión de cada sala corre la partida; el servidor reparte los mensajes, controla el ritmo y avisa entradas y salidas.
 
 import { EDAD_MIN, EDAD_COMPRA, TOPE_USD_30D, MOTIVOS, edadDe, nombreMalo } from './moderacion.js';
+import { PASE, PREMIOS, TEMPORADAS, nivelPase, sumarPuntos } from './pase.js';
+import { clanOp, clanBorrar, clanBaja, CLAN_MAX } from './clanes.js';
+import { metAnotar, metResumen, metTexto } from './metricas.js';
 
 const MAX_JUGADORES = 14;          // humanos por sala
 const MAX_MSG = 6000;              // bytes por mensaje
@@ -77,6 +80,7 @@ export default {
       if (!v.ok) return json({ error: 'pase vencido' }, 401);
       // un nombre que no cumple las reglas (o que un administrador ocultó) se ve como «Jugador»
       const u2 = new URL(req.url); u2.searchParams.delete('pase'); u2.searchParams.set('nombre', v.oculto || (!v.admin && nombreMalo(usuario)) ? 'Jugador' : usuario); u2.searchParams.set('usr', usuario);
+      { const q = v.oculto ? {} : await (await registro(env).fetch(new Request('https://registro/clan-de?u=' + usuario))).json().catch(() => ({})); u2.searchParams.set('clan', q.tag || ''); }
       const obj = env.SALA.get(env.SALA.idFromName(sala));
       return obj.fetch(new Request(u2.toString(), req));
     }
@@ -98,6 +102,37 @@ export default {
       const v = await c.fetch(new Request('https://cuenta/pagar-permiso?usd=' + pk.usd, { headers: { 'x-tok': tok } }));
       if (!v.ok) return v; // sin sesión, sin edad, menor de 18 o pasó el límite de 30 días
       return pagar(env, usuario, String(d.pack || ''), req);
+    }
+    // pase de temporada
+    if (ruta === '/cuenta/temporada' || ruta === '/cuenta/temporada/comprar' || ruta === '/cuenta/temporada/cofre') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase(); if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''), c = cuenta(env, usuario);
+      if (ruta === '/cuenta/temporada') return c.fetch(new Request('https://cuenta/temporada', { headers: { 'x-tok': tok } }));
+      if (req.method !== 'POST') return json({ error: 'método' }, 405);
+      let d = {}; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      return c.fetch(new Request('https://cuenta' + (ruta.endsWith('comprar') ? '/temporada-comprar' : '/temporada-cofre'), { method: 'POST', headers: { 'x-tok': tok }, body: JSON.stringify({ mk: String(d.mk || ''), i: d.i | 0, item: String(d.item || '') }) }));
+    }
+    // clanes
+    if (ruta === '/clanes') { const r = await registro(env).fetch(new Request('https://registro/clanes?q=' + encodeURIComponent(String(url.searchParams.get('q') || '').slice(0, 20)))); return new Response(await r.text(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } }); }
+    if (ruta === '/cuenta/clan') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase(); if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
+      const h = { 'x-tok': (req.headers.get('Authorization') || '').replace(/^Bearer /, '') }, c = cuenta(env, usuario);
+      const v = await (await c.fetch(new Request('https://cuenta/clan-permiso', { headers: h }))).json(); if (!v.ok) return json(v, v.error === 'edad' ? 428 : 401);
+      let d = { op: 'mio' }; if (req.method === 'POST') try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      if (d.op === 'reportar') {
+        const id = String(d.id || '').toLowerCase(); if (!/^[a-z0-9]{2,4}$/.test(id)) return json({ error: 'no existe' }, 404);
+        const q = await (await registro(env).fetch(new Request('https://registro/clan-de?id=' + id))).json(); if (!q.lid) return json({ error: 'no existe' }, 404);
+        const r = await c.fetch(new Request('https://cuenta/rep-permiso', { method: 'POST', headers: h, body: JSON.stringify({ a: 'clan:' + id, mot: 'clan' }) })), j = await r.json();
+        if (r.ok && !j.repetido) await guardarReporte(env, ctx, { de: usuario, a: q.lid, mot: 'clan', sala: q.tag }); return json(j, r.status);
+      }
+      if (d.op === 'crear' && !esNombreAdmin(env, usuario) && (v.oculto || nombreMalo(usuario))) return json({ error: 'nombre' }, 403);
+      const r = await registro(env).fetch(new Request('https://registro/clan', { method: 'POST', body: JSON.stringify({ op: String(d.op || ''), u: usuario, nom: String(d.nom || '').slice(0, 40), tag: String(d.tag || '').slice(0, 8), i: d.i, c: d.c, ab: d.ab, id: String(d.id || '').slice(0, 8), a: String(d.a || '').slice(0, 16), que: String(d.que || '') }) }));
+      return json(await r.json(), r.status);
+    }
+    // métricas: contadores sin identificar a nadie. La IP solo se usa en memoria para cortar abusos, no se guarda
+    if (ruta === '/met' && req.method === 'POST') {
+      const t = await req.text(); if (t.length > 300) return json({ error: 'grande' }, 413); let d; try { d = JSON.parse(t); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
+      return registro(env).fetch(new Request('https://registro/met', { method: 'POST', headers: { 'x-ip': req.headers.get('CF-Connecting-IP') || '' }, body: JSON.stringify(d) }));
     }
     if (ruta === '/tebex/webhook' && req.method === 'POST') return webhookTebex(req, env);
 
@@ -179,13 +214,14 @@ export default {
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/ranking')).catch(() => {}));
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'dia', h: new Date(ev.scheduledTime || Date.now()).getUTCHours() }) })).catch(() => {}));
     ctx.waitUntil(registro(env).fetch(new Request('https://registro/rep-limpiar')).catch(() => {}));
+    if (new Date(ev.scheduledTime || Date.now()).getUTCHours() === 12) ctx.waitUntil(registro(env).fetch(new Request('https://registro/met-avisar', { method: 'POST' })).catch(() => {}));
   },
 };
 // ───────── seguridad: edad, reportes, bloqueos, privacidad y borrado de la cuenta
 const SEGURIDAD = ['/cuenta/edad', '/cuenta/reportar', '/cuenta/bloquear', '/cuenta/privacidad', '/cuenta/borrar'];
 const listaAdmins = env => String(env.ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 const esNombreAdmin = (env, u) => listaAdmins(env).includes(u);
-const MOT_TXT = { nombre: 'nombre ofensivo', acoso: 'acoso', menor: 'POSIBLE RIESGO PARA UN MENOR', trampas: 'trampas', otro: 'otro motivo', edad: 'cuenta de menor de ' + EDAD_MIN };
+const MOT_TXT = { nombre: 'nombre ofensivo', acoso: 'acoso', menor: 'POSIBLE RIESGO PARA UN MENOR', trampas: 'trampas', otro: 'otro motivo', clan: 'nombre de su clan', edad: 'cuenta de menor de ' + EDAD_MIN };
 async function guardarReporte(env, ctx, r) {
   await registro(env).fetch(new Request('https://registro/rep-poner', { method: 'POST', body: JSON.stringify(r) }));
   const tx = r.a + ': ' + MOT_TXT[r.mot];
@@ -228,6 +264,7 @@ async function seguridad(ruta, req, env, url, ctx) {
 // ───────── avisos al celular (Web Push estándar con WebCrypto; las claves se crean solas la primera vez y quedan guardadas en el servidor)
 const IDIOMAS_P = ['es', 'en', 'de', 'it', 'zh', 'ja'];
 const PUSH_HOSTS = ['fcm.googleapis.com', 'push.apple.com', 'notify.windows.com', 'push.services.mozilla.com'];
+const CLAN_PED = ['Alguien quiere entrar a tu clan [#]', 'Someone wants to join your clan [#]', 'Jemand möchte deinem Clan [#] beitreten', 'Qualcuno vuole entrare nel tuo clan [#]', '有人想加入你的战队 [#]', 'クラン [#] への参加申請が届きました'];
 const INV_TXT = [' te invita a su sala', ' invites you to their room', ' lädt dich in seinen Raum ein', ' ti invita nella sua stanza', ' 邀请你加入房间', ' からルームに招待されました'];
 // recordatorios por hora local del dispositivo. sinJugar: solo si esa cuenta todavía no jugó hoy
 const RECORD = {
@@ -386,6 +423,16 @@ export class Registro {
     D[c] = (D[c] || 0) + n; T[c] = (T[c] || 0) + n; await st.put(k, D); await st.put('tot', T);
   }
   // reparte los avisos a todos de a 25 dispositivos por tanda, para no pasarse de los límites del servidor
+  async avisarAdm(que, tit, txt, tag) { // que: alta | venta | compra | dia. Cada uno se prende o apaga desde el panel
+    try { const pr = (await this.state.storage.get('avAdm')) || {}; if (pr[que] === false) return;
+      for (const u of listaAdmins(this.env)) await this.pushA({ u, tipo: 'adm', tit: IDIOMAS_P.map(() => tit), txt: IDIOMAS_P.map(() => txt), url: '/fps/', tag: tag || 'adm-' + que }); } catch (e) {}
+  }
+  async pushA(d) { // a los dispositivos de una cuenta
+    const st = this.state.storage, m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 6 }); let n = 0;
+    for (const kk of m.keys()) { const k = kk.split(':')[2], s = await st.get('ps:' + k); if (!s || (s.pr && s.pr[d.tipo] === false)) continue; if (await this.enviar(k, s, { tit: d.tit[s.id | 0] || d.tit[1], txt: d.txt[s.id | 0] || d.txt[1], url: d.url, tag: d.tag })) n++; }
+    if (n) await this.contarPush(d.tipo, n); return n;
+  }
+  async altasPorDia() { const st = this.state.storage, a = {}; let cur; for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; const d = diaPY(v.creado || 0); a[d] = (a[d] || 0) + 1; } if (m.size < 1000) return a; } }
   async cerrarRanking() {
     const st = this.state.storage, wk = semanaPY(), mk = mesPY(); let c = await st.get('rkc');
     if (!c) { c = { wk, mk, n: 0, camp: [] }; await st.put('rkc', c); return c.camp; }
@@ -416,9 +463,36 @@ export class Registro {
   }
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
-    if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado }); return json({ ok: true }); }
+    if (url.pathname === '/alta') { const d = await req.json(); await st.put('u:' + d.usuario, { creado: d.creado });
+      const k = 'dia:' + diaPY(), D = (await st.get(k)) || {}; D.cn = (D.cn || 0) + 1; await st.put(k, D);
+      this.state.waitUntil(this.avisarAdm('alta', 'Cuenta nueva', d.usuario + ' creó su cuenta · ' + D.cn + (D.cn === 1 ? ' nueva hoy' : ' nuevas hoy'))); return json({ ok: true }); }
+    if (url.pathname === '/adm-prefs') { if (req.method === 'POST') { const d = await req.json(), p = {}; for (const c of ['alta', 'venta', 'compra', 'dia']) p[c] = d[c] !== false; await st.put('avAdm', p); } return json({ ok: true, prefs: { alta: true, venta: true, compra: true, dia: true, ...((await st.get('avAdm')) || {}) } }); }
+    if (url.pathname === '/adm-probar') { const d = await req.json(), n = await this.pushA({ u: d.u, tipo: 'adm', tit: IDIOMAS_P.map(() => 'Hostile Zone'), txt: IDIOMAS_P.map(() => 'Aviso de prueba: este dispositivo recibe los avisos de administración.'), url: '/fps/', tag: 'adm-prueba' }); return json({ ok: true, n }); }
+    if (url.pathname === '/met') {
+      const ah = Date.now(), ip = req.headers.get('x-ip') || ''; if (!this.mip || ah - this.mip.t > 3600e3) this.mip = { t: ah, m: new Map() }; const n = (this.mip.m.get(ip) || 0) + 1; this.mip.m.set(ip, n); if (n > 200) return json({ error: 'demasiado' }, 429);
+      return json({ ok: await metAnotar(st, await req.json()) });
+    }
+    if (url.pathname === '/met-resumen') return json(await metResumen(st, await this.altasPorDia()));
+    if (url.pathname === '/met-avisar') { // cada mañana: ayer; los lunes, la semana; el día 1, el mes. Una sola vez por día
+      const hoy = diaPY(); if ((await st.get('metAv')) === hoy) return json({ ok: true, ya: true }); await st.put('metAv', hoy);
+      const R = await metResumen(st, await this.altasPorDia()); await this.avisarAdm('dia', 'Resumen de ayer', metTexto(R.dia[0]), 'adm-dia');
+      if (semanaPY() === hoy) await this.avisarAdm('dia', 'Resumen de la semana', metTexto(R.semana[0]), 'adm-semana');
+      if (hoy.endsWith('-01')) await this.avisarAdm('dia', 'Resumen de los últimos 30 días', metTexto(R.mes[0]), 'adm-mes');
+      return json({ ok: true });
+    }
+    if (url.pathname === '/clan') {
+      const wk = semanaPY(), ini = Date.parse(wk + 'T03:00:00Z'), [j, e, cambio] = await clanOp(st, await req.json(), v => v.wk === wk && !v.su ? subio(v, v.xw, ini) : 0);
+      if (cambio) this.rk = null; if (j.pedido && j.lid) { const l = j.lid, t = j.tag; delete j.lid; this.state.waitUntil(this.pushA({ u: l, tipo: 'inv', tit: CLAN_PED.map(() => 'Hostile Zone'), txt: CLAN_PED.map(x => x.replace('#', t)), url: '/fps/', tag: 'clan' }).catch(() => {})); }
+      return json(j, e);
+    }
+    if (url.pathname === '/clan-de') { const id = url.searchParams.get('id') || ((await st.get('u:' + url.searchParams.get('u'))) || {}).cl, c = id && await st.get('cl:' + id); return json(c ? { tag: c.tag, lid: c.lid } : {}); }
+    if (url.pathname === '/clan-borrar') { const d = await req.json(), ok = await clanBorrar(st, String(d.id || '').toLowerCase()); this.rk = null; return json({ ok }, ok ? 200 : 404); }
+    if (url.pathname === '/clanes') { // ordenados por la experiencia de la semana de sus miembros
+      if (!this.rk || Date.now() - this.rk.t > 60000) await this.fetch(new Request('https://registro/ranking'));
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim(), l = q ? this.rk.clanes.filter(c => c.tag.toLowerCase().startsWith(q) || c.nom.toLowerCase().includes(q)) : this.rk.clanes; return json({ ok: true, total: this.rk.clanes.length, clanes: l.slice(0, 50) });
+    }
     if (url.pathname === '/baja') { // cuenta borrada: sale de la lista y se borran sus dispositivos. Las ventas quedan como registro contable
-      const d = await req.json(); await st.delete('u:' + d.u);
+      const d = await req.json(); await clanBaja(st, d.u); this.rk = null; await st.delete('u:' + d.u);
       for (;;) { const m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 50 }); if (!m.size) break; for (const kk of m.keys()) { await st.delete('ps:' + kk.split(':')[2]); await st.delete(kk); } }
       return json({ ok: true });
     }
@@ -442,9 +516,7 @@ export class Registro {
     }
     if (url.pathname === '/push-baja') { const d = await req.json(), k = (await sha256hex(d.ep)).slice(0, 32), v0 = await st.get('ps:' + k); if (v0) { await st.delete('ps:' + k); if (v0.u) await st.delete('pu:' + v0.u + ':' + k); } return json({ ok: true }); }
     if (url.pathname === '/push-a') { // a los dispositivos de una cuenta (invitaciones)
-      const d = await req.json(), m = await st.list({ prefix: 'pu:' + d.u + ':', limit: 6 }); let n = 0;
-      for (const kk of m.keys()) { const k = kk.split(':')[2], s = await st.get('ps:' + k); if (!s || (s.pr && s.pr[d.tipo] === false)) continue; if (await this.enviar(k, s, { tit: d.tit[s.id | 0] || d.tit[1], txt: d.txt[s.id | 0] || d.txt[1], url: d.url, tag: d.tag })) n++; }
-      if (n) await this.contarPush(d.tipo, n);
+      const n = await this.pushA(await req.json());
       return json({ ok: true, n });
     }
     if (url.pathname === '/push-todos') {
@@ -483,6 +555,9 @@ export class Registro {
       else return json({ error: 'tipo' }, 400);
       if (e.tipo !== 'juego') { const m = (await st.get('movs')) || []; m.unshift({ t: Date.now(), tipo: e.tipo, u: e.u, det: String(e.det || '').slice(0, 40), usd: +e.usd || 0, hc: e.hc | 0 }); await st.put('movs', m.slice(0, 200)); }
       await st.put(k, D); await st.put('tot', T); if (cu) await st.put('u:' + e.u, U);
+      if (e.tipo === 'venta') this.state.waitUntil(this.avisarAdm('venta', 'Venta: US$ ' + (+e.usd).toFixed(2), e.u + ' compró ' + e.hc + ' Hostile Coins', 'adm-venta-' + Date.now()));
+      else if (e.tipo === 'reembolso') this.state.waitUntil(this.avisarAdm('venta', 'Reembolso: US$ ' + Math.abs(+e.usd).toFixed(2), e.u + ' · ' + e.hc + ' Hostile Coins', 'adm-venta-' + Date.now()));
+      else if (e.tipo === 'compra') this.state.waitUntil(this.avisarAdm('compra', e.det.startsWith('pase_') ? 'Pase de temporada vendido' : 'Skin comprada', e.u + ' gastó ' + e.hc + ' HC en ' + e.det));
       return json({ ok: true });
     }
     if (url.pathname === '/movs') { const tp = url.searchParams.get('tipo'); const m = (await st.get('movs')) || []; return json({ ok: true, movs: (tp ? m.filter(x => x.tipo === tp) : m).slice(0, 100) }); }
@@ -492,12 +567,15 @@ export class Registro {
       if (!this.rk || ahora - this.rk.t > 60000 || this.rk.wk !== wk || this.rk.mk !== mk) {
         const camp = await this.cerrarRanking();
         const l = [], ini = finSemanaPY() - 7 * 864e5; let cur;
-        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, a: v.wk === wk ? 1 : 0, g: v.wk === wk ? subio(v, v.xw, ini) : 0, am: v.mk === mk ? 1 : 0, gm: v.mk === mk ? subio(v, v.xm, iniMesPY(mk)) : 0, oc: v.oc | 0 }); } if (m.size < 1000) break; }
+        for (;;) { const m = await st.list(cur ? { prefix: 'u:', limit: 1000, startAfter: cur } : { prefix: 'u:', limit: 1000 }); for (const [kk, v] of m) { cur = kk; if (v.xp > 0 && !v.su) l.push({ u: kk.slice(2), xp: v.xp, a: v.wk === wk ? 1 : 0, g: v.wk === wk ? subio(v, v.xw, ini) : 0, am: v.mk === mk ? 1 : 0, gm: v.mk === mk ? subio(v, v.xm, iniMesPY(mk)) : 0, oc: v.oc | 0, cl: v.cl || '' }); } if (m.size < 1000) break; }
         const tot = l.slice().sort((a, b) => b.xp - a.xp), sem = l.filter(x => x.a).sort((a, b) => b.g - a.g || b.xp - a.xp);
         const mes = l.filter(x => x.am).sort((a, b) => b.gm - a.gm || b.xp - a.xp), ocu = new Set(l.filter(x => x.oc).map(x => x.u));
-        this.rk = { t: ahora, wk, mk, tot, sem, mes, camp: (camp || []).filter(c => !ocu.has(c.u)) };
+        const clanes = [], CP = {}, SG = {}; for (const x of l) if (x.cl) CP[x.cl] = (CP[x.cl] || 0) + x.g;
+        { let cc; for (;;) { const m = await st.list(cc ? { prefix: 'cl:', limit: 1000, startAfter: cc } : { prefix: 'cl:', limit: 1000 }); for (const [kk, c] of m) { cc = kk; SG[c.id] = c.tag; clanes.push({ id: c.id, tag: c.tag, nom: c.nom, e: c.e, n: c.mi.length, max: CLAN_MAX, ab: c.ab ? 1 : 0, g: CP[c.id] || 0 }); } if (m.size < 1000) break; } }
+        clanes.sort((a, b) => b.g - a.g || b.n - a.n); for (const x of l) x.cl = SG[x.cl] || '';
+        this.rk = { clanes, t: ahora, wk, mk, tot, sem, mes, camp: (camp || []).filter(c => !ocu.has(c.u)) };
       }
-      const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), verM = (x, i) => ({ p: i + 1, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.gm }), R = this.rk;
+      const yo = String(url.searchParams.get('u') || ''), ver = (x, i) => ({ p: i + 1, c: x.oc ? '' : x.cl, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.g }), verM = (x, i) => ({ p: i + 1, c: x.oc ? '' : x.cl, u: x.oc && x.u !== yo ? '' : x.u, xp: x.xp, g: x.gm }), R = this.rk;
       const mio = a => { const i = yo ? a.findIndex(x => x.u === yo) : -1; return i < 0 ? null : ver(a[i], i); };
       return json({ ok: true, jugadores: R.tot.length, total: R.tot.slice(0, 50).map(ver), semana: R.sem.slice(0, 50).map(ver), mes: R.mes.slice(0, 50).map(verM), yo: yo ? { total: mio(R.tot), semana: mio(R.sem), mes: (i => i < 0 ? null : verM(R.mes[i], i))(R.mes.findIndex(x => x.u === yo)) } : null, hasta: finSemanaPY(), hastaMes: finMesPY(), campeones: R.camp });
     }
@@ -563,6 +641,10 @@ async function admin(ruta, req, env, url) {
     const tit = limpio(d.tit, 60), txt = limpio(d.txt, 180); if (!tit || !txt) return json({ error: 'falta el título o el texto' }, 400);
     return registro(env).fetch(new Request('https://registro/push-todos', { method: 'POST', body: JSON.stringify({ tipo: 'nov', tit, txt }) }));
   }
+  if (ruta === '/admin/api/metricas') return registro(env).fetch(new Request('https://registro/met-resumen'));
+  if (ruta === '/admin/api/avisosadm') return registro(env).fetch(new Request('https://registro/adm-prefs', req.method === 'POST' ? { method: 'POST', body: await req.text() } : undefined));
+  if (ruta === '/admin/api/avisosprobar' && req.method === 'POST') return registro(env).fetch(new Request('https://registro/adm-probar', { method: 'POST', body: JSON.stringify({ u: (req.headers.get('x-usuario') || '').toLowerCase() }) }));
+  if (ruta === '/admin/api/clanes') { if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/clanes?q=' + encodeURIComponent(url.searchParams.get('q') || ''))); let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); } return registro(env).fetch(new Request('https://registro/clan-borrar', { method: 'POST', body: JSON.stringify({ id: String(d.borrar || '') }) })); }
   if (ruta === '/admin/api/reportes') {
     if (req.method !== 'POST') return registro(env).fetch(new Request('https://registro/rep-lista'));
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -633,9 +715,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password">
 <div style="margin-top:12px"><button id="bEntrar">Entrar</button></div><div class="msg" id="mEntrar"></div></section>
 <section class="oculto" id="panel">
-<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="partidas">Partidas</button><button data-t="reportes">Reportes</button><button data-t="avisos">Avisos</button><button data-t="novedades">Novedades</button></nav>
+<nav id="tabs"><button data-t="resumen" class="on">Resumen</button><button data-t="cuentas">Cuentas</button><button data-t="ventas">Ventas</button><button data-t="metricas">Métricas</button><button data-t="partidas">Partidas</button><button data-t="clanes">Clanes</button><button data-t="reportes">Reportes</button><button data-t="avisos">Avisos</button><button data-t="novedades">Novedades</button></nav>
 <div class="arr"><button class="sec" id="bAct">Actualizar</button></div>
-<div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div><div data-v="reportes" id="vReportes" class="oculto"></div>
+<div data-v="resumen" id="vResumen"></div><div data-v="ventas" id="vVentas" class="oculto"></div><div data-v="partidas" id="vPartidas" class="oculto"></div><div data-v="metricas" id="vMetricas" class="oculto"></div><div data-v="clanes" id="vClanes" class="oculto"></div><div data-v="reportes" id="vReportes" class="oculto"></div>
 <div data-v="cuentas" class="oculto">
 <div class="caja"><h2>Buscar cuenta</h2><div class="fila"><div><label for="q">Usuario o comienzo del usuario</label><input id="q" autocapitalize="none"></div><button id="bBuscar">Buscar</button></div><div id="lista"></div><div class="msg" id="mBuscar"></div></div>
 <div class="caja oculto" id="ficha"><h2 id="fNombre"></h2><dl id="fDatos"></dl>
@@ -652,7 +734,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--crema);margin-top:10px"><input type="checkbox" id="nAvisar" checked style="width:auto"> Mandarla también como aviso al celular</label>
 <div style="margin-top:12px"><button id="bNov">Publicar novedad</button></div><div class="msg" id="mNov"></div><div id="nLista"></div></div>
 </div>
-<div data-v="avisos" class="oculto"><div id="vAvisos"></div>
+<div data-v="avisos" class="oculto"><div class="caja"><h2>Avisos para vos</h2><p>Llegan al celular o a la PC donde tu cuenta administradora tenga activados los avisos del juego (la campanita del menú).</p><div id="aAdm"></div><div style="margin-top:12px"><button class="sec" id="bProbar">Mandarme uno de prueba</button></div><div class="msg" id="mAdm"></div></div><div id="vAvisos"></div>
 <div class="caja"><h2>Mandar un aviso ahora</h2><p>Les llega al celular a todos los que tienen activadas las novedades, con el juego cerrado. No queda guardado como novedad.</p>
 <label for="pTit">Título</label><input id="pTit" maxlength="60"><label for="pTxt">Texto</label><input id="pTxt" maxlength="180">
 <div style="margin-top:12px"><button id="bPush">Mandar aviso</button></div><div class="msg" id="mPush"></div></div>
@@ -704,6 +786,8 @@ async function cargarPush(){const r=await api('/admin/api/push');if(!r.j||!r.j.o
    +'<div class="caja" style="overflow-x:auto"><h2>Enviados por día</h2><table><tr><th>Día</th><th class="n">Record.</th><th class="n">Invit.</th><th class="n">Noved.</th></tr>'+A.dias.slice().reverse().map(d=>'<tr><td>'+dm(d.day)+'</td><td class="n">'+num(d.dia)+'</td><td class="n">'+num(d.inv)+'</td><td class="n">'+num(d.nov)+'</td></tr>').join('')+'</table></div>'
    +'<div class="caja"><h2>Quiénes los tienen activados</h2><table><tr><th>Aceptan</th><th class="n">Dispositivos</th></tr><tr><td>Invitaciones a salas</td><td class="n">'+num(A.prefs.inv)+'</td></tr><tr><td>Novedades del juego</td><td class="n">'+num(A.prefs.nov)+'</td></tr><tr><td>Recordatorios del día</td><td class="n">'+num(A.prefs.dia)+'</td></tr></table><table style="margin-top:12px"><tr><th>Idioma</th><th class="n">Dispositivos</th></tr>'+A.idiomas.map((n,i)=>n?'<tr><td>'+NI[i]+'</td><td class="n">'+num(n)+'</td></tr>':'').join('')+'</table></div>';
   const c=$('pLog');c.innerHTML=(A.log||[]).length?'':'<div class="vacio">Todavía no se envió ninguno.</div>';for(const x of A.log||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=fecha(x.t);b.textContent=(x.auto?x.tit:x.tit+' — '+x.txt)+' · llegó a '+x.ok;d.style.marginTop='10px';d.append(a,b);c.append(d)}}
+async function cargarAdm(){const r=await api('/admin/api/avisosadm'),P=r.j&&r.j.prefs,c=$('aAdm');c.innerHTML='';if(!P)return;for(const[k,t]of[['alta','Cuentas nuevas'],['venta','Ventas y reembolsos en US$'],['compra','Skins y pases comprados con Hostile Coins'],['dia','Resumen de cada mañana a las 9 (lunes, también la semana; día 1, también el mes)']]){const l=document.createElement('label'),i=document.createElement('input');l.style.cssText='display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--crema)';i.type='checkbox';i.style.width='auto';i.checked=P[k];i.onchange=async()=>{P[k]=i.checked;const q=await api('/admin/api/avisosadm',{method:'POST',body:JSON.stringify(P)});msg('mAdm',q.j.ok?'Guardado':'No se pudo guardar',q.j.ok)};l.append(i,t);c.append(l)}}
+$('bProbar').onclick=async()=>{const r=await api('/admin/api/avisosprobar',{method:'POST'});msg('mAdm',r.j.n?'Enviado a '+r.j.n+(r.j.n===1?' dispositivo':' dispositivos'):'Tu cuenta no tiene ningún dispositivo con los avisos activados. Prendelos desde la campanita del menú del juego.',!!r.j.n)};
 $('bPush').onclick=async()=>{const tit=$('pTit').value.trim(),txt=$('pTxt').value.trim();if(!tit||!txt){msg('mPush','Falta el título o el texto');return}if(!confirm('¿Mandar este aviso al celular de todos los que los tienen activados?'))return;const r=await api('/admin/api/push',{method:'POST',body:JSON.stringify({tit,txt})});if(r.j.ok){$('pTit').value='';$('pTxt').value='';msg('mPush','Enviándose…',true);setTimeout(cargarPush,3000)}else msg('mPush',r.j.error||'No se pudo mandar')};
 async function cargarNov(){const r=await api('/admin/api/novedades');if(r.j.ok)pintarNov(r.j.nov)}
 $('bNov').onclick=async()=>{const tit=$('nTit').value.trim(),txt=$('nTxt').value.trim();if(!tit||!txt){msg('mNov','Falta el título o el texto');return}if(!confirm('¿Publicar esta novedad para todos los jugadores?'))return;
@@ -730,13 +814,28 @@ async function pintarVentas(){const c=$('vVentas'),r=await api('/admin/api/movim
   c.innerHTML='<div class="caja"><h2>Movimientos</h2><div class="seg">'+[['','Todo'],['venta','Ventas US$'],['compra','Compras de skins'],['regalo','Regalos'],['reembolso','Reembolsos']].map(x=>'<button data-m="'+x[0]+'" class="'+(tipoMov===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
    +(l.length?'<table><tr><th>Qué</th><th>Usuario</th><th class="n">HC</th></tr>'+l.map(m=>'<tr><td><span class="tag '+esc(m.tipo)+'">'+esc(N[m.tipo]||m.tipo)+'</span>'+(m.usd?' <b>'+usd(m.usd)+'</b>':'')+'<br><small>'+esc(m.tipo==='compra'?item(m.det):m.tipo==='regalo'?'por '+m.det:(R&&R.packs&&R.packs[m.det]?R.packs[m.det].creditos+' Hostile Coins':m.det))+' · '+esc(fecha(m.t))+'</small></td><td>'+esc(m.u)+'</td><td class="n" style="color:'+(m.hc<0||m.tipo==='compra'?'#ff8a70':'#7be07b')+'">'+(m.tipo==='compra'?'-':m.hc>0?'+':'')+num(m.hc)+'</td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay movimientos acá.</div>')+'</div>';
   c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{tipoMov=b.dataset.m;pintarVentas()})}
-const MOT={nombre:'Nombre ofensivo',acoso:'Acoso',menor:'Riesgo para un menor',trampas:'Trampas',otro:'Otro',edad:'Declaró menos de 13'};
+const MOT={nombre:'Nombre ofensivo',acoso:'Acoso',menor:'Riesgo para un menor',trampas:'Trampas',otro:'Otro',edad:'Declaró menos de 13',clan:'Nombre de su clan'};
 async function pintarReportes(){const c=$('vReportes'),r=await api('/admin/api/reportes'),l=(r.j&&r.j.reps||[]).sort((a,b)=>a.est-b.est||(b.mot==='menor')-(a.mot==='menor')||b.t-a.t),ab=l.filter(x=>!x.est).length;
   c.innerHTML='<div class="caja"><h2>Reportes</h2><p>'+(ab?ab+' sin revisar. ':'Nada sin revisar. ')+'Los de riesgo para un menor van primero: suspendé la cuenta, no borres nada y avisá al 147 (Fono Ayuda) o a la Fiscalía.</p>'+(l.length?'<table>'+l.map(x=>'<tr><td><span class="tag '+(x.est?'':'reembolso')+'">'+esc(MOT[x.mot]||x.mot)+'</span> <b>'+esc(x.a)+'</b>'+(x.n>1?' · '+x.n+' personas':'')+'<br><small>por '+esc(x.de)+(x.sala?' · sala '+esc(x.sala):'')+' · '+esc(fecha(x.t))+(x.est?' · revisado por '+esc(x.por):'')+'</small></td><td class="n"><button class="sec" data-ver="'+esc(x.a)+'">Ver</button> '+(x.est?'':'<button data-ok="'+esc(x.k)+'">Revisado</button>')+'</td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay reportes.</div>')+'</div>';
   c.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{await mostrar('cuentas');await abrir(b.dataset.ver);$('ficha').scrollIntoView()});
   c.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await api('/admin/api/reportes',{method:'POST',body:JSON.stringify({k:b.dataset.ok})});pintarReportes()})}
+const pct=x=>x?Math.round(x.p*100)+' %':'—',mins=s=>s?(s/60).toLocaleString('es-PY',{maximumFractionDigits:1})+' min':'—';
+let perM='semana';
+async function pintarMetricas(){const c=$('vMetricas'),r=await api('/admin/api/metricas'),M=r.j;if(!M||!M.ok){c.innerHTML='<div class="caja vacio">No se pudieron leer las métricas.</div>';return}
+  const NP={dia:'Ayer',semana:'Últimos 7 días',mes:'Últimos 30 días'},NM={rondas:'Rondas',duelo:'Duelo',carrera:'Carrera'},MP=['Golfo de Nápoles','Asunción','Buenos Aires','Ciudad de México','La Habana Vieja','Valparaíso','Río de Janeiro','Egipto'];
+  const pinta=()=>{const[A,B]=M[perM],H=M.enCurso,cmp=(a,b)=>!b?'':a===b?' · igual que antes':' · '+(a>b?'+':'')+Math.round((a-b)/b*100)+' % contra el período anterior',ret=(x,n)=>x?x.v+' de '+x.n+' volvieron':(n===1?'falta que pase 1 día':'falta que pasen '+n+' días'),ma=Math.max(1,...A.baldes),ab=A.ini?A.aba/A.ini:0;
+   c.innerHTML='<div class="seg">'+Object.keys(NP).map(k=>'<button data-p="'+k+'" class="'+(perM===k?'on':'')+'">'+NP[k]+'</button>').join('')+'</div>'
+   +'<div class="kpis"><div class="kpi"><span>Vuelven al otro día</span><b>'+pct(A.r1)+'</b><em>'+ret(A.r1,1)+(A.r1&&B.r1?' · antes '+pct(B.r1):'')+'</em></div><div class="kpi"><span>Vuelven a los 7 días</span><b>'+pct(A.r7)+'</b><em>'+ret(A.r7,7)+(A.r7&&B.r7?' · antes '+pct(B.r7):'')+'</em></div><div class="kpi"><span>Duración promedio</span><b>'+mins(A.dur)+'</b><em>'+num(A.fin)+' partidas terminadas</em></div><div class="kpi"><span>Partidas abandonadas</span><b>'+(A.ini?Math.round(ab*100)+' %':'—')+'</b><em>'+num(A.aba)+' de '+num(A.ini)+' empezadas</em></div></div>'
+   +'<div class="caja"><h2>De la visita a la partida</h2><table><tr><td>Visitas (cada dispositivo, una por día)</td><td class="n"><b>'+num(A.visitas)+'</b></td></tr><tr><td>De esas, por primera vez</td><td class="n">'+num(A.nuevos)+'</td></tr><tr><td>Empezaron al menos una partida ese día</td><td class="n">'+num(A.jugaron)+(A.visitas?' ('+Math.round(A.jugaron/A.visitas*100)+' %)':'')+'</td></tr><tr><td>Cuentas nuevas</td><td class="n">'+num(A.altas)+'</td></tr><tr><td>Partidas online</td><td class="n">'+num(A.online)+'</td></tr><tr><td>Ventas</td><td class="n">'+usd(A.usd)+'</td></tr></table><p style="margin:10px 0 0">'+NP[perM]+': '+num(A.visitas)+' visitas'+cmp(A.visitas,B.visitas)+'.</p></div>'
+   +'<div class="caja"><h2>En qué momento abandonan</h2>'+(A.aba?'<table>'+M.baldes.map((b,i)=>'<tr><td style="width:130px">'+b+'</td><td><i style="display:block;height:12px;background:var(--peligro);width:'+(A.baldes[i]/ma*100)+'%"></i></td><td class="n">'+num(A.baldes[i])+' ('+Math.round(A.baldes[i]/A.aba*100)+' %)</td></tr>').join('')+'</table><p style="margin:10px 0 0">Minutos jugados hasta salir. '+num(A.cerro)+' cerraron el juego de golpe y el resto volvió al menú.</p>':'<div class="vacio">Todavía no hay abandonos en este período.</div>')+'</div>'
+   +'<div class="caja"><h2>Por modo</h2><table><tr><th>Modo</th><th class="n">Empezadas</th><th class="n">Abandono</th><th class="n">Duración</th></tr>'+A.modos.map(m=>'<tr><td>'+NM[m.m]+'</td><td class="n">'+num(m.i)+'</td><td class="n">'+(m.i?Math.round(m.a/m.i*100)+' %':'—')+'</td><td class="n">'+mins(m.dur)+'</td></tr>').join('')+'</table></div>'
+   +'<div class="caja"><h2>Por mapa</h2>'+(Object.keys(A.mapas).length?'<table><tr><th>Mapa</th><th class="n">Empezadas</th><th class="n">Abandono</th></tr>'+Object.entries(A.mapas).sort((a,b)=>b[1].i-a[1].i).map(([k,v])=>'<tr><td>'+esc(MP[k]||'Mapa '+k)+'</td><td class="n">'+num(v.i)+'</td><td class="n">'+(v.i?Math.round(v.a/v.i*100)+' %':'—')+'</td></tr>').join('')+'</table>':'<div class="vacio">Sin partidas en este período.</div>')+'</div>'
+   +'<div class="caja"><h2>Hoy, en curso</h2><table><tr><td>Visitas</td><td class="n">'+num(H.visitas)+' ('+num(H.nuevos)+' nuevas)</td></tr><tr><td>Partidas</td><td class="n">'+num(H.fin)+' terminadas · '+num(H.aba)+' abandonadas</td></tr><tr><td>Cuentas nuevas</td><td class="n">'+num(H.altas)+'</td></tr></table><p style="margin:10px 0 0">Los períodos de arriba cierran ayer, para comparar días completos. Se cuenta también a quienes juegan sin cuenta. No se guarda quién es cada uno.</p></div>';
+   c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{perM=b.dataset.p;pinta()})};pinta()}
+async function pintarClanes(){const c=$('vClanes'),r=await api('/admin/api/clanes'),l=r.j&&r.j.clanes||[];c.innerHTML='<div class="caja"><h2>Clanes</h2><p>'+num(r.j&&r.j.total)+' en total, ordenados por la experiencia de la semana. Borrar un clan no toca las cuentas de sus miembros.</p>'+(l.length?'<table>'+l.map(x=>'<tr><td><b>['+esc(x.tag)+']</b> '+esc(x.nom)+'<br><small>'+num(x.n)+' de '+num(x.max)+' miembros · '+num(x.g)+' XP esta semana</small></td><td class="n"><button class="sec" data-cl="'+esc(x.id)+'">Borrar</button></td></tr>').join('')+'</table>':'<div class="vacio">Todavía no hay clanes.</div>')+'</div>';
+  c.querySelectorAll('[data-cl]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar el clan ['+b.dataset.cl.toUpperCase()+']? No se puede deshacer.'))return;await api('/admin/api/clanes',{method:'POST',body:JSON.stringify({borrar:b.dataset.cl})});pintarClanes()})}
 async function mostrar(t,nuevo){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('oculto',e.dataset.v!==t));
-  if(t==='novedades')return cargarNov();if(t==='avisos')return cargarPush();if(t==='reportes')return pintarReportes();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
+  if(t==='novedades')return cargarNov();if(t==='avisos'){cargarAdm();return cargarPush()}if(t==='metricas')return pintarMetricas();if(t==='clanes')return pintarClanes();if(t==='reportes')return pintarReportes();if(t==='cuentas')return;if(nuevo||!R)await traer();if(t==='resumen')pintarResumen();else if(t==='partidas')pintarPartidas();else if(t==='ventas')await pintarVentas()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>mostrar(b.dataset.t));
 $('bAct').onclick=async()=>{const b=$('bAct');b.disabled=true;b.textContent='Actualizando…';await mostrar(tab,true);b.disabled=false;b.textContent='Actualizar'};
 {const v0=ver;ver=p=>{v0(p);if(p)mostrar('resumen',true)}}
@@ -762,6 +861,15 @@ export class Cuenta {
     const nuevo = Date.now() + 180 * 864e5;
     if (nuevo - toks[tok] > 864e5) { toks[tok] = nuevo; await this.state.storage.put('tokens', toks); }
     return true;
+  }
+  // temporada: puntos y pase de un mes. Al llegar al último nivel con el pase comprado, la skin exclusiva entra a la cuenta
+  async tempDar(mk, t) { const T = TEMPORADAS[mk], st = this.state.storage; if (!T || !t.c || nivelPase(t.p) < PREMIOS.length) return; const b = (await st.get('bill')) || { c: 0, p: {} }; if (b.p[T.exc]) return; b.p[T.exc] = Date.now(); await st.put('bill', b); }
+  async tempVer() {
+    const st = this.state.storage, mk = mesPY(), T = TEMPORADAS[mk], M = await st.list({ prefix: 'tmp:' }), tit = [], pend = [];
+    for (const [k, t] of M) { const m = k.slice(4), X = TEMPORADAS[m]; if (!X || !t.c) continue; const nv = nivelPase(t.p); PREMIOS.forEach(([q, i], j) => { if (j >= nv) return; if (q === 't') tit.push('t' + X.n + '.' + i); if (q === 'c' && !(t.q && t.q[i])) pend.push({ mk: m, n: X.n, i }); }); }
+    const base = { ok: true, tit, pend, precio: PASE.precio, porNivel: PASE.porNivel, topeDia: PASE.topeDia, premios: PREMIOS, compras: Object.fromEntries([...M].filter(([k, t]) => t.c).map(([k, t]) => [k.slice(4), t.q || {}])) };
+    if (!T) { const pr = Object.keys(TEMPORADAS).filter(k => k > mk).sort()[0]; return { ...base, act: null, prox: pr ? { mk: pr, n: TEMPORADAS[pr].n, exc: TEMPORADAS[pr].exc, ini: iniMesPY(pr) } : null }; }
+    const t = M.get('tmp:' + mk) || {}; return { ...base, act: { mk, n: T.n, exc: T.exc, hasta: finMesPY(), pts: t.p | 0, hoy: t.d === diaPY() ? t.h | 0 : 0, nivel: nivelPase(t.p), tiene: !!t.c } };
   }
   async fetch(req) {
     const url = new URL(req.url), st = this.state.storage;
@@ -914,6 +1022,25 @@ export class Cuenta {
       const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: -precio, m: 'compra ' + item }); await st.put('movs', h.slice(0, 50));
       return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) });
     }
+    if (url.pathname === '/clan-permiso') { const d = await st.get('datos'); return json(!d ? { error: 'no existe' } : !d.nac ? { error: 'edad' } : { ok: true, oculto: !!d.oculto }); }
+    if (url.pathname === '/temporada') return json(await this.tempVer());
+    if (url.pathname === '/temporada-comprar') {
+      const mk = mesPY(), T = TEMPORADAS[mk]; if (!T || (await req.json()).mk !== mk) return json({ error: 'cerrada' }, 409);
+      const t = (await st.get('tmp:' + mk)) || {}, b = (await st.get('bill')) || { c: 0, p: {} }; if (t.c) return json({ ...(await this.tempVer()), creditos: b.c, premium: Object.keys(b.p), ya: true });
+      if (b.c < PASE.precio) return json({ error: 'Hostile Coins insuficientes', creditos: b.c }, 402);
+      b.c -= PASE.precio; t.c = Date.now(); await st.put('bill', b); await st.put('tmp:' + mk, t); await this.tempDar(mk, t);
+      const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: -PASE.precio, m: 'pase temporada ' + T.n }); await st.put('movs', h.slice(0, 50));
+      { const dd = await st.get('datos'); if (dd) this.state.waitUntil(anotar(this.env, { tipo: 'compra', u: dd.usuario, det: 'pase_temporada_' + T.n, hc: PASE.precio })); }
+      const f = (await st.get('bill')); return json({ ...(await this.tempVer()), creditos: f.c, premium: Object.keys(f.p) });
+    }
+    if (url.pathname === '/temporada-cofre') { // el jugador elige la skin: no hay azar. Un cofre ganado se puede abrir aunque la temporada haya terminado
+      const { mk, i, item } = await req.json(), T = TEMPORADAS[mk], t = T && await st.get('tmp:' + mk), j = PREMIOS.findIndex(x => x[0] === 'c' && x[1] === i);
+      if (!t || !t.c || j < 0 || nivelPase(t.p) <= j) return json({ error: 'todavía no' }, 403); if (t.q && t.q[i]) return json({ error: 'ya abierto' }, 409);
+      if (!PREMIUM[item]) return json({ error: 'no existe' }, 400); const b = (await st.get('bill')) || { c: 0, p: {} }; if (b.p[item]) return json({ error: 'ya la tenés' }, 409);
+      b.p[item] = Date.now(); (t.q = t.q || {})[i] = item; await st.put('bill', b); await st.put('tmp:' + mk, t);
+      const h = (await st.get('movs')) || []; h.unshift({ t: Date.now(), n: 0, m: 'cofre ' + item }); await st.put('movs', h.slice(0, 50));
+      return json({ ...(await this.tempVer()), creditos: b.c, premium: Object.keys(b.p) });
+    }
     if (url.pathname === '/prog') { const d = await st.get('datos'); return json({ ok: true, prog: d ? d.prog : null }); }
     if (url.pathname === '/guardar') {
       let prog; try { prog = JSON.parse(await req.text()).prog; } catch (e) { return json({ error: 'datos inválidos' }, 400); }
@@ -926,6 +1053,7 @@ export class Cuenta {
         if (dpj <= 3) { pe.pj += dpj; pe.bt += Math.min(dbt, 300); } // un salto grande es progreso traído de otro dispositivo, no partidas de hoy
         if (pe.pj > 0 || d.dia !== hoy) { d.dia = hoy; this.state.waitUntil(anotar(this.env, { tipo: 'juego', u: d.usuario, pj: pe.pj, bt: pe.bt, xp: v.prog.xp | 0, oc: !!d.oculto || (!esNombreAdmin(this.env, d.usuario) && !!nombreMalo(d.usuario)) })); pe.pj = 0; pe.bt = 0; }
         d.pe = pe; }
+      { const mk = mesPY(ahora); if (TEMPORADAS[mk] && d.prog) { const t = (await st.get('tmp:' + mk)) || {}; if (sumarPuntos(t, (v.prog.xp | 0) - (d.prog.xp | 0), diaPY(ahora))) { await st.put('tmp:' + mk, t); await this.tempDar(mk, t); } } }
       d.prog = v.prog; d.pm = Math.max(0, bolsa - v.usado); d.act = ahora; await st.put('datos', d);
       return json({ ok: true, ajustado: v.ajustado });
     }
@@ -980,7 +1108,7 @@ export class Sala {
   echar(id, cod) { const o = this.jug.get(id); if (!o) return; try { o.ws.close(cod, 'fuera'); } catch (e) {} if (o.salir) o.salir(); }
   // cada tanto, con el latido de alguien que sí está: saca a los que hace rato no mandan nada
   barrer(ahora) { if (ahora - (this.ultB || 0) < 10000) return; this.ultB = ahora; for (const [oid, o] of [...this.jug]) if (o.late && ahora - o.visto > SALA_MUDA) this.echar(oid, 4002); }
-  lista() { return [...this.jug].map(([id, j]) => ({ id, nombre: j.nombre, host: id === this.host })); }
+  lista() { return [...this.jug].map(([id, j]) => ({ id, nombre: j.nombre, clan: j.clan, host: id === this.host })); }
   enviar(id, o) { const j = this.jug.get(id); if (j) try { j.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   todos(o, menos) { const s = JSON.stringify(o); for (const id of this.jug.keys()) if (id !== menos) this.enviar(id, s); }
 
@@ -1003,7 +1131,8 @@ export class Sala {
     const nombre = limpio(url.searchParams.get('nombre'), 16) || 'Jugador';
     const usr = String(url.searchParams.get('usr') || '');
     this.vistos.set(id, usr); if (this.vistos.size > 60) this.vistos.delete(this.vistos.keys().next().value);
-    const j = { ws: srv, nombre, cuenta: 0, ventana: Date.now(), usr, visto: Date.now(), late: false };
+    const clan = /^[A-Z0-9]{2,4}$/.test(url.searchParams.get('clan') || '') ? url.searchParams.get('clan') : '';
+    const j = { ws: srv, nombre, clan, cuenta: 0, ventana: Date.now(), usr, visto: Date.now(), late: false };
     this.jug.set(id, j);
     if (!this.host || !this.jug.has(this.host)) this.host = id;
     this.enviar(id, { t: 'hola', id, host: this.host === id, sala: this.codigo, publica: this.publica, empezada: this.empezada, jugadores: this.lista() });

@@ -1,0 +1,34 @@
+// ───────── Métricas del juego: solo contadores por día, sin usuario, sin identificador del dispositivo y sin guardar la IP.
+// Cada dispositivo sabe qué día abrió el juego por primera vez y manda cuántos días pasaron; el servidor suma en el día de esa primera vez.
+const MODOS = ['rondas', 'duelo', 'carrera'];
+const diaDe = t => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+export const BALDES = ['menos de 1 min', '1 a 3 min', '3 a 5 min', '5 a 10 min', 'más de 10 min'];
+export async function metAnotar(st, d, ahora = Date.now()) {
+  const hoy = diaDe(ahora), k = 'met:' + hoy, D = (await st.get(k)) || {}, mas = (c, n = 1) => { D[c] = (D[c] || 0) + n; };
+  if (d.t === 'dia') {
+    const n = Math.max(0, Math.min(400, d.n | 0)); mas('dv'); if (!n) mas('dn');
+    if (n === 0 || n === 1 || n === 7 || n === 30) { const r = 'ret:' + diaDe(ahora - n * 864e5), C = (await st.get(r)) || {}; C[n] = (C[n] || 0) + 1; await st.put(r, C); }
+  } else if (d.t === 'ini' || d.t === 'fin' || d.t === 'aba') {
+    const m = MODOS.indexOf(d.m); if (m < 0) return false; const mp = Math.max(0, Math.min(40, d.mp | 0));
+    if (d.t === 'ini') { mas('mi'); mas('mi_' + m); mas('mpi_' + mp); if (d.on) mas('mo'); if (d.p) mas('dj'); }
+    else { const s = Math.max(0, Math.min(7200, Math.round(+d.s || 0)));
+      if (d.t === 'fin') { mas('mf'); mas('mf_' + m); mas('ms', s); mas('ms_' + m, s); }
+      else { mas('ma'); mas('ma_' + m); mas('mpa_' + mp); mas('ab_' + (s < 60 ? 0 : s < 180 ? 1 : s < 300 ? 2 : s < 600 ? 3 : 4)); if (d.x) mas('ax'); } }
+  } else return false;
+  await st.put(k, D); return true;
+}
+async function traer(st, l) { const M = new Map(); for (let i = 0; i < l.length; i += 100) for (const [k, v] of await st.get(l.slice(i, i + 100))) M.set(k, v); return M; }
+// períodos que terminan ayer (días completos), cada uno con el período anterior para comparar
+export async function metResumen(st, altasDe, ahora = Date.now()) {
+  const d = i => diaDe(ahora - i * 864e5), l = [...Array(62).keys()].map(d), ls = [...Array(100).keys()].map(d);
+  const M = await traer(st, l.map(x => 'met:' + x)), V = await traer(st, l.map(x => 'dia:' + x)), Rr = await traer(st, ls.map(x => 'ret:' + x));
+  const uno = (i0, n) => { // de i0 días atrás hacia el pasado, n días
+    const S = {}, G = {}; for (let i = i0; i < i0 + n; i++) { for (const [k, v] of Object.entries(M.get('met:' + d(i)) || {})) S[k] = (S[k] || 0) + v; const q = V.get('dia:' + d(i)) || {}; for (const c of ['usd', 'pj']) G[c] = (G[c] || 0) + (+q[c] || 0); G.altas = (G.altas || 0) + (altasDe[d(i)] || 0); }
+    const ret = q => { let a = 0, b = 0; for (let i = i0; i < i0 + n; i++) { const C = Rr.get('ret:' + d(i + q)); if (C && C[0]) { a += C[0]; b += Math.min(C[0], C[q] || 0); } } return a ? { n: a, v: b, p: b / a } : null; };
+    const mp = {}; for (const [k, v] of Object.entries(S)) { const x = /^mp([ia])_(\d+)$/.exec(k); if (x) (mp[x[2]] = mp[x[2]] || { i: 0, a: 0 })[x[1]] = v; }
+    return { nuevos: S.dn | 0, visitas: S.dv | 0, jugaron: S.dj | 0, ini: S.mi | 0, fin: S.mf | 0, aba: S.ma | 0, cerro: S.ax | 0, online: S.mo | 0, dur: S.mf ? S.ms / S.mf : 0, modos: MODOS.map((m, i) => ({ m, i: S['mi_' + i] | 0, f: S['mf_' + i] | 0, a: S['ma_' + i] | 0, dur: S['mf_' + i] ? S['ms_' + i] / S['mf_' + i] : 0 })), baldes: BALDES.map((b, i) => S['ab_' + i] | 0), mapas: mp, r1: ret(1), r7: ret(7), r30: ret(30), usd: G.usd, altas: G.altas };
+  };
+  return { ok: true, hoy: d(0), enCurso: uno(0, 1), dia: [uno(1, 1), uno(2, 1)], semana: [uno(1, 7), uno(8, 7)], mes: [uno(1, 30), uno(31, 30)], baldes: BALDES };
+}
+const pc = x => x ? Math.round(x.p * 100) + ' %' : 'sin datos';
+export const metTexto = q => `${q.altas} cuentas nuevas · ${q.visitas} visitas · ${q.fin} partidas${q.fin ? ' de ' + (q.dur / 60).toFixed(1).replace('.', ',') + ' min' : ''} · vuelven al otro día: ${pc(q.r1)}${q.usd ? ' · US$ ' + q.usd.toFixed(2) : ''}`;
