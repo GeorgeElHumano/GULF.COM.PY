@@ -1,11 +1,13 @@
 {
- "build": "202612240312",
- "min": "202612240312",
- "titulo": "Personajes mejorados",
+ "build": "202612241756",
+ "min": "202612241756",
+ "titulo": "Cuatro mapas nuevos y ciudades con identidad propia",
  "notas": [
-  "Postura de pie natural con fusil y con pistola, y caminata con paso corto en vez de correr en cámara lenta",
-  "Se sacaron la mochila que asomaba como un ala y las correas que se estiraban; rodilleras y hombreras mejor ubicadas",
-  "Uniformes de fábrica con camuflaje nítido en calidad media y alta",
-  "La capa de la Corsaria ya no se abre hacia arriba"
+  "Mapas nuevos: La Habana Vieja, Valparaíso, Río de Janeiro y Egipto",
+  "Cada ciudad tiene sus propias paredes, pisos y techos",
+  "Los mapas ya no terminan en el vacío: la ciudad sigue alrededor",
+  "Autos nuevos, avión de carga en Ciudad de México y más detalles de calle",
+  "Las salidas de los equipos ya no se ven entre sí al empezar",
+  "Arreglos de sombras y de superficies superpuestas"
  ]
 }

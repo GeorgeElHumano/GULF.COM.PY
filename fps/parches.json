@@ -1,5 +1,17 @@
 [
  {
+  "build": "202612241756",
+  "titulo": "Cuatro mapas nuevos y ciudades con identidad propia",
+  "notas": [
+   "Mapas nuevos: La Habana Vieja, Valparaíso, Río de Janeiro y Egipto",
+   "Cada ciudad tiene sus propias paredes, pisos y techos",
+   "Los mapas ya no terminan en el vacío: la ciudad sigue alrededor",
+   "Autos nuevos, avión de carga en Ciudad de México y más detalles de calle",
+   "Las salidas de los equipos ya no se ven entre sí al empezar",
+   "Arreglos de sombras y de superficies superpuestas"
+  ]
+ },
+ {
   "build": "202612240312",
   "titulo": "Personajes mejorados",
   "notas": [
