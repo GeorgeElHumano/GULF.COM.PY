@@ -2282,8 +2282,10 @@ function tickTut(dt){const T=G.tut;if(!T)return;const b=ents.find(e=>!e.jugador)
 // El anfitrión corre la partida (bots, rondas, daño) y manda el estado 15 veces por segundo.
 // Cada jugador remoto mueve y dispara su personaje en su teléfono; el anfitrión decide si los tiros pegan.
 const RED={sid:0,on:false,rol:null,ws:null,id:0,sala:'',publica:false,jug:[],ev:[],cola:[],asig:[],snapT:0,estT:0,cuenta:0,cfgAnt:null};
-const API=new URLSearchParams(location.search).get('api')||(/(^|\.)gulf\.com\.py$/.test(location.hostname)?location.origin+'/hz-api':'https://gulf.com.py/hz-api');
-const LINK_SALA=c=>'https://gulf.com.py/fps/?sala='+c;
+const API=new URLSearchParams(location.search).get('api')||(/(^|\.)(gulf\.com\.py|thebnkrmedia\.com)$/.test(location.hostname)?location.origin+'/hz-api':'https://gulf.com.py/hz-api');
+// dirección pública del juego: en thebnkrmedia.com es /hz/, en el resto sigue gulf.com.py/fps/ hasta terminar la mudanza
+const SITIO=/(^|\.)thebnkrmedia\.com$/.test(location.hostname)?'https://www.thebnkrmedia.com/hz/':'https://gulf.com.py/fps/';
+const LINK_SALA=c=>SITIO+'?sala='+c;
 const CFG_RED=['modo','mapa','porEquipo','metaRondas','tRonda','plataIni','metaDuelo','metaCarrera','dif','equipo'];
 function redEnviar(o){const w=RED.ws;if(w&&w.readyState===1)w.send(JSON.stringify(o))}
 function redPara(id,o){o.para=id;redEnviar(o)}
@@ -2447,7 +2449,7 @@ async function avTraer(){if(!CUENTA.tok||document.hidden)return;try{const r=awai
     for(const x of l){const k=x.de+x.sala+x.t;if(!AV.ya[k]){AV.ya[k]=1;if(!enJuego)avisoProg('Invitación',x.de,['Te invita a su sala'])}}
     AV.inv=l;avContar();if(!$('avisos').classList.contains('oculto'))avPintar()}catch(e){}}
 async function avNovedades(){try{const r=await fetch(API+'/novedades');if(!r.ok)return;const j=await r.json();AV.nov=(Array.isArray(j.nov)?j.nov:[]).filter(x=>x&&typeof x.tit==='string'&&typeof x.txt==='string'&&+x.id>0).slice(0,20);avContar();if(!$('avisos').classList.contains('oculto'))avPintar()}catch(e){}}
-const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(/(^|\.)gulf\.com\.py$/.test(location.hostname)||new URLSearchParams(location.search).has('api')),sub:null,reg:null,msg:'',pr:{inv:true,nov:true,dia:true}};
+const PUSH={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(/(^|\.)(gulf\.com\.py|thebnkrmedia\.com)$/.test(location.hostname)||new URLSearchParams(location.search).has('api')),sub:null,reg:null,msg:'',pr:{inv:true,nov:true,dia:true}};
 try{Object.assign(PUSH.pr,JSON.parse(localStorage.getItem('hz.push')||'{}'))}catch(e){}
 const pushB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 async function pushReg(){if(!PUSH.reg){PUSH.reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready}return PUSH.reg}
@@ -2481,7 +2483,7 @@ function lentoBajar(){if($('lento').classList.contains('oculto'))return;$('lento
 $('lentoSi').onclick=lentoBajar;$('lentoNo').onclick=()=>{LENTO.no=true;$('lento').classList.add('oculto')};addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();lentoBajar()}});
 function placaAyuda(){const u=navigator.userAgent,d=/Firefox\//.test(u)?'about:preferences#general':/Edg\//.test(u)?'edge://settings/system':/OPR\//.test(u)?'opera://settings/system':'chrome://settings/system';$('placaDir').value=d;$('sinPlaca').classList.remove('oculto');if(typeof tTodo==='function'&&idiomaL>=0)tTodo($('sinPlaca'))}
 async function placaCopia(t,b){clic();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const i=$('placaDir'),v=i.value;i.value=t;i.select();ok=document.execCommand('copy');i.value=v}catch(x){}}const a=b.textContent;b.textContent=ok?'Copiado':'No se pudo copiar';setTimeout(()=>{b.textContent=a},1600)}
-$('placaCopiar').onclick=e=>placaCopia($('placaDir').value,e.currentTarget);$('placaEnlace').onclick=e=>placaCopia('https://gulf.com.py/fps/',e.currentTarget);$('placaSeguir').onclick=()=>{clic();$('sinPlaca').classList.add('oculto')};
+$('placaCopiar').onclick=e=>placaCopia($('placaDir').value,e.currentTarget);$('placaEnlace').onclick=e=>placaCopia(SITIO,e.currentTarget);$('placaSeguir').onclick=()=>{clic();$('sinPlaca').classList.add('oculto')};
 $('salirBtn').onclick=e=>{e.stopPropagation();clic();$('salir').classList.remove('oculto')};$('salirNo').onclick=()=>{clic();$('salir').classList.add('oculto')};
 $('salirSi').onclick=()=>{$('salir').classList.add('oculto');try{if(RED.on)redCerrar()}catch(e){}try{if(typeof cuentaSubir==='function'&&CUENTA.tok)cuentaSubir()}catch(e){}try{if(AC)AC.suspend()}catch(e){}enReposo=true;$('adios').classList.remove('oculto');try{window.close()}catch(e){}};
 $('adiosVolver').onclick=()=>{enReposo=false;$('adios').classList.add('oculto');try{if(AC)AC.resume()}catch(e){}};

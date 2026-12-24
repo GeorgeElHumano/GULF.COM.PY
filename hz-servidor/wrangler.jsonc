@@ -17,11 +17,16 @@
     { "tag": "v3", "new_sqlite_classes": ["Registro"] }
   ],
   // el juego le habla en gulf.com.py/hz-api; también queda en workers.dev para pruebas
-  "routes": [{ "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" }],
+  "routes": [
+    { "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" },
+    { "pattern": "www.thebnkrmedia.com/hz-api/*", "zone_name": "thebnkrmedia.com" }
+  ],
   "workers_dev": true,
   // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
   "vars": {
     "ADMINS": "georgeelhumano",
+    // compras desde thebnkrmedia.com: "0" cerradas, "1" abiertas (recién cuando Tebex confirme la dirección)
+    "TIENDA_BNKR": "0",
     // Tebex: token público de la tienda y el número de paquete de Tebex para cada pack de Hostile Coins.
     // La clave privada (TEBEX_PRIVADA) y el secreto del webhook (TEBEX_SECRETO) van como secretos en Cloudflare, nunca acá.
     "TEBEX_TOKEN": "15mjj-7cdfd2e78b1f50546b37eae3d2a17d1f81f84383",

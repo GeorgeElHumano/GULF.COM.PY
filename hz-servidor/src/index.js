@@ -291,7 +291,10 @@ async function pagar(env, usuario, pack, req) {
   let mapa = {}; try { mapa = JSON.parse(env.TEBEX_PAQUETES || '{}'); } catch (e) {}
   if (!env.TEBEX_TOKEN || !env.TEBEX_PRIVADA || !mapa[pack]) return json({ error: 'tienda no configurada' }, 503);
   const auth = 'Basic ' + btoa(env.TEBEX_TOKEN + ':' + env.TEBEX_PRIVADA);
-  const vuelta = 'https://gulf.com.py/fps/?compra=';
+  // thebnkrmedia.com no cobra hasta que Tebex confirme la dirección nueva (TIENDA_BNKR = "1" en wrangler.jsonc)
+  const nueva = /(^|\.)thebnkrmedia\.com$/.test(new URL(req.url).hostname);
+  if (nueva && env.TIENDA_BNKR !== '1') return json({ error: 'tienda no configurada' }, 503);
+  const vuelta = (nueva ? 'https://www.thebnkrmedia.com/hz/' : 'https://gulf.com.py/fps/') + '?compra=';
   const ip = req.headers.get('CF-Connecting-IP') || '';
   const custom = { usuario, pack };
   const r1 = await fetch(`https://headless.tebex.io/api/accounts/${env.TEBEX_TOKEN}/baskets`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },

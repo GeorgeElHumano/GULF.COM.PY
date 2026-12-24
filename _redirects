@@ -1,0 +1,6 @@
+# Hostile Zone en www.thebnkrmedia.com/hz: mismos archivos que /fps
+/hz /hz/ 301
+/hz/legal/terminos.html /fps/legal/terminos 200
+/hz/legal/privacidad.html /fps/legal/privacidad 200
+/hz/legal/reglas.html /fps/legal/reglas 200
+/hz/* /fps/:splat 200

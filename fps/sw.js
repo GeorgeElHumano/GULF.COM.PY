@@ -9,11 +9,12 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  let url; try { url = new URL((e.notification.data && e.notification.data.url) || '/fps/', self.location.origin); } catch (x) { url = new URL('/fps/', self.location.origin); }
-  if (url.origin !== self.location.origin || !url.pathname.startsWith('/fps/')) url = new URL('/fps/', self.location.origin); // nunca abre otra cosa que el juego
+  // el juego vive en /fps/ (gulf.com.py) o en /hz/ (thebnkrmedia.com): se abre siempre donde se aceptaron los avisos
+  const base = new URL(self.registration.scope), url = new URL(base); let d; try { d = new URL((e.notification.data && e.notification.data.url) || '', base); } catch (x) { d = base; }
+  if (d.origin === base.origin && (d.pathname.startsWith('/fps/') || d.pathname.startsWith('/hz/'))) url.search = d.search; // nunca abre otra cosa que el juego
   e.waitUntil((async () => {
     const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of l) if (new URL(c.url).pathname.startsWith('/fps/')) { try { await c.focus(); if (url.search && c.navigate) await c.navigate(url.href); return; } catch (x) {} }
+    for (const c of l) if (c.url.startsWith(base.href)) { try { await c.focus(); if (url.search && c.navigate) await c.navigate(url.href); return; } catch (x) {} }
     await self.clients.openWindow(url.href);
   })());
 });
