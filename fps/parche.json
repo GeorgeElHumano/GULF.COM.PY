@@ -1,13 +1,12 @@
 {
- "build": "202612241756",
- "min": "202612241756",
- "titulo": "Cuatro mapas nuevos y ciudades con identidad propia",
+ "build": "202612241944",
+ "min": "202612241944",
+ "titulo": "Clanes, pase de temporada y bots más astutos",
  "notas": [
-  "Mapas nuevos: La Habana Vieja, Valparaíso, Río de Janeiro y Egipto",
-  "Cada ciudad tiene sus propias paredes, pisos y techos",
-  "Los mapas ya no terminan en el vacío: la ciudad sigue alrededor",
-  "Autos nuevos, avión de carga en Ciudad de México y más detalles de calle",
-  "Las salidas de los equipos ya no se ven entre sí al empezar",
-  "Arreglos de sombras y de superficies superpuestas"
+  "Clanes: creá el tuyo con nombre, sigla y emblema, o entrá a uno",
+  "Ranking de clanes por la experiencia de la semana",
+  "Pase de temporada: la temporada 1 empieza el 1 de enero, con personaje y skin de arma exclusivos",
+  "Los bots se cubren contra cajas y paredes y pasan junto a los árboles",
+  "Menú más ordenado en el celular"
  ]
 }
