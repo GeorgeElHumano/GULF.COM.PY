@@ -1,11 +1,9 @@
 {
- "build": "202612242055",
+ "build": "202612242344",
  "min": "202612242055",
- "titulo": "Fin de partida y hora del día",
+ "titulo": "Textos del menú",
  "notas": [
-  "Al terminar una partida elegís: jugar de nuevo, votar el siguiente mapa o siguiente mapa al azar",
-  "En sala, la votación de mapa dura 15 segundos y gana el más votado",
-  "La pantalla de fin de partida entra entera, sin deslizar",
-  "Cada partida toca una hora distinta: mañana, mediodía, tarde, atardecer o noche"
+  "Los nombres de los mapas ya no se salen de su tarjeta en el teléfono",
+  "Categorías de la tienda y encabezados de la tabla entran completos en todos los idiomas"
  ]
 }
