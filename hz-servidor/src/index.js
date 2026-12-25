@@ -676,6 +676,8 @@ async function admin(ruta, req, env, url) {
 
 const PANEL = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Hostile Zone · Administración</title>
+<link rel="icon" type="image/png" href="/fps/admin-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/fps/admin-180.png"><link rel="manifest" href="/fps/admin.webmanifest">
+<meta name="apple-mobile-web-app-title" content="HZ Admin"><meta name="application-name" content="HZ Admin"><meta name="theme-color" content="#141A26">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800;900&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--noche:#141A26;--marino:#1C2232;--peligro:#F26A1B;--crema:#F1E9D8;--acero:#A9B1C4;--linea:#2E3750}
