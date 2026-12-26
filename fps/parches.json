@@ -1,5 +1,17 @@
 [
  {
+  "build": "202612252130",
+  "titulo": "Reflejos, luces de noche y bajas seguidas",
+  "notas": [
+   "Contador de bajas seguidas: doble, triple, cuádruple... si la siguiente llega en 4 segundos",
+   "Los vidrios de casas y autos reflejan el lugar y a los jugadores (calidad alta)",
+   "Faroles que iluminan de noche, charcos y antorchas en Egipto",
+   "Disparos con eco y reverberación según el lugar",
+   "Ropa más holgada y manos mejor agarradas al arma",
+   "Estelas de bala en la repetición y autos con más forma"
+  ]
+ },
+ {
   "build": "202612242344",
   "titulo": "Textos del menú",
   "notas": [

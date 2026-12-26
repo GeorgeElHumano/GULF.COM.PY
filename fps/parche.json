@@ -1,9 +1,13 @@
 {
- "build": "202612242344",
- "min": "202612242055",
- "titulo": "Textos del menú",
+ "build": "202612252130",
+ "min": "202612252130",
+ "titulo": "Reflejos, luces de noche y bajas seguidas",
  "notas": [
-  "Los nombres de los mapas ya no se salen de su tarjeta en el teléfono",
-  "Categorías de la tienda y encabezados de la tabla entran completos en todos los idiomas"
+  "Contador de bajas seguidas: doble, triple, cuádruple... si la siguiente llega en 4 segundos",
+  "Los vidrios de casas y autos reflejan el lugar y a los jugadores (calidad alta)",
+  "Faroles que iluminan de noche, charcos y antorchas en Egipto",
+  "Disparos con eco y reverberación según el lugar",
+  "Ropa más holgada y manos mejor agarradas al arma",
+  "Estelas de bala en la repetición y autos con más forma"
  ]
 }
