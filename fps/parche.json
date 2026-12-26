@@ -1,12 +1,11 @@
 {
- "build": "202612260016",
- "min": "202612260016",
- "titulo": "Voces por radio y ajustes con tu cuenta",
+ "build": "202612261814",
+ "min": "202612261814",
+ "titulo": "Elegí tu bando cuando quieras",
  "notas": [
-  "Los bots y la rueda de mensajes ahora tienen voz por radio, en los seis idiomas",
-  "Tus ajustes se guardan con tu cuenta y te siguen a cualquier aparato",
-  "Primera sangre, y el contador de bajas seguidas llega hasta 7",
-  "Antorchas y faroles iluminan en círculo",
-  "Los reflejos muestran las armas de los jugadores"
+  "Al pasar al siguiente mapa ves la pantalla de carga y elegís equipo",
+  "Online: cada jugador elige su bando en la sala y al terminar la partida",
+  "Nuevo botón Cambiar de equipo en el menú de pausa",
+  "Acomodar botones ahora muestra el juego real de fondo"
  ]
 }

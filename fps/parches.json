@@ -1,5 +1,15 @@
 [
  {
+  "build": "202612261814",
+  "titulo": "Elegí tu bando cuando quieras",
+  "notas": [
+   "Al pasar al siguiente mapa ves la pantalla de carga y elegís equipo",
+   "Online: cada jugador elige su bando en la sala y al terminar la partida",
+   "Nuevo botón Cambiar de equipo en el menú de pausa",
+   "Acomodar botones ahora muestra el juego real de fondo"
+  ]
+ },
+ {
   "build": "202612260016",
   "titulo": "Voces por radio y ajustes con tu cuenta",
   "notas": [
