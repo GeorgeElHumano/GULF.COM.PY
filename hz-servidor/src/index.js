@@ -218,7 +218,7 @@ export default {
   },
 };
 // ───────── seguridad: edad, reportes, bloqueos, privacidad y borrado de la cuenta
-const SEGURIDAD = ['/cuenta/edad', '/cuenta/reportar', '/cuenta/bloquear', '/cuenta/privacidad', '/cuenta/borrar'];
+const SEGURIDAD = ['/cuenta/edad', '/cuenta/reportar', '/cuenta/bloquear', '/cuenta/privacidad', '/cuenta/borrar', '/cuenta/ajustes'];
 const listaAdmins = env => String(env.ADMINS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
 const esNombreAdmin = (env, u) => listaAdmins(env).includes(u);
 const MOT_TXT = { nombre: 'nombre ofensivo', acoso: 'acoso', menor: 'POSIBLE RIESGO PARA UN MENOR', trampas: 'trampas', otro: 'otro motivo', clan: 'nombre de su clan', edad: 'cuenta de menor de ' + EDAD_MIN };
@@ -232,10 +232,12 @@ async function seguridad(ruta, req, env, url, ctx) {
   if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
   const h = { 'x-tok': (req.headers.get('Authorization') || '').replace(/^Bearer /, '') }, c = cuenta(env, usuario);
   if (ruta === '/cuenta/privacidad' && req.method === 'GET') return c.fetch(new Request('https://cuenta/privacidad', { headers: h }));
+  if (ruta === '/cuenta/ajustes' && req.method === 'GET') return c.fetch(new Request('https://cuenta/ajustes', { headers: h }));
   if (req.method !== 'POST') return json({ error: 'método' }, 405);
   let d; try { d = await req.json(); } catch (e) { return json({ error: 'datos inválidos' }, 400); }
   const post = (r, o) => c.fetch(new Request('https://cuenta' + r, { method: 'POST', headers: h, body: JSON.stringify(o) }));
   if (ruta === '/cuenta/privacidad') return post('/privacidad', { inv: d.inv === true });
+  if (ruta === '/cuenta/ajustes') return post('/ajustes', { a: d.a, t: +d.t || 0 });
   if (ruta === '/cuenta/edad') {
     const r = await post('/edad', { nac: String(d.nac || ''), acepta: d.acepta === true }), j = await r.json();
     if (j.error === 'menor') await guardarReporte(env, ctx, { de: 'sistema', a: usuario, mot: 'edad', sala: '' });
@@ -966,6 +968,15 @@ export class Cuenta {
       const ed = edadDe(nac); if (ed === null || !acepta) return json({ error: 'edad' }, 428);
       if (ed < EDAD_MIN) { d.susp = { t: Date.now(), hasta: 0, mot: 'edad' }; await st.put('datos', d); await st.put('tokens', {}); return json({ error: 'menor' }, 403); }
       d.nac = nac; d.acepto = Date.now(); await st.put('datos', d); return json({ ok: true });
+    }
+    if (url.pathname === '/ajustes') { // ajustes del jugador (sensibilidad, volumen, botones, skin en uso...): se guardan con la cuenta y viajan entre dispositivos
+      if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404);
+      if (req.method === 'POST') {
+        const d = await req.json(), a = d.a;
+        if (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 8000) return json({ error: 'datos inválidos' }, 400);
+        const t = Math.min(Date.now() + 60_000, Math.max(1, +d.t || Date.now())); await st.put('aj', { a, t }); return json({ ok: true, t });
+      }
+      const v = await st.get('aj'); return json({ ok: true, a: v ? v.a : null, t: v ? v.t : 0 });
     }
     if (url.pathname === '/privacidad') {
       const d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);

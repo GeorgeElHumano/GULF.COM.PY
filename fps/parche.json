@@ -1,13 +1,12 @@
 {
- "build": "202612252130",
- "min": "202612252130",
- "titulo": "Reflejos, luces de noche y bajas seguidas",
+ "build": "202612260016",
+ "min": "202612260016",
+ "titulo": "Voces por radio y ajustes con tu cuenta",
  "notas": [
-  "Contador de bajas seguidas: doble, triple, cuádruple... si la siguiente llega en 4 segundos",
-  "Los vidrios de casas y autos reflejan el lugar y a los jugadores (calidad alta)",
-  "Faroles que iluminan de noche, charcos y antorchas en Egipto",
-  "Disparos con eco y reverberación según el lugar",
-  "Ropa más holgada y manos mejor agarradas al arma",
-  "Estelas de bala en la repetición y autos con más forma"
+  "Los bots y la rueda de mensajes ahora tienen voz por radio, en los seis idiomas",
+  "Tus ajustes se guardan con tu cuenta y te siguen a cualquier aparato",
+  "Primera sangre, y el contador de bajas seguidas llega hasta 7",
+  "Antorchas y faroles iluminan en círculo",
+  "Los reflejos muestran las armas de los jugadores"
  ]
 }
