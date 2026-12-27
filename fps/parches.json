@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612271056",
+  "titulo": "Tienda en la web nueva",
+  "notas": [
+   "Ya se pueden comprar Hostile Coins en thebnkrmedia.com",
+   "Nuevo correo de ayuda: ayuda@thebnkrmedia.com"
+  ]
+ },
+ {
   "build": "202612270133",
   "titulo": "Mejoras internas",
   "notas": [

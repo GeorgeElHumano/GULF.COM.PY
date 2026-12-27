@@ -1,8 +1,9 @@
 {
- "build": "202612270133",
+ "build": "202612271056",
  "min": "202612261814",
- "titulo": "Mejoras internas",
+ "titulo": "Tienda en la web nueva",
  "notas": [
-  "Mejoras en las estadísticas del juego"
+  "Ya se pueden comprar Hostile Coins en thebnkrmedia.com",
+  "Nuevo correo de ayuda: ayuda@thebnkrmedia.com"
  ]
 }

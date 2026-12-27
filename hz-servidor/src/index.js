@@ -330,7 +330,7 @@ async function pagar(env, usuario, pack, req) {
   let mapa = {}; try { mapa = JSON.parse(env.TEBEX_PAQUETES || '{}'); } catch (e) {}
   if (!env.TEBEX_TOKEN || !env.TEBEX_PRIVADA || !mapa[pack]) return json({ error: 'tienda no configurada' }, 503);
   const auth = 'Basic ' + btoa(env.TEBEX_TOKEN + ':' + env.TEBEX_PRIVADA);
-  // thebnkrmedia.com no cobra hasta que Tebex confirme la dirección nueva (TIENDA_BNKR = "1" en wrangler.jsonc)
+  // thebnkrmedia.com cobra solo con TIENDA_BNKR = "1" en wrangler.jsonc (aceptada por Tebex el 27/12/2026)
   const nueva = /(^|\.)thebnkrmedia\.com$/.test(new URL(req.url).hostname);
   if (nueva && env.TIENDA_BNKR !== '1') return json({ error: 'tienda no configurada' }, 503);
   const vuelta = (nueva ? 'https://www.thebnkrmedia.com/hz/' : 'https://gulf.com.py/fps/') + '?compra=';
@@ -405,7 +405,7 @@ export class Registro {
   async vapidAuth(ep) {
     const V = await this.vapid(), aud = new URL(ep).origin, now = Math.floor(Date.now() / 1000), c = V.jwts.get(aud);
     if (c && c.exp - now > 3600) return 'vapid t=' + c.jwt + ', k=' + V.pub;
-    const e = new TextEncoder(), exp = now + 12 * 3600, head = b64u(e.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), body = b64u(e.encode(JSON.stringify({ aud, exp, sub: 'mailto:ayuda@gulf.com.py' })));
+    const e = new TextEncoder(), exp = now + 12 * 3600, head = b64u(e.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), body = b64u(e.encode(JSON.stringify({ aud, exp, sub: 'mailto:ayuda@thebnkrmedia.com' })));
     const jwt = head + '.' + body + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, V.key, e.encode(head + '.' + body)));
     V.jwts.set(aud, { jwt, exp }); return 'vapid t=' + jwt + ', k=' + V.pub;
   }

@@ -25,8 +25,8 @@
   // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
   "vars": {
     "ADMINS": "georgeelhumano",
-    // compras desde thebnkrmedia.com: "0" cerradas, "1" abiertas (recién cuando Tebex confirme la dirección)
-    "TIENDA_BNKR": "0",
+    // compras desde thebnkrmedia.com: "0" cerradas, "1" abiertas (Tebex aceptó la dirección el 27/12/2026)
+    "TIENDA_BNKR": "1",
     // Tebex: token público de la tienda y el número de paquete de Tebex para cada pack de Hostile Coins.
     // La clave privada (TEBEX_PRIVADA) y el secreto del webhook (TEBEX_SECRETO) van como secretos en Cloudflare, nunca acá.
     "TEBEX_TOKEN": "15mjj-7cdfd2e78b1f50546b37eae3d2a17d1f81f84383",
