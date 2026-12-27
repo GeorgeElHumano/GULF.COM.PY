@@ -959,7 +959,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=67bcbb9057"></script>
 <script>
-const HZ_BUILD='202612261814'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612270133'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -3785,7 +3785,9 @@ $('clBus').onclick=()=>{clic();clanBuscar()};$('clQ').addEventListener('keydown'
 setTimeout(()=>{clanTraer();paseTraer()},3000);
 // ───────── Métricas: contadores sin usuario ni identificador (cuántos vuelven, cuánto dura una partida, cuándo abandonan)
 const MET={on:null,ya:0};
-{const URL_API=new URLSearchParams(location.search).get('api'),manda=(d,b)=>{if(PRUEBA&&!URL_API)return;const t=JSON.stringify(d);try{if(b&&navigator.sendBeacon&&navigator.sendBeacon(API+'/met',t))return;fetch(API+'/met',{method:'POST',body:t,keepalive:true}).catch(()=>{})}catch(e){}},
+// de dónde entra: jugar dentro de la ventana de itch.io se cuenta aparte (sigue siendo solo un contador)
+const ORIGEN=(()=>{let r='';try{if(self!==top){if([...(location.ancestorOrigins||[]),document.referrer].some(x=>/^https:\/\/([\w-]+\.)*itch\.(zone|io)(\/|$)/.test(x))){r='itch';sessionStorage.setItem('hz.ori',r)}else if(sessionStorage.getItem('hz.ori')==='itch')r='itch'}}catch(e){}return r})();
+{const URL_API=new URLSearchParams(location.search).get('api'),manda=(d,b)=>{if(PRUEBA&&!URL_API)return;if(ORIGEN)d.o=ORIGEN;const t=JSON.stringify(d);try{if(b&&navigator.sendBeacon&&navigator.sendBeacon(API+'/met',t))return;fetch(API+'/met',{method:'POST',body:t,keepalive:true}).catch(()=>{})}catch(e){}},
   dia=()=>Math.floor((Date.now()-108e5)/864e5),lee=()=>{try{return JSON.parse(localStorage.getItem('hz.met')||'{}')||{}}catch(e){return{}}},pone=o=>{try{localStorage.setItem('hz.met',JSON.stringify(o))}catch(e){}},
   visita=()=>{const o=lee(),h=dia();if(o.u===h)return;if(!o.d)o.d=h;o.u=h;pone(o);manda({t:'dia',n:h-o.d})},cierra=(t,x,b)=>{const q=MET.on;MET.on=null;const o=lee();delete o.p;pone(o);if(q)manda({t,m:q.m,mp:q.mp,s:Math.round(q.s),...(x?{x:1}:{})},b)};
   {const o=lee();if(o.p){manda({t:'aba',m:o.p.m,mp:o.p.mp,s:o.p.s,x:1});delete o.p;pone(o)}}setTimeout(visita,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)visita()});

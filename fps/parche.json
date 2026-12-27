@@ -1,11 +1,8 @@
 {
- "build": "202612261814",
+ "build": "202612270133",
  "min": "202612261814",
- "titulo": "Elegí tu bando cuando quieras",
+ "titulo": "Mejoras internas",
  "notas": [
-  "Al pasar al siguiente mapa ves la pantalla de carga y elegís equipo",
-  "Online: cada jugador elige su bando en la sala y al terminar la partida",
-  "Nuevo botón Cambiar de equipo en el menú de pausa",
-  "Acomodar botones ahora muestra el juego real de fondo"
+  "Mejoras en las estadísticas del juego"
  ]
 }

@@ -1,5 +1,12 @@
 [
  {
+  "build": "202612270133",
+  "titulo": "Mejoras internas",
+  "notas": [
+   "Mejoras en las estadísticas del juego"
+  ]
+ },
+ {
   "build": "202612261814",
   "titulo": "Elegí tu bando cuando quieras",
   "notas": [
