@@ -1107,6 +1107,7 @@ export class Lobby {
 
 // ───────── Sala: reparte los mensajes entre el anfitrión y los demás
 const SALA_MUDA = 150_000; // sin señales durante este tiempo, la conexión se da por muerta (el juego manda un latido cada 10 s)
+const SALA_SIN_LATIDO = 600_000; // lo mismo para una conexión que nunca llegó a mandar un latido
 export class Sala {
   constructor(state, env) {
     this.state = state; this.env = env;
@@ -1121,7 +1122,9 @@ export class Sala {
   }
   echar(id, cod) { const o = this.jug.get(id); if (!o) return; try { o.ws.close(cod, 'fuera'); } catch (e) {} if (o.salir) o.salir(); }
   // cada tanto, con el latido de alguien que sí está: saca a los que hace rato no mandan nada
-  barrer(ahora) { if (ahora - (this.ultB || 0) < 10000) return; this.ultB = ahora; for (const [oid, o] of [...this.jug]) if (o.late && ahora - o.visto > SALA_MUDA) this.echar(oid, 4002); }
+  barrer(ahora) { if (ahora - (this.ultB || 0) < 10000) return; this.ultB = ahora; for (const [oid, o] of [...this.jug]) if (ahora - o.visto > (o.late ? SALA_MUDA : SALA_SIN_LATIDO)) this.echar(oid, 4002); }
+  // si la última conexión queda colgada nadie más late: sin este reloj la sala seguiría despierta gastando el cupo diario
+  reloj() { if (this.rel) return; this.rel = setInterval(() => { this.barrer(Date.now()); if (!this.jug.size) { clearInterval(this.rel); this.rel = null; } }, 60_000); }
   lista() { return [...this.jug].map(([id, j]) => ({ id, nombre: j.nombre, clan: j.clan, host: id === this.host })); }
   enviar(id, o) { const j = this.jug.get(id); if (j) try { j.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   todos(o, menos) { const s = JSON.stringify(o); for (const id of this.jug.keys()) if (id !== menos) this.enviar(id, s); }
@@ -1147,7 +1150,7 @@ export class Sala {
     this.vistos.set(id, usr); if (this.vistos.size > 60) this.vistos.delete(this.vistos.keys().next().value);
     const clan = /^[A-Z0-9]{2,4}$/.test(url.searchParams.get('clan') || '') ? url.searchParams.get('clan') : '';
     const j = { ws: srv, nombre, clan, cuenta: 0, ventana: Date.now(), usr, visto: Date.now(), late: false };
-    this.jug.set(id, j);
+    this.jug.set(id, j); this.reloj();
     if (!this.host || !this.jug.has(this.host)) this.host = id;
     this.enviar(id, { t: 'hola', id, host: this.host === id, sala: this.codigo, publica: this.publica, empezada: this.empezada, jugadores: this.lista() });
     this.todos({ t: 'jugadores', jugadores: this.lista() }, id);

@@ -1,12 +1,9 @@
 {
- "build": "202612280107",
+ "build": "202612280136",
  "min": "202612280107",
- "titulo": "Acción y efectos",
+ "titulo": "Salas online más livianas",
  "notas": [
-  "Explosiones completas: fuego, polvo, pedazos, humo y mancha quemada, con sacudón de cámara (se apaga en Opciones)",
-  "Polvo al correr y al caer, y marcas de bala distintas en pared, madera, metal, piso y vidrio",
-  "Macetas, bolsas, cajas y tarimas se rompen; los vidrios se astillan; sonidos nuevos",
-  "Pasto hoja por hoja, pies que apoyan en escalones y telas movidas por ráfagas",
-  "Tabla: la tarjeta de título muestra el arma y el nombre"
+  "Las conexiones colgadas se cierran solas",
+  "Si estás solo en una sala, el juego ya no manda datos de más"
  ]
 }

@@ -960,7 +960,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=ccee81e292"></script>
 <script>
-const HZ_BUILD='202612280107'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612280136'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2582,7 +2582,8 @@ const llaves=e=>({1:e.inv[1]&&e.inv[1].def.k,2:e.inv[2]&&e.inv[2].def.k,3:e.inv[
 function redSpawn(e,soloInv){if(RED.rol!=='host'||!e.remoto)return;if(!soloInv){e.tx=e.x;e.ty=e.y;e.tz=e.z;e.tyaw=e.yaw;e.spawnT=tiempoTot}
   redPara(e.remoto,{t:soloInv?'inv':'spawn',x:+e.x.toFixed(2),y:+(e.y||0).toFixed(2),z:+e.z.toFixed(2),yaw:+e.yaw.toFixed(3),hp:e.hp,inv:llaves(e),cur:e.cur,ch:e.chaleco|0,ca:e.casco?1:0,gr:e.gr,pi:e.pinza?1:0})}
 function redEv(v,ya){if(RED.rol!=='host')return;RED.ev.push(v);if(ya)redSnap()}
-function redSnap(){const f=v=>+(+v||0).toFixed(2),nid=e=>e?e.nid:-1;
+function redSnap(){if(RED.jug.length<2){RED.ev=[];return} // solo en la sala: no hay a quién mandarle, no se gasta el cupo del servidor
+  const f=v=>+(+v||0).toFixed(2),nid=e=>e?e.nid:-1;
   redEnviar({t:'s',g:[G.fase,f(G.t),G.pT,G.pD,G.ronda,G.modo,f(G.compraT)],c:[nid(C.porta),C.suelta?[f(C.suelta.x),f(C.suelta.z),f(C.suelta.y)]:0,C.puesta?[f(C.puesta.x),f(C.puesta.z),f(C.puesta.y),C.puesta.sitio]:0,0,0,f(C.t)],
     e:ents.map(e=>[e.nid,f(e.x),f(e===P?P.py:e.y),f(e.z),f(e.yaw),f(e.pitch),Math.max(0,Math.ceil(e.hp)),e.vivo?1:0,armaDe(e).def.k,(e.agach?1:0)|(e.mov?2:0)|(e.corre?4:0)|(e.rec>0?8:0)|(e.casco?16:0)|((e===P?conZoom:e.zm)?32:0),e.chaleco|0,e.plata|0,e.bajas,e.muertes,e.cabezas,e.nivel|0,e===P?RED.id:(e.remoto||0),e===P?nivJug():e.nc|0,skinP(e),titCod(e)]),v:RED.ev,su:sueltas.map(s=>[s.id??(s.id=++RED.sid),s.w.def.k,f(s.x),f(s.y),f(s.z),f(s.suelo),f(s.yaw)])});RED.ev=[]}
 function hostDe(m){if(m.t==='eq'){(RED.pref=RED.pref||{})[m.de]=m.v==='T'||m.v==='D'?m.v:'';return}if(m.t==='voto'){if(FIN.abierta&&RED.jug.some(j=>j.id===m.de)){const i=m.m|0;if(i>=0&&i<MAPAS.length){FIN.votos[m.de]=i;finVotoEmite()}}return}const e=ents.find(x=>x.remoto===m.de);if(!e)return;

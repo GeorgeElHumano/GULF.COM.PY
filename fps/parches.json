@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612280136",
+  "titulo": "Salas online más livianas",
+  "notas": [
+   "Las conexiones colgadas se cierran solas",
+   "Si estás solo en una sala, el juego ya no manda datos de más"
+  ]
+ },
+ {
   "build": "202612280107",
   "titulo": "Acción y efectos",
   "notas": [
