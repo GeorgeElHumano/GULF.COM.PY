@@ -746,21 +746,29 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}dt{c
 <button class="sec" id="bSalir">Salir</button>
 </section></main>
 <script>
-const $=i=>document.getElementById(i);let S=JSON.parse(sessionStorage.getItem('hzAdmin')||'null'),actual='';
-{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')&&h.get('u')){S={u:h.get('u'),tok:h.get('t')};sessionStorage.setItem('hzAdmin',JSON.stringify(S));history.replaceState(null,'',location.pathname)}}
+const $=i=>document.getElementById(i);let S=null,actual='';
+// la sesión queda guardada en el dispositivo: solo se cierra con «Salir» o si el servidor dice que ya no vale
+const guardarS=()=>{for(const a of['localStorage','sessionStorage'])try{window[a].setItem('hzAdmin',JSON.stringify(S));return}catch(e){}};
+const cerrarS=()=>{S=null;for(const a of['localStorage','sessionStorage'])try{window[a].removeItem('hzAdmin')}catch(e){}ver(false)};
+for(const a of['localStorage','sessionStorage'])try{S=S||JSON.parse(window[a].getItem('hzAdmin')||'null')}catch(e){}
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')&&h.get('u')){S={u:h.get('u'),tok:h.get('t')};guardarS();history.replaceState(null,'',location.pathname)}}
 const api=(r,o={})=>fetch('/hz-api'+r,{...o,headers:{...(o.headers||{}),'Authorization':'Bearer '+(S&&S.tok),'x-usuario':S&&S.u,'Content-Type':'application/json'}}).then(async x=>({st:x.status,j:await x.json().catch(()=>({}))}));
 const fecha=t=>t?new Date(t).toLocaleString('es-PY'):'—';
 function msg(id,t,ok){const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'mal')}
 let ver=function(p){$('entrar').classList.toggle('oculto',p);$('panel').classList.toggle('oculto',!p)};
-async function comprobar(){if(!S)return ver(false);const r=await api('/admin/api/soy');ver(r.j.ok===true);if(!r.j.ok){S=null;sessionStorage.removeItem('hzAdmin')}}
+let reint=0;
+async function comprobar(){clearTimeout(reint);if(!S)return ver(false);const mia=S,r=await api('/admin/api/soy').catch(()=>({st:0,j:{}}));if(S!==mia)return;
+  if(r.j.ok===true){guardarS();msg('mEntrar','',true);return ver(true)}
+  if(r.st===200&&r.j.ok===false){cerrarS();msg('mEntrar','La sesión ya no vale, entrá de nuevo');return}
+  ver(false);msg('mEntrar','No se pudo conectar. Tu sesión sigue guardada, reintentando…');reint=setTimeout(comprobar,5000)} // sin conexión o servidor caído: no se borra la sesión
 $('bEntrar').onclick=async()=>{const u=$('u').value.trim().toLowerCase(),c=$('c').value;msg('mEntrar','Entrando…',true);
   const r=await fetch('/hz-api/cuenta/entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:u,clave:c})});const j=await r.json().catch(()=>({}));
   if(!r.ok){msg('mEntrar',r.status===401?'Contraseña incorrecta':r.status===429?'Demasiados intentos, esperá unos minutos':'No se pudo entrar');return}
   $('c').value='';S={u:j.usuario,tok:j.token};const a=await api('/admin/api/soy');if(!a.j.ok){S=null;msg('mEntrar','Esta cuenta no es administradora');return}
-  sessionStorage.setItem('hzAdmin',JSON.stringify(S));msg('mEntrar','',true);ver(true)};
+  clearTimeout(reint);guardarS();msg('mEntrar','',true);ver(true)};
 $('c').onkeydown=e=>{if(e.key==='Enter')$('bEntrar').click()};
 async function buscar(){const q=$('q').value.trim().toLowerCase();$('lista').innerHTML='';msg('mBuscar','Buscando…',true);
-  const r=await api('/admin/api/usuarios?q='+encodeURIComponent(q));if(r.st===403){S=null;ver(false);return}
+  const r=await api('/admin/api/usuarios?q='+encodeURIComponent(q));if(r.st===403){cerrarS();return}
   const l=r.j.usuarios||[];if(/^[a-z0-9_.]{3,16}$/.test(q)&&!l.some(x=>x.usuario===q)){const d=await api('/admin/api/usuario?u='+q);if(d.j.ok)l.unshift({usuario:q,creado:d.j.creado})}
   msg('mBuscar',l.length?'':'No hay cuentas que coincidan',!!l.length);
   for(const x of l){const b=document.createElement('button');const n=document.createElement('span');n.textContent=x.usuario;const s=document.createElement('small');s.textContent='creada '+fecha(x.creado);b.append(n,s);b.onclick=()=>abrir(x.usuario);$('lista').append(b)}}
@@ -778,7 +786,7 @@ $('bReset').onclick=async()=>{if(!actual||!confirm('¿Restablecer la contraseña
   if(r.j.ok){const u=actual;await abrir(u);$('bReset').disabled=true;msg('mReset','Listo. Avisale a '+u+' que entre con la contraseña nueva que quiera.',true)}else{msg('mReset','No se pudo restablecer');$('bReset').disabled=false}};
 $('bCred').onclick=async()=>{const n=Math.trunc(+$('nCred').value||0);if(!actual||!n)return;if(!confirm((n>0?'¿Dar ':'¿Descontar ')+Math.abs(n)+' HC a '+actual+'?'))return;
   const r=await api('/admin/api/creditos?u='+encodeURIComponent(actual),{method:'POST',body:JSON.stringify({n})});if(r.j.ok){$('nCred').value='';await abrir(actual);msg('mCred','Listo. Saldo: '+r.j.creditos+' HC',true)}else msg('mCred','No se pudo')};
-$('bSalir').onclick=()=>{S=null;sessionStorage.removeItem('hzAdmin');ver(false)};
+$('bSalir').onclick=cerrarS;
 function pintarNov(l){const c=$('nLista');c.innerHTML='';for(const x of l||[]){const d=document.createElement('dl'),a=document.createElement('dt'),b=document.createElement('dd'),q=document.createElement('button');a.textContent=fecha(x.id);b.textContent=x.tit+' — '+x.txt;q.textContent='Borrar';q.className='sec';q.onclick=async()=>{if(!confirm('¿Borrar esta novedad?'))return;const r=await api('/admin/api/novedades',{method:'POST',body:JSON.stringify({borrar:x.id})});if(r.j.ok)pintarNov(r.j.nov)};d.style.marginTop='12px';d.append(a,b);c.append(d,q)}}
 async function cargarPush(){const r=await api('/admin/api/push');if(!r.j||!r.j.ok){$('vAvisos').innerHTML='<div class="caja vacio">No se pudo leer el estado de los avisos.</div>';return}const A=r.j,h=A.dias[A.dias.length-1]||{},s7=c=>A.dias.reduce((a,x)=>a+(x[c]||0),0),NI=['Español','Inglés','Alemán','Italiano','Chino','Japonés'];
   $('vAvisos').innerHTML='<div class="kpis"><div class="kpi"><span>Dispositivos</span><b>'+num(A.dispositivos)+'</b><em>'+num(A.conCuenta)+' con cuenta · +'+num(A.nuevos)+' en 7 días</em></div>'
@@ -801,7 +809,7 @@ const dm=d=>{const p=d.split('-');return +p[2]+'/'+ +p[1]};
 const item=k=>{const m=String(k).match(/^(a|p)_[a-z]+_(.+)$/);return m?(m[2].charAt(0).toUpperCase()+m[2].slice(1))+(m[1]==='a'?' · arma':' · personaje'):k};
 function barras(dias,c,cl){const mx=Math.max(1,...dias.map(d=>+d[c]||0));return '<div class="bars">'+dias.map(d=>{const v=+d[c]||0;return '<div title="'+esc(d.day)+': '+v+'"><u>'+(v?(c==='usd'?Math.round(v):v):'')+'</u><i class="'+cl+'" style="height:'+(v/mx*78)+'%"></i><small>'+ +d.day.slice(8)+'</small></div>'}).join('')+'</div>'}
 let R=null,tab='resumen',tipoMov='';
-async function traer(){const r=await api('/admin/api/resumen');if(r.st===403){S=null;ver(false);return null}R=r.j&&r.j.ok?r.j:null;return R}
+async function traer(){const r=await api('/admin/api/resumen');if(r.st===403){cerrarS();return null}R=r.j&&r.j.ok?r.j:null;return R}
 function pintarResumen(){const c=$('vResumen');if(!R){c.innerHTML='<div class="caja vacio">No se pudo leer el resumen.</div>';return}const T=R.tot||{},enB=(T.hcV||0)+(T.hcA||0)-(T.hcG||0);
   c.innerHTML='<div class="kpis"><div class="kpi"><span>Cuentas</span><b>'+num(R.cuentas.total)+'</b><em>+'+num(R.cuentas.hoy)+' hoy · +'+num(R.cuentas.semana)+' en 7 días</em></div>'
    +'<div class="kpi"><span>Activos hoy</span><b>'+num(R.activos.hoy)+'</b><em>'+num(R.activos.semana)+' en 7 días · '+num(R.online.jugadores)+' online ahora</em></div>'
