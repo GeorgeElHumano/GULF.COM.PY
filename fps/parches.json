@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612290035",
+  "titulo": "Más rendimiento en teléfonos de gama baja",
+  "notas": [
+   "El juego corre más liviano: ahora solo dibuja la parte del mapa que estás mirando",
+   "Calidad liviana más rápida, y la definición se ajusta sola también con el tope de 30 cuadros"
+  ]
+ },
+ {
   "build": "202612282306",
   "titulo": "Tirar corriendo y arreglo de la mira telescópica",
   "notas": [

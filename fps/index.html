@@ -1023,9 +1023,9 @@ body:not(.raton) #cartel{top:17%;font-size:clamp(15px,3.3vw,24px);white-space:no
 body.editando #hud{display:block!important}body.editando #hud .tb:not(#bAgarra):not(#bUsar){display:flex!important;outline:1px dashed rgba(241,233,216,.55);outline-offset:3px}body.editando #hud .tb.sel{outline:2px solid #F26A1B}
 body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando #chat,body.editando #feed{display:none!important}
 </style>
-<script src="hd.js?v=e4227447e5"></script>
+<script src="hd.js?v=8999481b5c"></script>
 <script>
-const HZ_BUILD='202612282306'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612290035'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -1765,7 +1765,7 @@ function construirMalla(){
     // torres más lejos
     MT=KT?20:0;const N=76;for(let i=0;i<N;i++){const D=74+ruido(i,99)*52,a=WC+2*D,b=HM+2*D,P=2*(a+b);let t=(i+ruido(i,41)*.7)/N*P,cx,cz;if(t<a){cx=-D+t;cz=-D}else if(t<a+b){cx=WC+D;cz=-D+t-a}else if(t<2*a+b){cx=WC+D-(t-a-b);cz=HM+D}else{cx=-D;cz=HM+D-(t-2*a-b)}
       if(T.mar&&cz>ZM-9)continue;const hm=hM(cx,cz);if(hm>7)continue;const w=4.5+ruido(i,5)*6.5,h=12+ruido(i,8)*26,y=Math.max(gO(cx,cz),hm);caj(cx-w,cx+w,y-3,y+h,cz-w,cz+w,KT?elegir(T.fachadas,ruido(i,3)).map((q,j)=>q*.45+T.lejos[j]*.4):mul(T.lejos,.85+ruido(i,3)*.2))}}}
-  if(V2){nMapa=v.length/12;triArmar(v,12,nMapa);HD.nDec=KT.dec.length/12;for(let i=0;i<KT.dec.length;i++)v.push(KT.dec[i]);bufMapa=bufMapa||gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bufMapa);gl.bufferData(gl.ARRAY_BUFFER,HD.sube(v),gl.STATIC_DRAW);if(!bufCubo){bufCubo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bufCubo);gl.bufferData(gl.ARRAY_BUFFER,HD.cubo(),gl.STATIC_DRAW)}HD.sombraMapa();return}
+  if(V2){nMapa=v.length/12;triArmar(v,12,nMapa);HD.nDec=KT.dec.length/12;for(let i=0;i<KT.dec.length;i++)v.push(KT.dec[i]);bufMapa=bufMapa||gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bufMapa);gl.bufferData(gl.ARRAY_BUFFER,HD.sube(v),gl.STATIC_DRAW);HD.trozos(v,nMapa);if(!bufCubo){bufCubo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bufCubo);gl.bufferData(gl.ARRAY_BUFFER,HD.cubo(),gl.STATIC_DRAW)}HD.sombraMapa();return}
   nMapa=v.length/7;triArmar(v,7,nMapa);bufMapa=bufMapa||gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bufMapa);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
   // cubo unitario
   const c=[],cc=(a,b,e,d,s)=>{for(const p of[a,b,e,a,e,d])c.push(p[0],p[1],p[2],s,s,s)},q=.5;
@@ -3613,7 +3613,7 @@ function dibujarBase(dt){
   const asp=ww/hh,fovBase=(asp>1?1.08:2*Math.atan(Math.tan(.52)/asp))*LENTES.cine.f;const PZ=RPL.on&&RPL.c?RPL.c.de:P;cam.fov+=(((conZoom&&PZ.vivo?(armaDe(PZ).def.zf||fovBase*.7):fovBase*(P&&P.vivo&&P.corre?1.07:1)))-cam.fov)*Math.min(1,dt*14);
   const proy=perspectiva(cam.fov,asp,.06,220),vp=mult(proy,vista(cam.x,cam.y,cam.z,cam.yaw,cam.pitch));vpAct=vp;
   dibujarCielo(asp);gl.uniform1f(uSf,-1);gl.uniform1f(uTm,tiempoTot);gl.uniform3f(uCam,cam.x,cam.y,cam.z);if(!lenteAct){lenteAct='cine';document.body.dataset.lente='cine'}gl.uniform3f(uFog,CIELO[0],CIELO[1],CIELO[2]);gl.uniformMatrix4fv(uVP,false,vp);gl.uniformMatrix4fv(uModel,false,IDENT);gl.uniform3f(uTint,1,1,1);
-  usarMapa();gl.drawArrays(gl.TRIANGLES,0,nMapa);if(V2)HD.calcos();gl.disableVertexAttribArray(2);gl.vertexAttrib1f(2,0);usar(bufCubo);
+  usarMapa();if(V2)HD.mapaDib(vp);else gl.drawArrays(gl.TRIANGLES,0,nMapa);if(V2)HD.calcos();gl.disableVertexAttribArray(2);gl.vertexAttrib1f(2,0);usar(bufCubo);
   if(!ents.length){if(V2)HD.oclusion();return}
   if(PJ.listo)dibujarSueltas();for(const e of ents)if(e.vivo&&e!==(RPL.on?(RPL.fp?RPL.c.de:null):P))dibujarEnte(e);
   if(G.modo==='rondas'){const c=C.puesta||C.suelta;if(c){const cy=c.y??ghEn(c.x,c.z);if(PJ.listo){if(C.puesta||P.equipo==='T')mancha(C.puesta?0:1,[c.x,cy+.025,c.z],[.7,0,0],[0,0,.7],C.puesta?[0,0,0]:[.6,.22,.08],.5,tiempoTot);}dibujarCarga(c.x,cy,c.z,.4,!!C.puesta)}}

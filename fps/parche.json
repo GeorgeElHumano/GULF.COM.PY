@@ -1,10 +1,9 @@
 {
- "build": "202612282306",
- "min": "202612282306",
- "titulo": "Tirar corriendo y arreglo de la mira telescópica",
+ "build": "202612290035",
+ "min": "202612290035",
+ "titulo": "Más rendimiento en teléfonos de gama baja",
  "notas": [
-  "Ahora podés disparar mientras corrés, con peor puntería",
-  "Arreglo: la mira telescópica se quedaba y no dejaba tirar después de correr",
-  "Arreglo: la pantalla de fin de partida se cortaba arriba en algunos teléfonos"
+  "El juego corre más liviano: ahora solo dibuja la parte del mapa que estás mirando",
+  "Calidad liviana más rápida, y la definición se ajusta sola también con el tope de 30 cuadros"
  ]
 }

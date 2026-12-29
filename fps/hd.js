@@ -25,7 +25,11 @@ uniform vec3 uCam,uSl,uSolC,uAmbC,uNiebC,uL1c;uniform vec4 uL1;uniform float uHd
 uniform sampler2D uCielo,uOc;uniform sampler2DShadow uSE,uSD;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}
+#if CAL==0
+float fb(vec2 p){return(vn(p)*.5+vn(mat2(1.6,1.2,-1.2,1.6)*p+3.7)*.25)*1.33;} // liviana: manchas con dos pasadas de ruido en vez de cinco
+#else
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return s*1.03;}
+#endif
 uniform vec3 uCz,uCh;uniform float uNoche;
 vec3 cielo(vec3 d,float l){vec2 uv=vec2(atan(d.z,d.x)*.1591549+.5,1.-asin(clamp(d.y,0.,1.))*.6366198);vec3 e=pow(textureLod(uCielo,vec2(uv.x,clamp(uv.y,.002,.996)),l).rgb,vec3(2.2));e=e/(1.02-min(e,.9));e*=mix(uCh,uCz,smoothstep(0.,.65,clamp(d.y,0.,1.)));float g=dot(e,vec3(.3,.59,.11));return max(vec3(0.),mix(vec3(g),e,1.12));}
 // en la calle, lo que está cerca del horizonte son fachadas, no cielo
@@ -54,6 +58,12 @@ vec3 iluminar(vec3 P,vec3 N,vec3 V,vec3 alb,float rug,float met,float oc,float s
   float nl=max(dot(N,uSl),0.)*sh,nv=max(dot(N,V),.001);vec3 f0=mix(vec3(.04),alb,met),dif=alb*(1.-met);
   vec3 amb=mix(uAmbC*vec3(.62,.52,.42)*.62,uAmbC,N.y*.5+.5)*oc;amb*=1.95;amb+=uSolC*vec3(.1,.088,.07)*oc*(1.-abs(N.y)*.6);
   vec3 c=dif*(uSolC*nl+amb);
+#if CAL==0
+  // liviana: brillo simple y reflejo del cielo aproximado con el color del ambiente (sin leer la foto del cielo)
+  {vec3 H=normalize(uSl+V);float nh=max(dot(N,H),0.),li=1.-rug;c+=uSolC*nl*f0*pow(nh,4.+li*li*120.)*(.25+li*li*5.);c+=uAmbC*oc*(f0*.55+li*.03*(1.-nv))*gEsp;}
+  if(uL1.w>0.){vec3 l=uL1.xyz-P;float q=dot(l,l);c+=dif*uL1c*max(dot(N,l)/sqrt(q)*.8+.2,0.)*max(0.,1.-q/(uL1.w*uL1.w))/(1.+q*.6);}
+  return c;
+#endif
   vec3 H=normalize(uSl+V);float a=max(rug*rug,.012),a2=a*a,nh=max(dot(N,H),0.),d=nh*nh*(a2-1.)+1.,lh=max(dot(uSl,H),0.);vec3 F=f0+(1.-f0)*pow(1.-lh,5.);
   c+=uSolC*nl*F*min(a2/(d*d)/(max(.1,lh*lh)*(rug*4.+2.)),9.);
   vec4 rr=rug*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(rr.x*rr.x,exp2(-9.28*nv))*rr.x+rr.y;vec2 AB=vec2(-1.04,1.04)*a4+rr.zw;{vec3 rf=reflejo(reflect(-V,N),rug,oc);rf=mix(rf,dot(rf,vec3(.3,.55,.15))*vec3(1.08,1.,.88)*.9,gDes);c+=rf*(f0*AB.x+AB.y)*mix(oc,1.,.25)*gEsp;}
@@ -396,15 +406,16 @@ HD.iniciar=()=>{HD.usa0=gl.useProgram.bind(gl);gl.useProgram=p=>{HD.usa0(p);if(p
   gl.activeTexture(gl.TEXTURE5);HD.oc=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,HD.oc);gl.activeTexture(gl.TEXTURE0);
   HD.vE=IDENT;HD.vD=IDENT;HD.nivel();HD.cuadB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,HD.cuadB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)};
 // calidad: 0 baja, 1 media, 2 alta. En automática arranca según el equipo y se acomoda sola
-HD.nivel=()=>{if(HD.calA===undefined)try{const g=JSON.parse(localStorage.getItem('hz.cal')||'null');if(g&&Date.now()-g[2]<12096e5){HD.calA=g[0];HD.escA=g[1]}}catch(e){}const c=cfg.calidad;HD.auto=!(c==='0'||c==='1'||c==='2');HD.cal=HD.auto?(HD.calA??(HD.calA=HD.movil()?1:2)):+c;if(HD.auto){HD.esc=HD.escA||1}else{HD.esc=1;if(HD.cal<2)try{const g=JSON.parse(localStorage.getItem('hz.escG')||'null');if(g&&g[0]===HD.cal&&Date.now()-g[2]<12096e5)HD.esc=clamp(+g[1]||1,HD.cal?.75:.8,1)}catch(e){}}HD.gt=HD.gn=HD.gb=0;HD.gp=null;HD.gpiso=0;HD.gmax=1;HD.gup=-99;HD.lento=0;HD.bien=0;HD.mt=0;HD.mn=0};
+HD.nivel=()=>{if(HD.calA===undefined)try{const g=JSON.parse(localStorage.getItem('hz.cal')||'null');if(g&&Date.now()-g[2]<12096e5){HD.calA=g[0];HD.escA=g[1]}}catch(e){}const c=cfg.calidad;HD.auto=!(c==='0'||c==='1'||c==='2');HD.cal=HD.auto?(HD.calA??(HD.calA=HD.movil()?1:2)):+c;if(HD.auto){HD.esc=HD.escA||1}else{HD.esc=1;if(HD.cal<2)try{const g=JSON.parse(localStorage.getItem('hz.escG')||'null');if(g&&g[0]===HD.cal&&Date.now()-g[2]<12096e5)HD.esc=clamp(+g[1]||1,HD.cal?.65:.6,1)}catch(e){}}HD.gt=HD.gn=HD.gb=0;HD.gp=null;HD.gpiso=0;HD.gmax=1;HD.gup=-99;HD.lento=0;HD.bien=0;HD.mt=0;HD.mn=0};
 HD.cambiar=()=>{if(!V2)return;const a=HD.cal;HD.nivel();if(a!==HD.cal)HD.compilar()};
 // media y liviana fijas: la definición se acomoda sola para sostener los cuadros por segundo (meta 60, nunca quedarse por debajo de 50 si bajando definición alcanza). Alta no se toca: va con todo
-HD.regula=dt=>{if(HD.cal>1||((+cfg.fps||0)&&+cfg.fps<50)||HD.soft)return;HD.gt+=dt;HD.gn++;if(HD.gt<1.2)return;const m=HD.gt/HD.gn,mn=HD.cal?.75:.8,ah=tiempoTot;HD.gt=HD.gn=0;let e=HD.esc;
+HD.regula=dt=>{if(HD.cal>1||HD.soft)return;HD.gt+=dt;HD.gn++;if(HD.gt<1.2)return;const tp=+cfg.fps||0,ob=tp&&tp<50?tp:0,lo=ob?ob*.9:50,al=ob?ob*.965:57,m=HD.gt/HD.gn,mn=HD.cal?.65:.6,ah=tiempoTot; // con tope de cuadros (30) también regula, apuntando a ese tope
+  HD.gt=HD.gn=0;let e=HD.esc;
   // si bajar la definición no dio más cuadros (tope del teléfono, ahorro de batería, o frena el procesador), se devuelve y no se insiste por un rato
   if(HD.gp&&e<HD.gp[0]){const g=HD.gp;HD.gp=null;if(m>g[1]*.95){HD.esc=g[0];HD.gpiso=g[0];HD.gpT=ah;HD.gb=0;try{localStorage.setItem('hz.escG',JSON.stringify([HD.cal,HD.esc,Date.now()]))}catch(_){}return}}
   const piso=Math.max(mn,HD.gpiso&&ah-HD.gpT<600?HD.gpiso:0);
-  if(m>1/50){HD.gb=0;if(e>piso){HD.gp=[e,m];e=Math.max(piso,e-(m>1/36?.15:.08));if(ah-HD.gup<12)HD.gmax=e,HD.gmT=ah}}
-  else if(m<1/57){if(HD.gmax<1&&ah-(HD.gmT||0)>90)HD.gmax=1;if(++HD.gb>=5&&e<HD.gmax){HD.gb=0;e=Math.min(HD.gmax,e+.05);HD.gup=ah}}else HD.gb=0;
+  if(m>1/lo){HD.gb=0;if(e>piso){HD.gp=[e,m];e=Math.max(piso,e-(m>1.35/lo?.15:.08));if(ah-HD.gup<12)HD.gmax=e,HD.gmT=ah}}
+  else if(m<1/al){if(HD.gmax<1&&ah-(HD.gmT||0)>90)HD.gmax=1;if(++HD.gb>=5&&e<HD.gmax){HD.gb=0;e=Math.min(HD.gmax,e+.05);HD.gup=ah}}else HD.gb=0;
   if(e!==HD.esc){HD.esc=e;try{localStorage.setItem('hz.escG',JSON.stringify([HD.cal,e,Date.now()]))}catch(_){}}};
 HD.medir=dt=>{if(!V2||document.hidden||dt<=0||dt>.25)return;if(!HD.auto){HD.regula(dt);return}HD.mt+=dt;HD.mn++;if(HD.mt<1.5)return;const m=HD.mt/HD.mn;HD.mt=HD.mn=0;
   if(m>1/43){HD.lento++;HD.bien=0;if(HD.lento>=2){HD.lento=0;if(HD.esc>.75)HD.esc-=.125;else if(HD.cal>0){HD.calA=--HD.cal;HD.esc=HD.cal?1:.9;HD.compilar()}else if(HD.esc>.55)HD.esc-=.1;HD.escA=HD.esc;try{localStorage.setItem('hz.cal',JSON.stringify([HD.cal,HD.esc,Date.now()]))}catch(e){}}}else HD.lento=0};
@@ -443,6 +454,24 @@ HD.sombraMapa=()=>{const X=W*CELL,Z=H*CELL,ps=[];for(const x of[0,X])for(const z
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,HD.cielos[mapaAct%4]);gl.activeTexture(gl.TEXTURE0);HD.din=false;HD.par=[];HD.ver++;gl.useProgram(prog);usar(bufCubo)};
 // malla: de listas sueltas a un búfer compacto
 HD.sube=v=>{const n=v.length/12,b=new ArrayBuffer(n*28),f=new Float32Array(b),u=new Uint8Array(b),s=new Int8Array(b),h=new Int16Array(b);for(let i=0;i<n;i++){const o=i*12,F=i*7,B=i*28;f[F]=v[o];f[F+1]=v[o+1];f[F+2]=v[o+2];for(let c=0;c<3;c++){u[B+12+c]=clamp(v[o+3+c],0,1)*255;s[B+16+c]=clamp(v[o+7+c],-1,1)*127}u[B+15]=255;h[i*14+10]=v[o+10]/8*32767;h[i*14+11]=v[o+11]/8*32767;f[F+6]=v[o+6]}return b};
+// ── Mapa por trozos: el mapa se dibujaba entero en cada cuadro (hasta 840 mil puntos), también lo que queda a la espalda.
+// Se reparte en trozos de 6 casillas; en cada cuadro se dibujan solo los que entran en la vista. No reordena el búfer (las roturas guardan posiciones).
+HD.trozos=(v,nv)=>{HD.trz=null;try{const TC=6*CELL,nx=Math.ceil(W*CELL/TC),nz=Math.ceil(H*CELL/TC),NT=nx*nz,nt=nv/3|0,de=new Int16Array(nt),cu=new Uint32Array(NT+1),bb=[];
+  for(let k=0;k<=NT;k++)bb.push([1e9,1e9,1e9,-1e9,-1e9,-1e9]);
+  for(let t=0;t<nt;t++){const o=t*36,x0=Math.min(v[o],v[o+12],v[o+24]),x1=Math.max(v[o],v[o+12],v[o+24]),z0=Math.min(v[o+2],v[o+14],v[o+26]),z1=Math.max(v[o+2],v[o+14],v[o+26]);
+    let k=NT;if(x1-x0<TC*1.2&&z1-z0<TC*1.2&&x0>-TC&&z0>-TC&&x1<W*CELL+TC&&z1<H*CELL+TC){const cx=clamp(((x0+x1)*.5/TC)|0,0,nx-1),cz=clamp(((z0+z1)*.5/TC)|0,0,nz-1);k=cz*nx+cx;const b=bb[k];b[0]=Math.min(b[0],x0);b[3]=Math.max(b[3],x1);b[2]=Math.min(b[2],z0);b[5]=Math.max(b[5],z1);b[1]=Math.min(b[1],v[o+1],v[o+13],v[o+25]);b[4]=Math.max(b[4],v[o+1],v[o+13],v[o+25])}
+    de[t]=k;cu[k]++}
+  const ini=new Uint32Array(NT+2);for(let k=0;k<=NT;k++)ini[k+1]=ini[k]+cu[k]*3;const pos=ini.slice(0,NT+1),ix=new Uint32Array(nt*3);
+  for(let t=0;t<nt;t++){const q=pos[de[t]];ix[q]=t*3;ix[q+1]=t*3+1;ix[q+2]=t*3+2;pos[de[t]]+=3}
+  const eb=HD.trzB||(HD.trzB=gl.createBuffer());gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,eb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
+  for(const b of bb){b[0]-=.6;b[1]-=.6;b[2]-=.6;b[3]+=.6;b[4]+=.6;b[5]+=.6}HD.trz={NT,ini,bb,eb,n:nt*3}}catch(e){HD.trz=null}};
+// dibuja los trozos que tocan la vista; si un trozo queda entero fuera de alguno de los seis lados de la vista, no se dibuja
+HD.mapaDib=m=>{const Z=HD.trz;if(!Z||window.SINTROZOS)return gl.drawArrays(gl.TRIANGLES,0,nMapa);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,Z.eb);let a=-1,fin=0,nd=0;
+  const sale=()=>{if(a>=0){gl.drawElements(gl.TRIANGLES,fin-a,gl.UNSIGNED_INT,a*4);nd+=fin-a;a=-1}};
+  for(let k=0;k<=Z.NT;k++){const i0=Z.ini[k],i1=Z.ini[k+1];if(i1===i0)continue;let ve=true;
+    if(k<Z.NT){const b=Z.bb[k];let f0=0,f1=0,f2=0,f3=0,f4=0;for(let c=0;c<8;c++){const x=b[c&1?3:0],y=b[c&2?4:1],z=b[c&4?5:2],cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cx<-cw)f0++;if(cx>cw)f1++;if(cy<-cw)f2++;if(cy>cw)f3++;if(cw<0)f4++}ve=!(f0===8||f1===8||f2===8||f3===8||f4===8)}
+    if(ve){if(a<0)a=i0;else if(i0!==fin){sale();a=i0}fin=i1}else sale()}
+  sale();HD.trzN=nd};
 HD.entorno=v=>{const n=W*H,hh=new Float32Array(n),cw=new Float32Array(n*4),cg=new Float32Array(n*4),d=new Uint8Array(n*4),NO={10:1,22:1,31:1,21:1,13:1,25:1,24:1,15:1,26:1,29:1,14:1};
   for(let i=0;i<n;i++)hh[i]=solid[i]?-9:(gh[i]||0);
   for(let o=0;o+36<=v.length;o+=36){const a=o,b=o+12,c=o+24,mt=Math.round(v[a+6]);if(NO[mt])continue;const nx=v[a+7],ny=v[a+8],nz=v[a+9],cx=(v[a]+v[b]+v[c])/3,cz=(v[a+2]+v[b+2]+v[c+2])/3,my=Math.max(v[a+1],v[b+1],v[c+1]);
