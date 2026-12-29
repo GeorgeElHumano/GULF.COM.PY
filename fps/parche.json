@@ -1,9 +1,15 @@
 {
- "build": "202612280136",
- "min": "202612280107",
- "titulo": "Salas online más livianas",
+ "build": "202612282220",
+ "min": "202612282220",
+ "titulo": "Armas con peso, portada nueva y más rendimiento",
  "notas": [
-  "Las conexiones colgadas se cierran solas",
-  "Si estás solo en una sala, el juego ya no manda datos de más"
+  "Las armas pesan: se mueven al girar, al caminar y con cada tiro, y podés inspeccionarlas (tecla V o tocando el contador de balas)",
+  "Portada nueva con tu soldado, tus desafíos y tu arma favorita",
+  "Botones táctiles nuevos y cruceta que se abre al moverte y se cierra al agacharte; color de mira rojo",
+  "Sonidos nuevos: pasos según el piso, casquillos y disparos con eco",
+  "Mejor rendimiento en calidad media y alta en celulares, y opción para ver los cuadros por segundo",
+  "Personajes mejorados: equipo, cara, mochila y capas",
+  "Cada zona de los mapas tiene su propio dibujo en el piso, y hay pasajes techados en Nápoles, Valparaíso y Río",
+  "Arreglos: caída bajo el mapa al cambiar de equipo, mira en carrera de armas, cuerpos que atravesaban paredes, inicio de sesión sin deslizar"
  ]
 }
