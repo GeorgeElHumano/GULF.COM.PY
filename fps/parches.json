@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612291406",
+  "titulo": "Entrá desde cualquier navegador",
+  "notas": [
+   "Con el celular parado podés girar y jugar, abrirlo en el navegador, instalarlo o copiar el link",
+   "Si tu celular no gira la pantalla, el juego se acomoda solo en horizontal"
+  ]
+ },
+ {
   "build": "202612291341",
   "titulo": "Mucho más fluido en computadora",
   "notas": [

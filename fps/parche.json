@@ -1,10 +1,9 @@
 {
- "build": "202612291341",
+ "build": "202612291406",
  "min": "202612291307",
- "titulo": "Mucho más fluido en computadora",
+ "titulo": "Entrá desde cualquier navegador",
  "notas": [
-  "En computadoras con Windows la calidad alta corre mucho mejor, con la misma imagen",
-  "Los gráficos se preparan sin congelar la pantalla al entrar",
-  "Podés cambiar la calidad en plena partida sin que se trabe"
+  "Con el celular parado podés girar y jugar, abrirlo en el navegador, instalarlo o copiar el link",
+  "Si tu celular no gira la pantalla, el juego se acomoda solo en horizontal"
  ]
 }
