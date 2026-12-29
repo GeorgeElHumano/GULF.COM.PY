@@ -1,8 +1,9 @@
 {
- "build": "202612290124",
+ "build": "202612291301",
  "min": "202612290035",
- "titulo": "Arreglo del menú en celulares",
+ "titulo": "Música en las repeticiones",
  "notas": [
-  "El nivel y el título de arma ya no se cortan abajo en el menú"
+  "La música del juego ahora suena en la repetición del MVP de la ronda y de la partida",
+  "Su volumen se cambia en Opciones, en «Volumen de la música»"
  ]
 }
