@@ -1138,7 +1138,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=7e7ff947fd"></script>
 <script>
-const HZ_BUILD='202612291748'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612292049'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -3622,7 +3622,7 @@ const MULTI={n:0,t:0,h:0},MULTI_T=4000,MULTI_N=['','','Doble baja','Triple baja'
 const LOC_N=['01','02','03','04','05','06','07','08','09','10','11','13','14','15','16','17','18','19','20'],LOC={cola:[],s:null,g:null,fin:0,racha:false,fase:'',ronda:-1,h:0};
 const LOC_MULTI=['','','Doble kill','Triple kill','Cuadra kill','Penta kill','Hexa kill','Esto es una masacre'],LOC_RACHA=5;
 const locEs=()=>idiomaL<0&&!G.tut;
-function locTocar(q){const b=SND['loc'+q.k];if(!b||!AC)return false;try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=.18*cfg.vol/8;s.connect(g);g.connect(MASTER);s.start();LOC.s=s;LOC.g=g;LOC.racha=!!q.racha;LOC.fin=performance.now()+b.duration*1000;VOZ_FIN=Math.max(VOZ_FIN,LOC.fin)}catch(e){return false}return true}
+function locTocar(q){const b=SND['loc'+q.k];if(!b||!AC)return false;try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=.27*cfg.vol/8;s.connect(g);g.connect(MASTER);s.start();LOC.s=s;LOC.g=g;LOC.racha=!!q.racha;LOC.fin=performance.now()+b.duration*1000;VOZ_FIN=Math.max(VOZ_FIN,LOC.fin)}catch(e){return false}return true}
 function locSigue(){clearTimeout(LOC.h);const a=performance.now();if(a<LOC.fin){LOC.h=setTimeout(locSigue,LOC.fin-a+15);return}while(LOC.cola.length){const q=LOC.cola.shift();if(a<=q.hasta&&locTocar(q)){LOC.h=setTimeout(locSigue,LOC.fin-a+15);return}}}
 // una frase por vez: las demás esperan su turno y, si tardan más de «esp» segundos, se pierden. En una racha, la nueva corta a la anterior
 function locu(k,esp,racha){if(!AC||!locEs())return;const a=performance.now();if(racha){LOC.cola=LOC.cola.filter(q=>!q.racha);if(LOC.racha&&a<LOC.fin){try{LOC.g.gain.setTargetAtTime(0,AC.currentTime,.012);LOC.s.stop(AC.currentTime+.06)}catch(e){}LOC.fin=0}}
