@@ -1,10 +1,9 @@
 {
- "build": "202612291307",
+ "build": "202612291333",
  "min": "202612291307",
- "titulo": "Salas online de hasta 14 jugadores",
+ "titulo": "Jugá desde TikTok e Instagram",
  "notas": [
-  "La sala online crece sola según la gente que entra, hasta 14 jugadores",
-  "El que entra a mitad de partida ahora aparece con su nombre, no con el del bot",
-  "Suena la música del juego en las repeticiones"
+  "Si abrís Hostile Zone dentro de TikTok, Instagram u otra app, el juego se acomoda solo en horizontal",
+  "Botones para abrirlo en el navegador, instalarlo en el celular o copiar el link"
  ]
 }

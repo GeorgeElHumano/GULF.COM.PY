@@ -31,7 +31,7 @@ de:['Besser im Browser','Vollbild und mehr Platz für die Steuerung.','Im Browse
 it:['Meglio dal browser','Schermo intero e più spazio per i comandi.','Apri nel browser','Installalo sul telefono','Copia link','Link copiato','Gioca qui','Ruota il telefono','Se non si è aperto, tocca il menu di questa app (⋯) e scegli «Apri nel browser», oppure copia il link e incollalo lì.','Copia questo link:'],
 zh:['在浏览器中体验更佳','全屏显示，操作空间更大。','在浏览器中打开','安装到手机','复制链接','链接已复制','在这里玩','请旋转手机','如果没有打开，请点按此应用的菜单（⋯）并选择“在浏览器中打开”，或复制链接后粘贴到浏览器。','复制此链接：'],
 ja:['ブラウザならもっと快適','全画面で、操作スペースも広くなります。','ブラウザで開く','スマホにインストール','リンクをコピー','コピーしました','ここでプレイ','スマホを横にしてください','開かない場合は、このアプリのメニュー（⋯）から「ブラウザで開く」を選ぶか、リンクをコピーして貼り付けてください。','このリンクをコピー：']}[idi];
-const dir=x=>{const l=new URL(location.origin+location.pathname);for(const[k,v]of q)if(k==='sala'||k==='api'||(x&&/^utm_/.test(k)))l.searchParams.set(k,v);if(x==='instalar')l.searchParams.set('instalar','1');return l.href};
+const dir=x=>{const l=new URL(location.origin+location.pathname);for(const[k,v]of q)if(k==='sala'||k==='api'||(x&&/^utm_/.test(k)))l.searchParams.set(k,v);if(x&&!q.get('utm_source')){const a=/musical_ly|BytedanceWebview|TikTok|trill_/i.test(u)?'tiktok':/Instagram/.test(u)?'instagram':/FBAN|FBAV|FB_IAB/.test(u)?'facebook':'';if(a)l.searchParams.set('utm_source',a)}if(x==='instalar')l.searchParams.set('instalar','1');return l.href};
 const dentro=new URL(location.href);dentro.searchParams.set('giro','0');
 // lo que sigue en el archivo es el juego: acá afuera queda como texto escondido y se saca (corre adentro del marco)
 document.write('<style>html,body{margin:0;height:100%;overflow:hidden;background:#141A26;overscroll-behavior:none;-webkit-text-size-adjust:100%}plaintext{display:none}'
@@ -1093,7 +1093,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=8999481b5c"></script>
 <script>
-const HZ_BUILD='202612291307'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612291333'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -4088,12 +4088,15 @@ setTimeout(()=>{clanTraer();paseTraer()},3000);
 // ───────── Métricas: contadores sin usuario ni identificador (cuántos vuelven, cuánto dura una partida, cuándo abandonan)
 const MET={on:null,ya:0};
 // de dónde entra: jugar dentro de la ventana de itch.io se cuenta aparte (sigue siendo solo un contador)
-const ORIGEN=(()=>{let r='';try{if(self!==top){if([...(location.ancestorOrigins||[]),document.referrer].some(x=>/^https:\/\/([\w-]+\.)*itch\.(zone|io)(\/|$)/.test(x))){r='itch';sessionStorage.setItem('hz.ori',r)}else if(sessionStorage.getItem('hz.ori')==='itch')r='itch'}}catch(e){}return r})();
+const ORIGEN=(()=>{let r='';try{if(self!==top){if([...(location.ancestorOrigins||[]),document.referrer].some(x=>/^https:\/\/([\w-]+\.)*itch\.(zone|io)(\/|$)/.test(x))){r='itch';sessionStorage.setItem('hz.ori',r)}else if(sessionStorage.getItem('hz.ori')==='itch')r='itch'}
+  // TikTok, Instagram y Facebook: por el navegador de la app, por el link del anuncio (utm_source) o por la página de la que viene
+  if(!r){const u=navigator.userAgent,s=(new URLSearchParams(location.search).get('utm_source')||'').toLowerCase(),f=document.referrer;
+    r=/musical_ly|BytedanceWebview|TikTok|trill_/i.test(u)||/^(tiktok|tt)/.test(s)||/^https?:\/\/([\w-]+\.)*tiktok\.com(\/|$)/.test(f)?'tiktok':/Instagram/i.test(u)||/^(instagram|ig)/.test(s)||/^https?:\/\/([\w-]+\.)*instagram\.com(\/|$)/.test(f)?'instagram':/FBAN|FBAV|FB_IAB/.test(u)||/^(facebook|fb)/.test(s)||/^https?:\/\/([\w-]+\.)*facebook\.com(\/|$)/.test(f)?'facebook':sessionStorage.getItem('hz.ori')||'';if(r)sessionStorage.setItem('hz.ori',r)}}catch(e){}return r})();
 {const URL_API=new URLSearchParams(location.search).get('api'),manda=(d,b)=>{if(PRUEBA&&!URL_API)return;if(ORIGEN)d.o=ORIGEN;const t=JSON.stringify(d);try{if(b&&navigator.sendBeacon&&navigator.sendBeacon(API+'/met',t))return;fetch(API+'/met',{method:'POST',body:t,keepalive:true}).catch(()=>{})}catch(e){}},
   dia=()=>Math.floor((Date.now()-108e5)/864e5),lee=()=>{try{return JSON.parse(localStorage.getItem('hz.met')||'{}')||{}}catch(e){return{}}},pone=o=>{try{localStorage.setItem('hz.met',JSON.stringify(o))}catch(e){}},
   visita=()=>{const o=lee(),h=dia();if(o.u===h)return;if(!o.d)o.d=h;o.u=h;pone(o);manda({t:'dia',n:h-o.d})},cierra=(t,x,b)=>{const q=MET.on;MET.on=null;const o=lee();delete o.p;pone(o);if(q)manda({t,m:q.m,mp:q.mp,s:Math.round(q.s),...(x?{x:1}:{})},b)};
   {const o=lee();if(o.p){manda({t:'aba',m:o.p.m,mp:o.p.mp,s:o.p.s,x:1});delete o.p;pone(o)}}setTimeout(visita,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)visita()});
-  setInterval(()=>{if(window.DEMO||G.tut||BOT.prev)return;const q=MET.on;if(enJuego){if(q&&q.g===P&&!G.fin){if(!pausado&&!document.hidden)q.s++;if(q.s%5===0){const o=lee();o.p={m:q.m,mp:q.mp,s:Math.round(q.s)};pone(o)}}else if(!G.fin){if(q)cierra('aba');const o=lee(),p=o.j===dia()?0:1;if(p){o.j=dia();pone(o)}MET.on={m:G.modo,mp:mapaAct,s:0,g:P};manda({t:'ini',m:G.modo,mp:mapaAct,on:RED.on?1:0,p})}}else if(q)cierra(G.fin?'fin':'aba')},1000);
+  setInterval(()=>{if(window.DEMO||G.tut||BOT.prev)return;const q=MET.on;if(enJuego){if(q&&q.g===P&&!G.fin){if(!pausado&&!document.hidden)q.s++;if(q.s%5===0){const o=lee();o.p={m:q.m,mp:q.mp,s:Math.round(q.s)};pone(o)}}else if(!G.fin){if(q)cierra('aba');const o=lee(),p=o.j===dia()?0:1;if(p){o.j=dia();pone(o)}MET.on={m:G.modo,mp:mapaAct,s:0,g:P};manda({t:'ini',m:G.modo,mp:mapaAct,on:RED.on?1:0,p,c:CUENTA.tok?1:0})}}else if(q)cierra(G.fin?'fin':'aba')},1000);
   addEventListener('pagehide',e=>{if(MET.on&&!e.persisted)cierra(G.fin?'fin':'aba',!G.fin,true)})}
 $('tiEntrar').onclick=()=>{clic();abrirAcceso('menu',()=>{cargarBill()})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CUENTA.tok&&!enJuego)cargarBill()});
