@@ -673,7 +673,7 @@ body.raton .tb:not(#bTienda):not(#bPausa):not(#bTabla){display:none}
 .tbEq{padding:0 0 4px}.tbCab{display:flex;align-items:center;gap:12px;padding:6px 14px;margin-top:6px;background:rgba(212,87,74,.16);box-shadow:inset 4px 0 0 #D4574A}.tbD .tbCab{background:rgba(92,143,203,.16);box-shadow:inset 4px 0 0 #5C8FCB}.tbCab b{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#E0786C}.tbD .tbCab b{color:#7FAEE4}.tbCab span{margin-left:auto;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)}.tbCab strong{font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:24px;line-height:1;min-width:26px;text-align:right}
 .tbl table{width:100%;border-collapse:collapse;table-layout:fixed}.tbl th{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gris);padding:4px 6px 2px;text-align:right;width:64px;white-space:nowrap}.tbl td{padding:3px 6px;text-align:right;border-top:1px solid rgba(241,233,216,.07);white-space:nowrap;font-variant-numeric:tabular-nums}.tbl td b{color:var(--hueso)}
 .tbl th:first-child,.tbl td.tbE{width:26px;text-align:center;padding-left:10px;color:var(--gris)}.tbl .tbJ{text-align:left;width:auto;overflow:hidden;text-overflow:ellipsis}.tbl .tbP{color:#9BD08A}.tbl tr.yo td{background:rgba(242,106,27,.14)}.tbl tr.yo .tbN{color:#F7B58C;font-weight:700}.tbl tr.caido td{opacity:.48}.tbX{font-style:normal;color:#D4574A}.tbC{font-style:normal;color:#F26A1B}
-@media (max-height:520px){#tabla{width:min(900px,98vw)}.tbDos{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.tbl{font-size:12.5px}.tbl th{width:50px;font-size:9px;letter-spacing:0;overflow:hidden;padding-left:0;padding-right:4px}.tbl td{padding:2px 5px}.tbTit{padding:6px 12px 5px}.tbCab{padding:4px 10px;margin-top:4px}.tbCab b{font-size:15px}.tbCab strong{font-size:20px}}
+@media (max-height:520px){#tabla{width:min(900px,98vw)}.tbDos{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.tbl{font-size:12.5px}.tbl th{width:50px;font-size:8.5px;letter-spacing:0;overflow:hidden;padding-left:0;padding-right:3px}.tbl td{padding:2px 5px}.tbTit{padding:6px 12px 5px}.tbCab{padding:4px 10px;margin-top:4px}.tbCab b{font-size:15px}.tbCab strong{font-size:20px}}
 .avChk{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1C2232;font-size:15px;text-align:left}.avChk input{width:20px;height:20px;accent-color:#F26A1B;flex:none}#avPush{display:flex;flex-direction:column;gap:6px}#avPush p{margin:0;font-size:14px;color:var(--gris);text-align:left}
 .seg2{z-index:47}.seg2 .ops{display:flex;flex-direction:column;gap:10px;width:min(460px,92vw);margin:6px auto 0}.seg2 select{flex:1;min-width:120px;background:#1C2232;color:var(--hueso);border:1px solid var(--linea);font:inherit;font-size:17px;padding:11px 12px;border-radius:0}.legal a{color:var(--hueso);text-decoration:underline;text-underline-offset:3px;padding:6px 0;display:inline-block}
 .seg2 .cod{display:flex;gap:8px}.seg2 .cod input{flex:1;min-width:0;background:#1C2232;color:var(--hueso);border:1px solid var(--linea);font:inherit;font-size:17px;padding:9px 12px;border-radius:0}.seg2 .cod .btn{min-width:120px}.seg2 .avChk{cursor:pointer}.seg2 .acNota{margin:0}#jugsL,#pvBl{display:flex;flex-direction:column;gap:4px}#jugsL div,#pvBl div{background:#1C2232;padding:6px 8px 6px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}.bMini{font-size:14px;font-weight:600;padding:9px 12px;color:var(--hueso);box-shadow:inset 0 0 0 1px var(--linea);background:transparent}
@@ -755,7 +755,7 @@ body:has(#fin:not(.oculto)) #logro{left:12px;top:auto;bottom:12px;transform:none
 
 
 <style>
-#fin{gap:8px;padding:10px 14px;overflow:hidden;justify-content:center}
+#fin{gap:8px;padding:10px 14px;overflow:hidden;justify-content:safe center}
 #fin #finTit{margin:0;font-size:clamp(22px,6vh,54px);line-height:1}
 #finOps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(900px,96vw);flex:0 0 auto}
 #finOps .btn{flex:0 1 auto;min-width:0;width:auto;margin:0;font-size:12.5px;padding:5px 13px;letter-spacing:.04em}
@@ -1025,7 +1025,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=e4227447e5"></script>
 <script>
-const HZ_BUILD='202612282220'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612282306'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2068,7 +2068,7 @@ s.yaw=p.yaw;s.pit=p.pitch;s.px=p.x;s.pz=p.z;s.py=p.py;s.vy=vy;s.tr=tiro;
   s.x[0]=clamp(s.x[0],-.07,.07);s.x[1]=clamp(s.x[1],-.09,.05);s.x[2]=clamp(s.x[2],-.03,.06);s.x[3]=clamp(s.x[3],-.3,.3);s.x[4]=clamp(s.x[4],-.25,.25);s.x[5]=clamp(s.x[5],-.3,.3);return s.x}
 function vistaArma(proy,dt){const p=P,w=armaDe(p),d=w.def,a=PJ.arm.a[d.k],m=modVis(p),S=suave;vmKick=Math.max(0,vmKick-dt*9);fogonazo-=dt;vmTiro=vmKick>=.97?0:vmTiro+dt;gl.clear(gl.DEPTH_BUFFER_BIT);
   if(!vmA)vmA=nuevaAnim();if(vmArma!==w){vmArma=w;vmSaca=0;vmTiro=9}vmSaca=Math.min(1,vmSaca+dt/.28);
-  const f=fases(p,d,vmTiro),bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.01):0;sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);
+  const f=fases(p,d,vmTiro),bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.01):0;sprK+=((p.corre&&!(fuego||ratonFuego||pad.fuego)&&tiempoTot-(p.ultT??-9)>.4?1:0)-sprK)*Math.min(1,dt*((fuego||ratonFuego||pad.fuego)?22:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);
   const K=adsK*adsK*(3-2*adsK),baja=(1-S(0,1,vmSaca))*.3,larga=d.slot===1,mir=cfg.mano==='izq'?-1:1; // zurdo: la misma vista en espejo
   const VP=window.VPX||[.03,.0,-.1,-.06,-.34,.02,-.5,-1,.2];const o=[(larga?.15:.13+VP[0])*(1-K)+(larga?.082:.07)*K-f.inc*.05+bob*(1-K)-sprK*.04,(larga?-.2:-.19+VP[1])*(1-K)+(larga?-.148:-.135)*K-baja+f.inc*(larga?.1:.085)-sprK*.05+Math.abs(bob)*.6*(1-K),(larga?-.34:-.44+VP[2])*(1-K)+(larga?-.25:-.33)*K+vmKick*.035-f.inc*.1];
   if(p.lanza!==undefined&&p.lanza<9)p.lanza+=dt;const tira=p.lanza<.5?p.lanza/.5:-1,manos=usando&&(puedePlantar()||puedeDesactivar());if(tira>=0)o[1]-=Math.sin(tira*Math.PI)*.07;if(manos)o[1]-=.3;
@@ -2102,7 +2102,7 @@ function vistaArma(proy,dt){const p=P,w=armaDe(p),d=w.def,a=PJ.arm.a[d.k],m=modV
 // la carga sostenida con las dos manos; al plantar, baja al piso y la derecha marca el código
 let cgK=0;
 function vistaCarga(proy,dt){const p=P,m=modVis(p),w=armaDe(p),mir=cfg.mano==='izq'?-1:1,planta=plantando()&&puedePlantar(),i=PJ.anim.i;vmKick=0;fogonazo=0;gl.clear(gl.DEPTH_BUFFER_BIT);if(!vmA)vmA=nuevaAnim();if(vmArma!==w){vmArma=w;vmSaca=0}vmSaca=Math.min(1,vmSaca+dt/.3);cgK+=((planta?1:0)-cgK)*Math.min(1,dt*7);
-  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.02:.009):0,baja=(1-suave(0,1,vmSaca))*.35,o=[bob,-.27+Math.abs(bob)*.6-baja-sprK*.06-cgK*.03,-.56-cgK*.04],a=.5+cgK*.12,q=[Math.sin(a/2),0,0,Math.cos(a/2)],luz=luzEn(p.x,p.z,p.py+1.3),en=v=>sum(o,qVec(q,v));
+  sprK+=((p.corre&&!(fuego||ratonFuego||pad.fuego)&&tiempoTot-(p.ultT??-9)>.4?1:0)-sprK)*Math.min(1,dt*((fuego||ratonFuego||pad.fuego)?22:9));const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.02:.009):0,baja=(1-suave(0,1,vmSaca))*.35,o=[bob,-.27+Math.abs(bob)*.6-baja-sprK*.06-cgK*.03,-.56-cgK*.04],a=.5+cgK*.12,q=[Math.sin(a/2),0,0,Math.cos(a/2)],luz=luzEn(p.x,p.z,p.py+1.3),en=v=>sum(o,qVec(q,v));
   vpAct=mult(proy,new Float32Array([mir,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));vmA.t+=dt;muestra(vmA.S,vmA.H,'pQuieto',.4,2,true);armarHuesos(m,vmA,0);
   for(const[L,sg]of[['Left',-1],['Right',1]]){const tecla=sg>0&&cgK>.5,u=tiempoTot*7,meta=tecla?en([.015+Math.sin(u*.9)*.028,.17+Math.max(0,Math.sin(u))*.03,.02]):en([sg*.135,.085,.045]),c0=[PB[i[L+'Arm']*3],PB[i[L+'Arm']*3+1],PB[i[L+'Arm']*3+2]];let s0=[sg*.2,-.36,-.06];const e=sum(s0,meta,-1),l=lar(e);if(l>.5)s0=sum(meta,e,.5/l);const mv=sum(s0,c0,-1);
     for(let b=i[L+'Arm'];b<=i[L+'HandIndex3'];b++)ponerHueso(m,b,[...QB.subarray(b*4,b*4+4)],sum([PB[b*3],PB[b*3+1],PB[b*3+2]],mv));asir(m,L,PJ.gu.g[tecla?'tecla':'bloque'],q,meta,[sg*.8,-1,.2])}
@@ -2522,7 +2522,8 @@ function finRonda(gana,motivo){if(G.fase==='fin'||G.fin||RED.rol==='cliente')ret
   progRonda(gana);cartel(motivo+'. Ganan los '+EQ[gana].n,4);if(!tocar('caida',2.4,gana===P.equipo?.95:.6))sRuido(.2,120,.05,.8)}
 // ───────── Fin de partida: cómo sigue. Solo o anfitrión eligen; en sala, la votación la ven todos y decide la mayoría
 const FIN={abierta:false,mio:-1,votos:{},cnt:[],hasta:0,iv:0};
-function finAjusta(){const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;t.style.zoom=1;let otros=0;for(const c of f.children)if(c!==t&&!c.classList.contains('oculto'))otros+=c.offsetHeight+8;const z=Math.max(.42,Math.min(1,(f.clientHeight-24-otros)/Math.max(1,t.scrollHeight)));t.style.zoom=z}
+function finAjusta(){const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;t.style.zoom=1;let otros=0;for(const c of f.children)if(c!==t&&!c.classList.contains('oculto'))otros+=c.offsetHeight+8;const alto=Math.min(f.clientHeight,innerHeight,window.visualViewport?visualViewport.height:1e9),z=Math.max(.3,Math.min(1,(alto-26-otros)/Math.max(1,t.scrollHeight)));t.style.zoom=z;finAlto=t.scrollHeight}
+let finAlto=0;try{const ro=new ResizeObserver(()=>{const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;const z=+t.style.zoom||1;t.style.zoom=1;const h=t.scrollHeight;t.style.zoom=z;if(Math.abs(h-finAlto)>2||f.scrollHeight>f.clientHeight+1)finAjusta()});ro.observe($('finTabla'));ro.observe($('fin'))}catch(e){}
 addEventListener('resize',()=>setTimeout(finAjusta,60));
 const ENC='.mapa b,#cats button,.seg button,.tbl th,#finMapas b';let encT=0;
 function encajar(){for(const e of document.querySelectorAll(ENC)){if(!e.offsetParent)continue;e.style.fontSize='';e.style.letterSpacing='';const cs=getComputedStyle(e),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,c=e.closest('.mapa')||e;let f=parseFloat(cs.fontSize);const min=Math.max(7,f*.55),rg=document.createRange();rg.selectNodeContents(e);
@@ -3164,17 +3165,17 @@ function girar(dx,dy){if(!enJuego||pausado||tiendaAbierta)return;const k=cfg.sen
   if(!P.vivo){if(esp.libre){esp.yaw=envolver(esp.yaw+dx*k);esp.pitch=clamp(esp.pitch-dy*k,-1.3,1.3)}else{esp.orb=envolver(esp.orb+dx*k);esp.pitch=clamp(esp.pitch-dy*k,-1.1,.5)}return}const e=P;e.yaw=envolver(e.yaw+dx*k);e.pitch=clamp(e.pitch-dy*k*(cfg.invertir?-1:1),-1.35,1.35)}
 let zoomDef=null,cruzR=4,cruzV=0;
 // dispersión del tiro del jugador (dispJ). La cruceta (cruzMide) muestra los mismos estados con aberturas fijas: agachado 2, quieto 4 (la de siempre), caminando 7, corriendo o en el aire 11
-function dispJ(p,d,pri){let sp=d.sp*(pri?.55:1)+p.retro+(p.mov?.022:0);if(d.cat==='Precisión'&&!conZoom)sp+=.05;if(p.py>sueloJ(p.x,p.z)+.05)sp+=.06;if(p.agach)sp*=.7;if(conZoom&&!d.zoom)sp*=.55;return sp}
+function dispJ(p,d,pri){let sp=d.sp*(pri?.55:1)+p.retro+(p.mov?.022:0);if(d.cat==='Precisión'&&!conZoom)sp+=.05;if(p.py>sueloJ(p.x,p.z)+.05)sp+=.06;else if(p.corre)sp+=.05;if(p.agach)sp*=.7;if(conZoom&&!d.zoom)sp*=.55;return sp}
 function cruzMide(dt){const c=$('cruz');if(!P||!P.vivo||c.classList.contains('oculto'))return;const d=armaDe(P).def;let r=4;if(!d.melee&&!d.carga){const aire=P.py>sueloJ(P.x,P.z)+.05;r=aire||P.corre?11:P.mov?(P.agach?4.5:7):P.agach?2:4;r+=Math.min(3.5,P.retro*70)+(d.cat==='Precisión'&&!conZoom?3:0)+(d.pel?2:0);if(conZoom&&!d.zoom)r*=.75;r=clamp(r,2,16)}
   cruzR+=(r-cruzR)*Math.min(1,dt*(r>cruzR?22:9));const v=Math.round((cruzR-4)*2)/2;if(v!==cruzV){cruzV=v;c.style.setProperty('--ab',v+'px')}}
-function actualizarJugador(dt){const p=P;if(!p.vivo)return;if(conZoom&&armaDe(p).def!==zoomDef)zoom(false);p.cd-=dt;p.retro*=Math.exp(-7*dt);p.heridoT-=dt;
+function actualizarJugador(dt){const p=P;if(!p.vivo)return;if(conZoom&&armaDe(p).def!==zoomDef)zoom(false);if(conZoom&&armaDe(p).def.zoom)sprK+=(0-sprK)*Math.min(1,dt*18);p.cd-=dt;p.retro*=Math.exp(-7*dt);p.heridoT-=dt;
   if(p.rec>0){p.rec-=dt;if(p.rec<=0)finRecarga(p)}
   let mx=joy.x+pad.mx+(teclas.d?1:0)-(teclas.a?1:0),mz=joy.y+pad.mz+(teclas.s?1:0)-(teclas.w?1:0);const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
   const quieto=(G.modo==='rondas'&&G.fase==='congelado')||usando||(plantando()&&(puedePlantar()||puedeDesactivar()));p.mov=false;
   p.vy-=15*dt;p.py+=p.vy*dt;const su=sueloJ(p.x,p.z);if(p.py<=su){if(p.vy<-4)tocar('caida',Math.min(1.4,-p.vy/6),1);p.py=su;p.vy=0}else if(p.vy<=0&&p.pega&&p.py-su<.12){p.py=su;p.vy=0}p.pega=p.py<=su+.001;p.ojoY+=((p.agach?1.02:EYE)-p.ojoY)*Math.min(1,dt*12);
   // correr: hacia adelante, sin apuntar ni agacharse, mientras quede aire
   const quiere=correrBtn||teclas.shift||pad.corre||(joy.id!==null&&joy.y<-.93);if(!quiere&&p.aire>.25)p.cansado=false;
-  p.corre=quiere&&!quieto&&!p.cansado&&mz<-.35&&!p.agach&&!conZoom&&!(fuego||ratonFuego||pad.fuego);
+  p.corre=quiere&&!quieto&&!p.cansado&&mz<-.35&&!p.agach&&!conZoom;
   if(p.corre){p.aire-=dt/6;if(p.aire<=0){p.aire=0;p.cansado=true;p.corre=false;correrBtn=false}}else p.aire=Math.min(1,p.aire+dt/(p.mov?7:4));
   if(!quieto&&l>.08){const vel=(conZoom?(armaDe(p).def.zoom?2.2:3.3):armaDe(p).def.slot===1?4.9:5.4)*(p.agach?.45:p.corre?1.45:1),s=Math.sin(p.yaw),c=Math.cos(p.yaw),zanc=p.corre?1.75:2;
     moverJ(p,(c*mx-s*mz)*vel*dt,(s*mx+c*mz)*vel*dt);p.mov=true;const av=vel*dt*Math.min(1,l);if(p.py<=su+.02&&Math.floor((p.paso+av)/zanc)!==Math.floor(p.paso/zanc))sPisada(p,p.agach?.3:p.corre?1.8:1);p.paso+=av}else p.corre=false;
@@ -3185,11 +3186,8 @@ function actualizarJugador(dt){const p=P;if(!p.vivo)return;if(conZoom&&armaDe(p)
         const dx=t.x-p.x,dz=t.z-p.z,hd=Math.hypot(dx,dz);if(hd<1.5||hd>118)continue;const tol=clamp(.25/hd+.008,.012,.04),ey=envolver(Math.atan2(dx,-dz)-p.yaw);if(Math.abs(ey)>tol)continue;
         for(const h of(t.agach&&!t.jugador?[.8,1.1]:[1.2,1.58])){const ep=Math.atan2(by+h-o[1],hd)-p.pitch,q=Math.hypot(ey,ep)/tol;if(q<cr&&libre(o[0],o[1],o[2],t.x,by+h,t.z)){cr=q;cer={ey,ep}}}}
       if(!dispara&&cer&&!quieto&&!tiendaAbierta){const f=1-Math.exp(-16*dt);p.yaw=envolver(p.yaw+cer.ey*f);p.pitch=clamp(p.pitch+cer.ep*f,-1.35,1.35)}}
-  if(dispara&&(p.corre||correrBtn||sprK>.05)){if(p.corre||sprK>.05)p.salioCorrer=Math.max(p.salioCorrer||0,.16);p.corre=false;correrBtn=false} // disparar corta la corrida: primero se levanta el arma
   asistObj=buscarAsist(p);if(asistObj&&!quieto&&(dispara||p.mov||miradas.size>0||Math.abs(pad.mx)+Math.abs(pad.mz)>.1)){const f=1-Math.exp(-(dispara?3.4:1.8)*dt);p.yaw=envolver(p.yaw+asistObj.ey*f);p.pitch=clamp(p.pitch+asistObj.ep*f*(dispara?.25:.6),-1.35,1.35)}
   if((p.kAcP||p.kAcY)&&tiempoTot-(p.ultT??-9)>60/(armaDe(p).def.rpm||600)+.1){const f=1-Math.exp(-9*dt),dp=p.kAcP*f,dy=p.kAcY*f;p.pitch=clamp(p.pitch-dp*.6,-1.35,1.35);p.yaw=envolver(p.yaw-dy*.6);p.kAcP-=dp;p.kAcY-=dy;if(Math.abs(p.kAcP)+Math.abs(p.kAcY)<1e-4)p.kAcP=p.kAcY=0}
-  if(p.corre)p.salioCorrer=.16;else if(p.salioCorrer>0){p.salioCorrer-=dt;p.cd=Math.max(p.cd,p.salioCorrer)} // al frenar tarda un instante en poder tirar
-  if(sprK>.3)p.cd=Math.max(p.cd,.016); // con el arma todavía baja por la corrida, no sale el tiro
   if(dispara&&!quieto&&!tiendaAbierta)dispararJugador();
   if(quieto&&G.fase==='congelado')p.cd=Math.max(p.cd,0)}
 cv.addEventListener('pointerdown',e=>{if(!enJuego||pausado)return;iniciarAudio();
@@ -3491,7 +3489,7 @@ function dibujarArmaVista(proy,dt){if(PJ.listo&&armaDe(P).def.carga)return vista
   const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},t=p.rec>0&&!d.melee?1-p.rec/d.rl:-1,inc=t<0?0:ss(0,.12,t)*(1-ss(.88,1,t));
   const manual=!d.melee&&(d.rpm<100||d.k==='tronador'),cic=manual&&t<0&&p.cd>0?Math.sin(Math.PI*ss(.3,.78,1-p.cd/(60/d.rpm))):0;
   const bob=p.mov?Math.sin(p.paso*(p.corre?2.6:2.2))*(p.corre?.022:.012):0;
-  sprK+=((p.corre?1:0)-sprK)*Math.min(1,dt*(!p.corre&&(fuego||ratonFuego||pad.fuego)?18:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);const lado=cfg.mano==='izq'?-1:1,X=(lado*(.21-inc*.12-sprK*.07)+bob)*(1-adsK),Y=-.19+adsK*.118+inc*.085-sprK*.05+Math.abs(bob)*.6*(1-adsK)+vmKick*.012,Z=-.42+adsK*.08+vmKick*.05+inc*.03,L=d.L,g=[.2,.21,.24],giro=-.06*lado*(1-adsK)-inc*.8*lado-sprK*.55*lado,v=(ox,oy,oz,sx,sy,sz,c)=>caja(X,Y,Z,giro,ox,oy,oz,sx,sy,sz,c);
+  sprK+=((p.corre&&!(fuego||ratonFuego||pad.fuego)&&tiempoTot-(p.ultT??-9)>.4?1:0)-sprK)*Math.min(1,dt*((fuego||ratonFuego||pad.fuego)?22:9));adsK+=((conZoom?1:0)-adsK)*Math.min(1,dt*14);const lado=cfg.mano==='izq'?-1:1,X=(lado*(.21-inc*.12-sprK*.07)+bob)*(1-adsK),Y=-.19+adsK*.118+inc*.085-sprK*.05+Math.abs(bob)*.6*(1-adsK)+vmKick*.012,Z=-.42+adsK*.08+vmKick*.05+inc*.03,L=d.L,g=[.2,.21,.24],giro=-.06*lado*(1-adsK)-inc*.8*lado-sprK*.55*lado,v=(ox,oy,oz,sx,sy,sz,c)=>caja(X,Y,Z,giro,ox,oy,oz,sx,sy,sz,c);
   const guante=p.col,acero=[.5,.51,.54];
   if(d.melee){const a=vmKick*.25;v(0,.02+a,-.2-a,.012,.055,.27,d.c);v(0,0,-.02,.03,.045,.12,g);v(.01,-.05,.05,.07,.09,.13,guante);return}
   const esc=d.cat==='Escopetas',rev=d.k==='cobre',pist=d.slot===2&&!rev;

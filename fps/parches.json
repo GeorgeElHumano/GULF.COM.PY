@@ -1,5 +1,14 @@
 [
  {
+  "build": "202612282306",
+  "titulo": "Tirar corriendo y arreglo de la mira telescópica",
+  "notas": [
+   "Ahora podés disparar mientras corrés, con peor puntería",
+   "Arreglo: la mira telescópica se quedaba y no dejaba tirar después de correr",
+   "Arreglo: la pantalla de fin de partida se cortaba arriba en algunos teléfonos"
+  ]
+ },
+ {
   "build": "202612282220",
   "titulo": "Armas con peso, portada nueva y más rendimiento",
   "notas": [
