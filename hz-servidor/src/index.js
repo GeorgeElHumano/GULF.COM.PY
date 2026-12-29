@@ -67,6 +67,11 @@ export default {
       const lobby = env.LOBBY.get(env.LOBBY.idFromName('global'));
       return lobby.fetch(new Request('https://lobby/buscar', { method: 'POST' }));
     }
+    // partidas públicas en curso con lugar, para elegir a cuál sumarse
+    if (ruta === '/partidas') {
+      const lobby = env.LOBBY.get(env.LOBBY.idFromName('global'));
+      return lobby.fetch(new Request('https://lobby/partidas'));
+    }
 
     // conexión en vivo a una sala
     if (ruta === '/ws') {
@@ -1104,11 +1109,12 @@ export class Lobby {
       await this.state.storage.put('salas', this.salas);
       return json({ sala: c, nueva: !mejor });
     }
+    if (url.pathname === '/partidas') return json({ partidas: Object.entries(this.salas).filter(([, s]) => s.n > 0 && s.n < s.max).sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([c, s]) => ({ sala: c, n: s.n, max: s.max, quien: s.quien || [], mapa: s.mapa ?? -1, modo: s.modo || '', juega: !!s.juega })) });
     if (url.pathname === '/estado') { const l = Object.values(this.salas); return json({ salas: l.length, jugadores: l.reduce((a, s) => a + (s.n | 0), 0) }); }
     if (url.pathname === '/aviso') { // la sala informa cuántos hay
       const d = await req.json();
       if (d.n <= 0 || !d.publica) delete this.salas[d.sala];
-      else this.salas[d.sala] = { n: d.n, max: d.max, t: ahora, publica: true };
+      else this.salas[d.sala] = { n: d.n, max: d.max, t: ahora, publica: true, quien: (d.quien || []).slice(0, 3), mapa: d.mapa, modo: d.modo, juega: d.juega };
       await this.state.storage.put('salas', this.salas);
       return json({ ok: true });
     }
@@ -1126,10 +1132,12 @@ export class Sala {
     this.vistos = new Map(); // id -> cuenta, para poder reportar o bloquear también a quien ya se fue
     this.host = null; this.sig = 1; this.publica = false; this.max = MAX_JUGADORES; this.empezada = false; this.codigo = '';
   }
+  // el lobby borra las salas que pasan 90 s sin noticias: por eso la sala avisa al entrar o salir alguien y también cada 30 s mientras haya gente
   avisarLobby() {
     if (!this.publica) return;
+    this.ultA = Date.now();
     const lobby = this.env.LOBBY.get(this.env.LOBBY.idFromName('global'));
-    this.state.waitUntil(lobby.fetch(new Request('https://lobby/aviso', { method: 'POST', body: JSON.stringify({ sala: this.codigo, n: this.jug.size, max: this.max, publica: true }) })).catch(() => {}));
+    this.state.waitUntil(lobby.fetch(new Request('https://lobby/aviso', { method: 'POST', body: JSON.stringify({ sala: this.codigo, n: this.jug.size, max: this.max, publica: true, quien: [...this.jug.values()].slice(0, 3).map(j => j.nombre), mapa: this.mapa, modo: this.modo, juega: this.juega }) })).catch(() => {}));
   }
   echar(id, cod) { const o = this.jug.get(id); if (!o) return; try { o.ws.close(cod, 'fuera'); } catch (e) {} if (o.salir) o.salir(); }
   // cada tanto, con el latido de alguien que sí está: saca a los que hace rato no mandan nada
@@ -1178,9 +1186,9 @@ export class Sala {
       if (typeof ev.data !== 'string' || ev.data.length > MAX_MSG) return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || typeof m.t !== 'string') return;
-      if (m.t === 'ping') { j.late = true; this.enviar(id, { t: 'pong', k: m.k }); return this.barrer(ahora); }
+      if (m.t === 'ping') { j.late = true; this.enviar(id, { t: 'pong', k: m.k }); if (ahora - (this.ultA || 0) > 30_000) this.avisarLobby(); return this.barrer(ahora); }
       if (esHost) {
-        if (m.t === 'config') { this.max = Math.max(2, Math.min(MAX_JUGADORES, m.max | 0 || 10)); this.avisarLobby(); return; }
+        if (m.t === 'config') { this.max = Math.max(2, Math.min(MAX_JUGADORES, m.max | 0 || 10)); if (Number.isInteger(m.mapa) && m.mapa >= 0 && m.mapa < 40) this.mapa = m.mapa; if (['rondas', 'duelo', 'carrera'].includes(m.modo)) this.modo = m.modo; this.juega = !!m.juega; this.avisarLobby(); return; }
         if (m.t === 'inicio') this.empezada = true;
         if (m.para) { const p = m.para; delete m.para; return this.enviar(p, m); } // a un jugador
         return this.todos(m, id); // a todos los demás
@@ -1193,7 +1201,7 @@ export class Sala {
       this.jug.delete(id);
       if (id === this.host) { // el anfitrión se fue: el que sigue toma la partida desde donde estaba
         if (this.jug.size) { this.host = this.jug.keys().next().value; this.todos({ t: 'host', id: this.host, sale: id }); this.todos({ t: 'jugadores', jugadores: this.lista() }); }
-        else { this.host = null; this.empezada = false; }
+        else { this.host = null; this.empezada = false; this.juega = false; }
       } else {
         this.enviar(this.host, { t: 'sale', id });
         this.todos({ t: 'jugadores', jugadores: this.lista() });
