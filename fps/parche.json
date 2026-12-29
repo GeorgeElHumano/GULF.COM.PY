@@ -1,9 +1,10 @@
 {
- "build": "202612291333",
+ "build": "202612291341",
  "min": "202612291307",
- "titulo": "Jugá desde TikTok e Instagram",
+ "titulo": "Mucho más fluido en computadora",
  "notas": [
-  "Si abrís Hostile Zone dentro de TikTok, Instagram u otra app, el juego se acomoda solo en horizontal",
-  "Botones para abrirlo en el navegador, instalarlo en el celular o copiar el link"
+  "En computadoras con Windows la calidad alta corre mucho mejor, con la misma imagen",
+  "Los gráficos se preparan sin congelar la pantalla al entrar",
+  "Podés cambiar la calidad en plena partida sin que se trabe"
  ]
 }

@@ -1,5 +1,14 @@
 [
  {
+  "build": "202612291341",
+  "titulo": "Mucho más fluido en computadora",
+  "notas": [
+   "En computadoras con Windows la calidad alta corre mucho mejor, con la misma imagen",
+   "Los gráficos se preparan sin congelar la pantalla al entrar",
+   "Podés cambiar la calidad en plena partida sin que se trabe"
+  ]
+ },
+ {
   "build": "202612291333",
   "titulo": "Jugá desde TikTok e Instagram",
   "notas": [
