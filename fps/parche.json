@@ -1,9 +1,10 @@
 {
- "build": "202612291301",
- "min": "202612290035",
- "titulo": "Música en las repeticiones",
+ "build": "202612291307",
+ "min": "202612291307",
+ "titulo": "Salas online de hasta 14 jugadores",
  "notas": [
-  "La música del juego ahora suena en la repetición del MVP de la ronda y de la partida",
-  "Su volumen se cambia en Opciones, en «Volumen de la música»"
+  "La sala online crece sola según la gente que entra, hasta 14 jugadores",
+  "El que entra a mitad de partida ahora aparece con su nombre, no con el del bot",
+  "Suena la música del juego en las repeticiones"
  ]
 }

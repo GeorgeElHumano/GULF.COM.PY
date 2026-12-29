@@ -1029,7 +1029,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=8999481b5c"></script>
 <script>
-const HZ_BUILD='202612291301'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612291307'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2494,7 +2494,7 @@ function aparecer(e){ // reaparición en duelo/carrera: lejos de los rivales
   let mejor=libres[0],md=-1;for(let n=0;n<24;n++){const i=azar(libres),x=cxOf(i),z=czOf(i);let d=1e9;
     for(const o of ents)if(o.vivo&&rival(o,e))d=Math.min(d,Math.hypot(o.x-x,o.z-z));if(d>md){md=d;mejor=i}}
   e.x=cxOf(mejor);e.z=czOf(mejor);e.py=e.y=gh[mejor];e.yObj=undefined;e.vy=0;e.agach=false;e.hp=100;e.vivo=true;e.obj=null;e.ruta=[];e.meta=-1;e.rec=0;e.cd=.3;e.yaw=Math.random()*6.28;e.pitch=0;equiparModo(e);if(e.jugador){zoom(false)}if(e.remoto)redSpawn(e)}
-function nuevaRonda(){if(P)P.b0=P.bajas;
+function nuevaRonda(){if(P)P.b0=P.bajas;if(RED.rol==='host')hostCrecer();
   G.ronda++;G.fase='congelado';G.t=6;G.compraT=22;humos=[];marcas=[];sueltas=[];alerta=null;G.sitioD=null;C.porta=C.suelta=C.puesta=null;C.prog=C.des=0;granadas=[];efectos=[];
   for(const eq of['T','D']){const sal=zonas[eq].slice().sort(()=>Math.random()-.5);
     vivosTodos(eq).forEach((e,i)=>{const c=sal[i%sal.length];
@@ -2543,7 +2543,7 @@ function finResumen(){const z=$('finRes');if(!z)return;try{const e=P,xp=Math.max
 function finAbre(){finResumen();eqPinta();eqManda();const manda=!RED.on||RED.rol==='host',v=FIN.abierta;for(const id of['finOtra','finVotar','finAzar'])$(id).classList.toggle('oculto',!manda||v);$('finEspera').classList.toggle('oculto',manda||v);$('finVoto').classList.toggle('oculto',!v);tTodo($('fin'));finAjusta()}
 function finVotoCierra(){FIN.abierta=false;FIN.mio=-1;FIN.votos={};FIN.cnt=[];clearInterval(FIN.iv);FIN.iv=0}
 function finMapaAzar(){let k;do k=Math.random()*MAPAS.length|0;while(MAPAS.length>1&&k===cfg.mapa);return k}
-function finIr(k){finVotoCierra();if(k!=null){cfg.mapa=clamp(k|0,0,MAPAS.length-1);try{localStorage.setItem('cerrojo.cfg',JSON.stringify(cfg))}catch(e){}}
+function finIr(k){finVotoCierra();if(k!=null){cfg.mapa=clamp(k|0,0,MAPAS.length-1);try{localStorage.setItem('cerrojo.cfg',JSON.stringify(RED.on?{...cfg,porEquipo:String(redBase())}:cfg))}catch(e){}}
   if(RED.rol==='host')hostEmpezar();else if(!RED.on){$('fin').classList.add('oculto');if(k!=null){$('hud').classList.add('oculto');irACarga()}else empezar()}}
 // bando preferido en online: '' es automático. El anfitrión lo respeta mientras haya lugar en ese equipo
 let EQP='';
@@ -2687,6 +2687,13 @@ const SITIO=/(^|\.)thebnkrmedia\.com$/.test(location.hostname)?'https://www.theb
 const LINK_SALA=c=>SITIO+'?sala='+c;
 const CFG_RED=['hora','modo','mapa','porEquipo','metaRondas','tRonda','plataIni','metaDuelo','metaCarrera','dif','equipo'];
 function redEnviar(o){const w=RED.ws;if(w&&w.readyState===1)w.send(JSON.stringify(o))}
+// La sala arranca con el tamaño que eligió el anfitrión y crece de a dos lugares (uno por equipo) cuando entra más gente que lugares hay, hasta 14
+const SALA_MAX=14;
+const redBase=()=>+((RED.cfgAnt||cfg).porEquipo)||5;
+function hostCrecer(){while(RED.cola.length>ents.filter(e=>!e.jugador&&!e.remoto).length&&ents.length+2<=SALA_MAX){let id=Math.max(...ents.map(e=>e.nid));const nu=[];
+    for(const eq of['T','D']){const us=new Set(ents.map(e=>e.nombre)),e=nuevoEnte(azar(NOMBRES.filter(n=>!us.has(n))),eq),k=ents.filter(x=>x.equipo===eq).length;e.at=ATUENDOS[eq][k%4];e.col=e.at.c;e.nid=++id;e.vivo=false;e.vivoA=false;ents.push(e);nu.push(e)}
+    cfg.porEquipo=String(ents.length/2);redEnviar({t:'mas',pe:cfg.porEquipo,ents:nu.map(entRed)});if(G.modo!=='rondas')for(const e of nu)aparecer(e)}}
+function clienteMas(m){for(const d of m.ents||[]){if(porNid(d.n)||ents.length>=SALA_MAX||!ATUENDOS[d.eq])continue;ents.push(entDeRed(d))}if(m.pe)cfg.porEquipo=String(clamp(m.pe|0,1,SALA_MAX/2))}
 function redPara(id,o){o.para=id;redEnviar(o)}
 function onEstado(t){$('onEstado').textContent=t||''}
 function redAviso(t){$('menu').classList.remove('oculto');$('online').classList.remove('oculto');onEstado(t)}
@@ -2701,39 +2708,41 @@ async function redConectar(sala,publica){if(await parcheVer())return;redCerrar()
 setInterval(()=>{const w=RED.ws;if(!w||w.readyState!==1)return;if((RED.pend|0)>=4){const jugando=enJuego;redCerrar();if(jugando)alMenu();redAviso('Se cortó la conexión');return}RED.pend=(RED.pend|0)+1;try{w.send('{"t":"ping"}')}catch(e){}},10000);
 addEventListener('pagehide',()=>{const w=RED.ws;if(w)try{w.close()}catch(e){}});
 function redMsg(m){switch(m.t){
-  case 'hola':RED.eqEnv=null;RED.id=m.id;RED.rol=m.host?'host':'espera';RED.jug=m.jugadores||[];if(m.host){redEnviar({t:'config',max:(+cfg.porEquipo||5)*2});if(RED.publica){RED.cuenta=20;RED.cuentaFin=performance.now()+20000}}mostrarSala();if(!m.host&&m.empezada)$('salaEstado').textContent='Entrás en la próxima ronda';break;
+  case 'hola':RED.eqEnv=null;RED.id=m.id;RED.rol=m.host?'host':'espera';RED.jug=m.jugadores||[];if(m.host){redEnviar({t:'config',max:SALA_MAX});if(RED.publica){RED.cuenta=20;RED.cuentaFin=performance.now()+20000}}mostrarSala();if(!m.host&&m.empezada)$('salaEstado').textContent='Entrás en la próxima ronda';break;
   case 'jugadores':RED.jug=m.jugadores||[];if(!enJuego)mostrarSala();if(!$('jugs').classList.contains('oculto'))pintarJugs();break;
   case 'entra':if(RED.rol==='host'&&enJuego){RED.cola.push({id:m.id,nombre:m.nombre});if(G.modo!=='rondas')hostSumar()}break;
   case 'sale':if(RED.rol==='host')hostSale(m.id);break;
   case 'cerrada':{const jugando=enJuego;redCerrar();if(jugando)alMenu();redAviso('El anfitrión salió de la sala');break}
   case 'llena':$('salaEstado').textContent='La sala está llena';break;
   case 'inicio':clienteInicio(m);break;
+  case 'mas':if(RED.rol==='cliente'&&enJuego)clienteMas(m);break;
   case 's':if(RED.rol==='cliente')clienteSnap(m);break;
   case 'spawn':case 'inv':if(RED.rol==='cliente')clienteSpawn(m);break;
   case 'est':case 'tiro':case 'compra':case 'plantar':case 'desact':case 'gr':case 'agarrar':case 'com':case 'cambio':if(RED.rol==='host'&&enJuego)hostDe(m);break;
   case 'voto':case 'eq':if(RED.rol==='host')hostDe(m);break;
   case 'prog':if(RED.rol==='cliente'&&(m.q==='pl'||m.q==='de'))progObj(m.q);break;
-  case 'host':if(m.id===RED.id){if(enJuego)hacerseHost(m.sale);else{RED.rol='host';redEnviar({t:'config',max:(+cfg.porEquipo||5)*2});mostrarSala()}}else{const e=ents.find(x=>x.rid===m.sale&&x!==P);if(e){e.remoto=0;e.rid=0}}break}}
+  case 'host':if(m.id===RED.id){if(enJuego)hacerseHost(m.sale);else{RED.rol='host';redEnviar({t:'config',max:SALA_MAX});mostrarSala()}}else{const e=ents.find(x=>x.rid===m.sale&&x!==P);if(e){e.remoto=0;e.rid=0}}break}}
 function mostrarSala(){if(enJuego)return;eqPinta();eqManda();$('online').classList.add('oculto');$('sala').classList.remove('oculto');$('salaTit').textContent='Sala '+RED.sala;const host=RED.rol==='host';
   $('salaEstado').textContent=host?(RED.publica?'Los lugares vacíos se completan con bots.':'Vos sos el anfitrión: se juega con el mapa y el modo elegidos en el menú.'):'Esperando al anfitrión';
   const l=$('salaLista');l.innerHTML='';for(const j of RED.jug){const d=document.createElement('div'),b=document.createElement('span');b.textContent=j.nombre;if(j.clan)b.insertAdjacentHTML('afterbegin',tagTxt(j.clan));if(j.id===RED.id)b.style.color='#F26A1B';{const u=String(j.nombre||'').toLowerCase();if(CAMP.has(u))b.insertAdjacentHTML('beforeend',campChip(u))}d.append(b);if(j.host){const s=document.createElement('small');s.textContent='anfitrión';d.append(s)}if(j.id!==RED.id)d.append(btJug(j));l.append(d)}
   cuentaSala();$('salaEmpezar').classList.toggle('oculto',!host);$('salaCompartir').classList.toggle('oculto',RED.publica)}
-function cuentaSala(){$('salaCuenta').textContent=RED.cuenta>0?'Arranca en '+Math.ceil(RED.cuenta)+' s':'Jugadores: '+RED.jug.length+' de '+(+cfg.porEquipo||5)*2}
+function cuentaSala(){$('salaCuenta').textContent=RED.cuenta>0?'Arranca en '+Math.ceil(RED.cuenta)+' s':'Jugadores: '+RED.jug.length+' de '+SALA_MAX}
 
 // ── anfitrión
-function hostEmpezar(){if(RED.rol!=='host')return;if(parcheMostrar())return;RED.cuenta=0;const hum=RED.jug.filter(j=>j.id!==RED.id);
-  cfg.porEquipo=String(Math.max(+cfg.porEquipo||5,Math.ceil((hum.length+1)/2)));const pf=RED.pref||{},tope=+cfg.porEquipo;
+function hostEmpezar(){if(RED.rol!=='host')return;if(parcheMostrar())return;RED.cuenta=0;RED.cola=[];const hum=RED.jug.filter(j=>j.id!==RED.id);if(!RED.cfgAnt)RED.cfgAnt={porEquipo:cfg.porEquipo};
+  cfg.porEquipo=String(Math.min(SALA_MAX/2,Math.max(redBase(),Math.ceil((hum.length+1)/2))));const pf=RED.pref||{},tope=+cfg.porEquipo;
   if(EQP)cfg.equipo=EQP;const n={T:0,D:0};n[cfg.equipo]++;const as={};
   for(const j of hum){const q=pf[j.id];if((q==='T'||q==='D')&&n[q]<tope){as[j.id]=q;n[q]++}}
   for(const j of hum)if(!as[j.id]){const q=n.T<n.D?'T':n.D<n.T?'D':(cfg.equipo==='T'?'D':'T');as[j.id]=q;n[q]++}
   RED.asig=hum.map(j=>({id:j.id,nombre:j.nombre,eq:as[j.id]}));
   for(const id of['sala','online','fin'])$(id).classList.add('oculto');cargarMapa(cfg.mapa);empezar();cargaFlash()}
-function datosInicio(e){return{t:'inicio',yo:e.nid,cfg:Object.fromEntries(CFG_RED.map(k=>[k,cfg[k]])),ents:ents.map(x=>({n:x.nid,nb:x.nombre,eq:x.equipo,at:ATUENDOS[x.equipo].indexOf(x.at),h:x.jugador||x.remoto?1:0}))}}
+const entRed=x=>({n:x.nid,nb:x.nombre,eq:x.equipo,at:ATUENDOS[x.equipo].indexOf(x.at),h:x.jugador||x.remoto?1:0});
+function datosInicio(e){return{t:'inicio',yo:e.nid,cfg:Object.fromEntries(CFG_RED.map(k=>[k,cfg[k]])),ents:ents.map(entRed)}}
 function redArmar(){if(RED.rol!=='host')return;for(const id of['sala','online'])$(id).classList.add('oculto');
   for(const e of ents)e.remoto=0;
   for(const a of RED.asig){const b=ents.find(e=>!e.jugador&&!e.remoto&&e.equipo===a.eq)||ents.find(e=>!e.jugador&&!e.remoto);if(!b){redPara(a.id,{t:'llena'});continue}b.remoto=a.id;b.nombre=a.nombre;b.nc=1;b.tit='';b.skp=0}
   RED.asig=[];for(const e of ents)if(e.remoto)redPara(e.remoto,datosInicio(e));RED.snapT=0}
-function hostSumar(){while(RED.cola.length){const a=RED.cola.shift();const hum=q=>ents.filter(e=>e.equipo===q&&(e.jugador||e.remoto)).length;
+function hostSumar(){if(G.modo!=='rondas')hostCrecer();while(RED.cola.length){const a=RED.cola.shift();const hum=q=>ents.filter(e=>e.equipo===q&&(e.jugador||e.remoto)).length;
     const qp=(RED.pref||{})[a.id],eq=G.modo==='carrera'?(Math.random()<.5?'T':'D'):((qp==='T'||qp==='D')&&ents.some(e=>!e.jugador&&!e.remoto&&e.equipo===qp))?qp:hum('T')<=hum('D')?'T':'D';const b=ents.find(e=>!e.jugador&&!e.remoto&&e.equipo===eq)||ents.find(e=>!e.jugador&&!e.remoto);
     if(!b){redPara(a.id,{t:'llena'});continue}b.remoto=a.id;b.nombre=a.nombre;b.nc=1;b.tit='';b.skp=0;b.tx=undefined;redPara(a.id,datosInicio(b));if(b.vivo)redSpawn(b)}}
 function hostSale(id){RED.cola=RED.cola.filter(a=>a.id!==id);const e=ents.find(x=>x.remoto===id);if(e){e.remoto=0;e.tx=undefined;e.obj=null;e.ruta=[];e.meta=-1}}
@@ -2780,7 +2789,7 @@ function tickRemoto(e,dt){if(e.rec>0)e.rec-=dt;if(!e.vivo||e.tx===undefined){e.m
   if(RED.rol==='host'&&G.modo==='rondas'){if(C.suelta&&e.equipo==='T'&&Math.hypot(e.x-C.suelta.x,e.z-C.suelta.z)<1.3){C.porta=e;C.suelta=null}
     if(C.porta===e&&!e.inv[5])e.inv[5]={def:DEF_CARGA,mag:0,res:0};else if(C.porta!==e&&e.inv[5]){e.inv[5]=null;if(e.cur===5)e.cur=e.inv[1]?1:2}}}
 
-function hacerseHost(sale){RED.rol='host';RED.cola=[];RED.ev=[];RED.snapT=0;redEnviar({t:'config',max:(+cfg.porEquipo||5)*2});
+function hacerseHost(sale){RED.rol='host';RED.cola=[];RED.ev=[];RED.snapT=0;redEnviar({t:'config',max:SALA_MAX});
   for(const e of ents){if(e===P){e.remoto=0;continue}if(e.rid&&e.rid!==sale){e.remoto=e.rid;continue}
     e.remoto=0;e.rid=0;Object.assign(e,{obj:null,ruta:[],meta:-1,espera:0,llego:false,veo:0,cd:.5,rec:0,yObj:undefined,enReu:false,guardia:0,busca:false});if(e.tx!==undefined){e.x=e.tx;e.z=e.tz;e.y=e.ty}e.tx=undefined;
     if(!e.inv[2])e.inv[2]=inst('brasa');if(!e.inv[3])e.inv[3]=inst('filo');for(const sl of[1,2]){const w=e.inv[sl];if(w){w.mag=w.def.mag;w.res=w.def.res}}if(e.cur===5&&C.porta!==e)e.cur=e.inv[1]?1:2}
@@ -2788,9 +2797,10 @@ function hacerseHost(sale){RED.rol='host';RED.cola=[];RED.ev=[];RED.snapT=0;redE
   $('finOtra').classList.remove('oculto');radio('Ahora sos el anfitrión');finAbre()}
 // ── jugador remoto
 const limpioT=(t,n)=>String(t==null?'':t).replace(/[<>&"'`]/g,'').slice(0,n); // el anfitrión manda estos textos: nunca entran como código
-function clienteInicio(m){for(const x of m.ents||[])x.nb=limpioT(x.nb,16);if(!RED.cfgAnt)RED.cfgAnt=Object.fromEntries(CFG_RED.map(k=>[k,cfg[k]]));RED.rol='cliente';Object.assign(cfg,m.cfg);horaAplica(cfg.hora);
+function entDeRed(d,yo){const e=nuevoEnte(limpioT(d.nb,16),d.eq,d.n===yo);e.nid=d.n;e.remoto=d.h&&d.n!==yo?1:0;const at=ATUENDOS[d.eq][Math.max(0,d.at)];if(at){e.at=at;e.col=at.c}e.vivo=false;return e}
+function clienteInicio(m){if(!RED.cfgAnt)RED.cfgAnt=Object.fromEntries(CFG_RED.map(k=>[k,cfg[k]]));RED.rol='cliente';Object.assign(cfg,m.cfg);horaAplica(cfg.hora);
   cargarMapa(cfg.mapa);G.modo=cfg.modo;G.pT=G.pD=0;G.ronda=0;G.fin=false;G.aj=1;G.kc=null;G.kcJ=null;G.tut=null;repReset();for(const k in SKAZ)delete SKAZ[k];efectos=[];granadas=[];sueltas=[];humos=[];marcas=[];C.porta=C.suelta=C.puesta=null;C.prog=C.des=0;
-  ents=m.ents.map(d=>{const e=nuevoEnte(d.nb,d.eq,d.n===m.yo);e.nid=d.n;e.remoto=d.h&&d.n!==m.yo?1:0;const at=ATUENDOS[d.eq][Math.max(0,d.at)];if(at){e.at=at;e.col=at.c}e.vivo=false;return e});
+  ents=m.ents.map(d=>entDeRed(d,m.yo));
   P=ents.find(e=>e.jugador);J=P;enJuego=true;pausado=false;tiempoTot=tiempoTot||0;
   for(const id of['menu','fin','carga','equipos','atuendos','online','sala','pausa'])$(id).classList.add('oculto');$('hud').classList.remove('oculto');$('feed').innerHTML='';$('cajaPlata').classList.toggle('oculto',G.modo!=='rondas');
   $('finOtra').classList.add('oculto');cargaFlash()}
@@ -2799,7 +2809,7 @@ const porNid=n=>n>=0?ents.find(e=>e.nid===n)||null:null;
 function armaVista(e,k){if(k==='carga'){e.inv[5]=e.inv[5]||{def:DEF_CARGA,mag:0,res:0};e.cur=5;return}const d=ARMAS[k];if(!d)return;if(!e.inv[d.slot]||e.inv[d.slot].def.k!==k)e.inv[d.slot]=inst(k);e.cur=d.slot}
 function clienteSnap(m){const g=m.g;G.fase=g[0];G.t=g[1];G.pT=g[2];G.pD=g[3];G.modo=g[5];G.compraT=g[6];if(g[4]!==G.ronda){G.ronda=g[4];if(G.modo==='rondas')clienteRonda()}
   C.porta=porNid(m.c[0]);C.suelta=m.c[1]?{x:m.c[1][0],z:m.c[1][1],y:m.c[1][2]}:null;const pu=m.c[2];if(pu){if(!C.puesta)C.puesta={};Object.assign(C.puesta,{x:pu[0],z:pu[1],y:pu[2],sitio:pu[3]})}else C.puesta=null;C.t=m.c[5];
-  for(const r of m.e){const e=porNid(r[0]);if(!e)continue;const antes=e.vivo;e.rid=r[16]||0;if(e!==P)e.remoto=e.rid?1:0;e.hp=r[6];e.chaleco=r[10];e.casco=!!(r[9]&16);e.zm=!!(r[9]&32);e.plata=r[11];e.bajas=r[12];e.muertes=r[13];e.cabezas=r[14];e.nivel=r[15];e.nc=r[17]|0;if(e!==P){e.skp=r[18]|0;e.tit=titLimpio(r[19])}
+  for(const r of m.e){const e=porNid(r[0]);if(!e)continue;const antes=e.vivo;e.rid=r[16]||0;if(e!==P)e.remoto=e.rid?1:0;if(e.rid&&e!==P){const q=RED.jug.find(j=>j.id===e.rid);if(q)e.nombre=limpioT(q.nombre,16)}e.hp=r[6];e.chaleco=r[10];e.casco=!!(r[9]&16);e.zm=!!(r[9]&32);e.plata=r[11];e.bajas=r[12];e.muertes=r[13];e.cabezas=r[14];e.nivel=r[15];e.nc=r[17]|0;if(e!==P){e.skp=r[18]|0;e.tit=titLimpio(r[19])}
     if(e===P){if(!r[7]&&P.vivo){P.vivo=false;zoom(false);cerrarTienda()}continue}
     e.vivo=!!r[7];e.tx=r[1];e.ty=r[2];e.tz=r[3];e.tyaw=r[4];e.pitch=r[5];e.agach=!!(r[9]&1);e.fmov=!!(r[9]&2);e.corre=!!(r[9]&4);e.rec=r[9]&8?.2:0;
     if(!e.ya||e.vivo&&!antes){e.ya=1;e.x=e.tx;e.y=e.py=e.ty;e.z=e.tz;e.yaw=e.tyaw}armaVista(e,r[8])}

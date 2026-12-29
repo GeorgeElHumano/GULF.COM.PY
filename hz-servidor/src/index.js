@@ -1088,7 +1088,7 @@ export class Lobby {
       let mejor = null;
       for (const [c, s] of Object.entries(this.salas)) if (s.n > 0 && s.n < s.max && (!mejor || s.n > mejor.n)) mejor = { c, ...s };
       let c = mejor && mejor.c;
-      if (!c) { c = codigo(); this.salas[c] = { n: 0, max: 10, t: ahora, publica: true }; }
+      if (!c) { c = codigo(); this.salas[c] = { n: 0, max: MAX_JUGADORES, t: ahora, publica: true }; }
       else this.salas[c].n++; // reserva el lugar hasta que la sala confirme
       await this.state.storage.put('salas', this.salas);
       return json({ sala: c, nueva: !mejor });
@@ -1113,7 +1113,7 @@ export class Sala {
     this.state = state; this.env = env;
     this.jug = new Map();   // id -> {ws, nombre, host, cuenta, ventana}
     this.vistos = new Map(); // id -> cuenta, para poder reportar o bloquear también a quien ya se fue
-    this.host = null; this.sig = 1; this.publica = false; this.max = 10; this.empezada = false; this.codigo = '';
+    this.host = null; this.sig = 1; this.publica = false; this.max = MAX_JUGADORES; this.empezada = false; this.codigo = '';
   }
   avisarLobby() {
     if (!this.publica) return;
