@@ -1,5 +1,12 @@
 [
  {
+  "build": "202612290124",
+  "titulo": "Arreglo del menú en celulares",
+  "notas": [
+   "El nivel y el título de arma ya no se cortan abajo en el menú"
+  ]
+ },
+ {
   "build": "202612290035",
   "titulo": "Más rendimiento en teléfonos de gama baja",
   "notas": [

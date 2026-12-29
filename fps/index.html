@@ -943,6 +943,10 @@ html[lang^="zh"] #cargaNom,html[lang="ja"] #cargaNom{font-size:clamp(36px,7vw,76
 #prSkins button{background:rgba(28,34,50,.85);box-shadow:inset 0 0 0 1px #2E3750;padding:8px;display:flex;gap:8px;align-items:center;text-align:left;font-size:13px;font-weight:600}
 #prSkins button i{flex:none;width:26px;height:26px;border-radius:2px}#prSkins button small{display:block;font-size:11px;color:var(--gris);font-weight:400}
 #prSkins button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #F26A1B}#prSkins button:disabled{opacity:.45;cursor:default}
+@media (min-aspect-ratio:1/1){#riel>.marca,#riel>.perfil{flex:none}#perfNv .perfTit{margin-top:3px;line-height:1}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#riel #vistaRiel{flex:0 1 26vh;min-height:0;border-width:1px}#riel #vistaRiel canvas{height:100%;object-fit:cover}#riel nav{flex:0 1 auto;min-height:0;justify-content:space-between}#riel nav button{flex:0 1 auto;min-height:0}#perfNv.perfil{padding-top:5px}}
+@media (max-height:400px) and (min-aspect-ratio:1/1){#riel nav{gap:0!important;padding:2px 0!important}#riel nav button{padding-top:1px!important;padding-bottom:1px!important}}
+@media (max-height:350px) and (min-aspect-ratio:1/1){#riel #vistaRiel{display:none}#riel nav{margin-top:4px}}
 #perfNv.perfil{display:block;font-size:12px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#perfNv b{color:#F26A1B;font-family:"Saira Condensed",sans-serif;font-size:15px}
 .nvB{display:inline-block;min-width:22px;padding:0 4px;margin-right:5px;background:#F26A1B;color:#141A26;font-weight:800;font-size:.8em;text-align:center;border-radius:2px}
 #prTot span{display:flex;flex-direction:column;line-height:1.1}
@@ -1025,7 +1029,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=8999481b5c"></script>
 <script>
-const HZ_BUILD='202612290035'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612290124'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -3880,7 +3884,10 @@ setTimeout(()=>{let inv=false;try{inv=!!sessionStorage.getItem('hz.invitado')}ca
 $('cuSalir').onclick=()=>{clic();cuentaSubir();CUENTA.ult=CUENTA.u||CUENTA.ult;CUENTA.tok='';CUENTA.u='';CUENTA.admin=false;$('cuChip').classList.remove('admin');BILL.u='';BILL.c=0;BILL.p={};guardarBill();cuentaGuardarLocal();pintarCuenta();$('cuEstado').textContent=''};
 pintarCuenta();setTimeout(cuentaBajar,1500);
 const gamma=c=>'rgb('+c.map(v=>Math.round(Math.pow(Math.min(1,v),1/2.2)*255)).join(',')+')';
-function pintarNv(){const c=$('perfNv');if(!c)return;const nv=nivJug();c.textContent='';c.append(nodo('em','Nivel'),' ',nodo('b',nv),' ');c.insertAdjacentHTML('beforeend',rangoChip(nv));const tm=titMio();if(tm)c.insertAdjacentHTML('beforeend','<div class="perfTit">'+titChip(tm)+'</div>')}
+function pintarNv(){const c=$('perfNv');if(!c)return;const nv=nivJug();c.textContent='';c.append(nodo('em','Nivel'),' ',nodo('b',nv),' ');c.insertAdjacentHTML('beforeend',rangoChip(nv));const tm=titMio();if(tm)c.insertAdjacentHTML('beforeend','<div class="perfTit">'+titChip(tm)+'</div>');nvAjusta()}
+// el título de arma se achica lo justo para entrar a lo ancho (nombres largos o teléfonos angostos)
+let nvObs=null,nvVio=null;function nvAjusta(){const c=$('perfNv'),i=c&&c.querySelector('.perfTit .rg');if(!i||!c.offsetParent)return;if(nvObs&&nvVio!==i){if(nvVio)nvObs.unobserve(nvVio);nvVio=i;nvObs.observe(i)}i.style.zoom=1;const a=c.clientWidth-2,w=i.getBoundingClientRect().width;if(w>a&&a>40)i.style.zoom=Math.max(.5,Math.floor(a/w*100)/100)}
+addEventListener('resize',()=>setTimeout(nvAjusta,60));try{nvObs=new ResizeObserver(()=>nvAjusta());nvObs.observe($('perfNv'))}catch(e){}try{document.fonts.ready.then(nvAjusta)}catch(e){}
 // Progreso: elegir qué título mostrar
 function pintarTitulos(){const z=$('prTits');if(!z)return;z.textContent='';const mio=titMio(),ks=Object.keys(ARMAS).filter(k=>ARMAS[k].cat||ARMAS[k].melee);
   const bot=(html,sel,alElegir,pie)=>{const b=nodo('button',null,'tiT');b.type='button';b.setAttribute('aria-pressed',sel?'true':'false');b.innerHTML=html;b.append(nodo('small',sel?'Mostrando':'Mostrar'));if(pie)b.append(nodo('em',pie));b.onclick=()=>{clic();alElegir();try{localStorage.setItem('hz.tit',TITSEL)}catch(e){}pintarTitulos();pintarNv()};z.append(b)};
