@@ -9,14 +9,42 @@
 if(!/(^|\.)thebnkrmedia\.com$/.test(location.hostname)||!/^https?:\/\/gulf\.com\.py[:\/]/.test(document.referrer))return;
 const junta=(a,b)=>{for(const k of Object.keys(b||{})){if(k==='__proto__')continue;const x=a[k],y=b[k];if(typeof y==='number'&&typeof x==='number')a[k]=Math.max(x,y);else if(y&&typeof y==='object'&&!Array.isArray(y)){if(!x||typeof x!=='object')a[k]={};junta(a[k],y)}else if(x===undefined)a[k]=y}return a};
 try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(9).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const cu=x=>{try{const c=JSON.parse(x||'{}');return c.tok?String(c.u||'').toLowerCase():''}catch(e){return''}},ca=cu(localStorage.getItem('hz.cuenta')),cb=cu(d['hz.cuenta']);
+if(ca&&cb&&ca!==cb)return; // cada dirección tiene otra cuenta abierta: no se mezclan (el progreso de cada una ya está en el servidor)
 for(const k of Object.keys(d)){if(!/^(hz\.[A-Za-z]+|cerrojo\.cfg)$/.test(k)||typeof d[k]!=='string')continue;const v=localStorage.getItem(k);if(v===null)localStorage.setItem(k,d[k]);else if(k==='hz.prog')localStorage.setItem(k,JSON.stringify(junta(JSON.parse(v),JSON.parse(d[k]))))}}catch(e){}})()
+</script>
+<script>
+// ───────── Mudanza (29/12/2026): gulf.com.py/fps muestra «Nos mudamos» y pasa sola a www.thebnkrmedia.com/hz con el progreso y el link de sala.
+// El juego ya no se carga en la dirección vieja. gulf.com.py/hz-api sigue andando. Para entrar igual a la vieja (pruebas): ?mudanza=0
+(()=>{const q=new URLSearchParams(location.search);if(!/^(www\.)?gulf\.com\.py$/.test(location.hostname)||q.get('mudanza')==='0')return;
+const d={};let idi='';try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(hz\.[A-Za-z]+|cerrojo\.cfg)$/.test(k)&&!/^hz\.(push|pushInv|instInv|hd|soft|softVisto)$/.test(k))d[k]=localStorage.getItem(k)}idi=(JSON.parse(d['cerrojo.cfg']||'{}')||{}).idioma||''}catch(e){}
+for(const k of['mudanza','giro','v','api'])q.delete(k);
+let t='';for(const c of new TextEncoder().encode(JSON.stringify(d)))t+=String.fromCharCode(c);
+const url='https://www.thebnkrmedia.com/hz/'+(String(q)?'?'+q:'')+(Object.keys(d).length?'#mudanza='+btoa(t).replace(/\+/g,'-').replace(/\//g,'_'):'');
+const LS=['es','en','de','it','zh','ja'];if(!LS.includes(idi))idi=(navigator.languages||[navigator.language||'en']).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>LS.includes(x))||'en';
+const app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+const T={
+es:['Nos mudamos','Hostile Zone ahora está en','Te llevamos ahí con tu progreso.','Ir ahora','Volvé a agregar el ícono a tu pantalla de inicio desde la dirección nueva.'],
+en:["We've moved",'Hostile Zone is now at',"We're taking you there with your progress.",'Go now','Add the icon to your home screen again from the new address.'],
+de:['Wir sind umgezogen','Hostile Zone ist jetzt unter','Wir bringen dich mit deinem Fortschritt dorthin.','Jetzt öffnen','Füge das Symbol über die neue Adresse erneut zum Startbildschirm hinzu.'],
+it:['Ci siamo trasferiti','Hostile Zone ora è su','Ti ci portiamo con i tuoi progressi.','Vai ora',"Aggiungi di nuovo l'icona alla schermata Home dal nuovo indirizzo."],
+zh:['我们搬家了','Hostile Zone 的新地址是','正在带着你的进度前往新地址。','立即前往','请从新地址重新将图标添加到主屏幕。'],
+ja:['引っ越しました','Hostile Zone の新しいアドレスは','進行状況ごと新しいアドレスへ移動します。','今すぐ移動','新しいアドレスから、ホーム画面にアイコンをもう一度追加してください。']}[idi];
+document.documentElement.lang=idi==='zh'?'zh-Hans':idi;
+document.write('<style>html,body{margin:0;height:100%;background:#141A26}plaintext{display:none}#mu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#F1E9D8;font:400 16px/1.45 Saira,system-ui,sans-serif;text-align:center;padding:20px 24px 36px;box-sizing:border-box;overflow:auto}#mu img{width:76px;height:76px;border-radius:17px}#mu h1{margin:6px 0 0;font:900 36px/1 "Saira Condensed",Impact,sans-serif;text-transform:uppercase}#mu p{margin:0;max-width:360px;color:#A9B1C4}#mu b{display:block;color:#F1E9D8;font-size:19px}#mu a{margin-top:8px;display:flex;align-items:center;justify-content:center;min-width:220px;min-height:50px;background:#F26A1B;color:#141A26;font:800 19px/1.1 "Saira Condensed",Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-decoration:none}#mu a:focus-visible{outline:3px solid #F1E9D8;outline-offset:3px}#mu::after{content:"";position:fixed;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(-45deg,#F26A1B 0 12px,#141A26 12px 24px)}@media(max-height:400px){#mu img{display:none}}</style>'
++'<div id="mu"><img src="icono-192.png" alt=""><h1></h1><p><span></span><b>thebnkrmedia.com/hz</b></p><p id="mp"></p><a></a><p id="mi" hidden></p></div><plaintext>');
+{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800;900&family=Saira:wght@400&display=swap';document.head.append(l)}
+addEventListener('DOMContentLoaded',()=>{const x=document.querySelector('plaintext');x&&x.remove()});
+const m=document.getElementById('mu'),a=m.querySelector('a');m.querySelector('h1').textContent=T[0];m.querySelector('span').textContent=T[1];document.getElementById('mp').textContent=T[2];a.textContent=T[3];a.href=url;
+if(app){const i=document.getElementById('mi');i.textContent=T[4];i.hidden=false}
+window.hzMudado=true;setTimeout(()=>location.replace(url),app?6000:3000)})()
 </script>
 <script>
 // ───────── Celular en vertical, en cualquier navegador: primero sale el mensaje (girar, abrir en el navegador, instalar, copiar link).
 // TikTok, Instagram y otras apps no dejan girar la pantalla y no siempre se las reconoce, por eso vale para todos.
 // La página de afuera muestra el juego dentro de un marco girado 90°. Adentro del marco todo mide como en horizontal
 // (tamaños, estilos y toques), así que el juego no cambia. Si la pantalla gira de verdad, el marco se endereza y se juega como siempre. Para forzarlo: ?giro=1
-(()=>{const H=document.documentElement;let marco=false;try{marco=self!==top&&window.name==='hzgiro'}catch(e){}
+(()=>{if(window.hzMudado)return;const H=document.documentElement;let marco=false;try{marco=self!==top&&window.name==='hzgiro'}catch(e){}
 if(marco){H.classList.add('enGiro');return}
 if(!/^https?:$/.test(location.protocol)||/claude/.test(location.hostname))return;
 const q=new URLSearchParams(location.search),u=navigator.userAgent,iOS=/iP(hone|ad|od)/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -648,10 +676,6 @@ body.raton .tb:not(#bTienda):not(#bPausa):not(#bTabla){display:none}
 <div id="adios" class="capa oculto centro"><div class="pNom">HOSTILE <span>ZONE</span></div><p id="adiosTxt">Gracias por jugar. Ya podés cerrar esta pestaña.</p><button class="btn sec" id="adiosVolver" type="button">Volver al juego</button></div>
 <div id="pushInv" class="capa oculto centro"><h2>¿Te avisamos?</h2><div class="ops"><p>Invitaciones de amigos, novedades y los desafíos del día, aunque tengas el juego cerrado. Podés apagarlos cuando quieras desde la campanita.</p>
   <div class="fila2"><button class="btn" id="pushInvSi" type="button">Activar avisos</button><button class="btn sec" id="pushInvNo" type="button">Ahora no</button></div></div></div>
-<div id="mudanza" class="capa oculto centro"><h2>Nos mudamos</h2><div class="ops"><p>Hostile Zone ahora está en <b>thebnkrmedia.com/hz</b>. Es el mismo juego, con las mismas partidas.</p>
-  <p>Tocá el botón y llevamos tu progreso a la dirección nueva.</p>
-  <p id="mudIcono">Si lo tenés en tu pantalla de inicio, volvé a agregarlo desde la dirección nueva.</p>
-  <div class="fila2"><button class="btn" id="mudSi" type="button">Ir a la web nueva</button><button class="btn sec" id="mudNo" type="button">Ahora no</button></div></div></div>
 <div id="instInv" class="capa oculto centro"><h2>Instalá Hostile Zone</h2><div class="ops"><p>Se abre desde un ícono en tu pantalla de inicio, siempre a pantalla completa y sin la barra del navegador. No ocupa espacio extra.</p>
   <div class="fila2"><button class="btn" id="instSi" type="button">Instalar</button><button class="btn sec" id="instNo" type="button">Ahora no</button></div></div></div>
 <div id="mvp" class="oculto"><div class="mvpT"><small id="mvpS"></small><b id="mvpN"></b><div id="mvpC"></div><span id="mvpD"></span></div><em id="mvpJ"></em><button class="btn sec" id="mvpSaltar">Saltar</button></div>
@@ -752,7 +776,6 @@ body.raton .tb:not(#bTienda):not(#bPausa):not(#bTabla){display:none}
 #sinPlaca .ops{width:min(560px,92vw);max-height:86vh;overflow:auto;text-align:left}#sinPlaca p{margin:0;font-size:15px;color:var(--hueso)}#sinPlaca ol{margin:0;padding-left:22px;font-size:15px;display:flex;flex-direction:column;gap:5px}#sinPlaca .cod{display:flex;gap:8px}#sinPlaca .cod input{flex:1;min-width:0;background:#141A26;border:1px solid #2E3750;color:inherit;font:inherit;font-size:15px;padding:9px 12px}#filaPlaca{flex-wrap:wrap}#placaBtn{min-width:0;padding:7px 12px;font-size:14px}
 #salirBtn{flex:none;margin-left:8px;display:flex;align-items:center;justify-content:center;width:34px;height:32px;color:var(--gris);background:rgba(28,34,50,.7);box-shadow:inset 0 0 0 1px #2E3750}#salirBtn:hover{color:#E0786C;box-shadow:inset 0 0 0 1px rgba(212,87,74,.6)}#adios{background:#0F141D;gap:18px;z-index:200}#adios .pNom{font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:clamp(38px,9vw,72px);line-height:1;letter-spacing:.02em;color:var(--hueso)}#adios .pNom span{color:#F26A1B}#adios p{margin:0;font-size:16px;color:var(--gris)}#salir .ops{width:min(420px,90vw)}
 #pushInv .ops{width:min(460px,92vw)}#pushInv p{margin:0;font-size:15px;color:var(--hueso);text-align:left}
-#mudanza .ops{width:min(500px,92vw)}#mudanza p{margin:0 0 6px;font-size:15px;color:var(--hueso);text-align:left}#mudanza b{color:var(--brasa,#F26A1B)}
 #instInv .ops{width:min(460px,92vw)}#instInv p{margin:0;font-size:15px;color:var(--hueso);text-align:left}#instBtn{min-width:0;padding:7px 14px;font-size:14px}
 .rkCab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rkCab .seg{flex:1;min-width:220px}#rkInfo{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gris)}
 #rkLista{display:flex;flex-direction:column;gap:2px}.rk{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:rgba(28,34,50,.85);box-shadow:inset 0 0 0 1px var(--linea);padding:5px 10px;font-variant-numeric:tabular-nums}
@@ -1099,7 +1122,7 @@ body.editando #bAgarra,body.editando #bUsar,body.editando #cartel,body.editando 
 </style>
 <script src="hd.js?v=a9ab7d313c"></script>
 <script>
-const HZ_BUILD='202612291623'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612291639'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2752,8 +2775,8 @@ function tickTut(dt){const T=G.tut;if(!T)return;const b=ents.find(e=>!e.jugador)
 // Cada jugador remoto mueve y dispara su personaje en su teléfono; el anfitrión decide si los tiros pegan.
 const RED={sid:0,on:false,rol:null,ws:null,id:0,sala:'',publica:false,jug:[],ev:[],cola:[],asig:[],snapT:0,estT:0,cuenta:0,cfgAnt:null};
 const API=new URLSearchParams(location.search).get('api')||(/(^|\.)(gulf\.com\.py|thebnkrmedia\.com)$/.test(location.hostname)?location.origin+'/hz-api':'https://gulf.com.py/hz-api');
-// dirección pública del juego: en thebnkrmedia.com es /hz/, en el resto sigue gulf.com.py/fps/ hasta terminar la mudanza
-const SITIO=/(^|\.)thebnkrmedia\.com$/.test(location.hostname)?'https://www.thebnkrmedia.com/hz/':'https://gulf.com.py/fps/';
+// dirección pública del juego, la de los links de sala
+const SITIO='https://www.thebnkrmedia.com/hz/';
 const LINK_SALA=c=>SITIO+'?sala='+c;
 const CFG_RED=['hora','modo','mapa','porEquipo','metaRondas','tRonda','plataIni','metaDuelo','metaCarrera','dif','equipo'];
 function redEnviar(o){const w=RED.ws;if(w&&w.readyState===1)w.send(JSON.stringify(o))}
@@ -2952,12 +2975,6 @@ function pushPintar(){const c=$('avPush');if(!c)return;c.innerHTML='';const p=t=
   else if(!PUSH.sub){p('Recibí invitaciones, novedades y recordatorios aunque el juego esté cerrado.');c.append(avBtn('Activar avisos',false,pushActivar))}
   else{for(const[k,t]of[['inv','Invitaciones a salas'],['nov','Novedades del juego'],['dia','Recordatorios del día']]){const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');l.className='avChk';i.type='checkbox';i.checked=PUSH.pr[k]!==false;s.textContent=t;i.onchange=()=>{PUSH.pr[k]=i.checked;try{localStorage.setItem('hz.push',JSON.stringify(PUSH.pr))}catch(e){}pushMandar()};l.append(i,s);c.append(l)}c.append(avBtn('Desactivar avisos',true,pushDesactivar))}
   if(PUSH.msg)p(PUSH.msg);if(typeof tTodo==='function'&&idiomaL>=0)tTodo(c)}
-const MUDANZA=false,MUD_VER=/^gulf\.com\.py$/.test(location.hostname)&&(MUDANZA||new URLSearchParams(location.search).get('mudanza')==='1');let mudVisto=false;
-function mudAviso(){if(!MUD_VER||mudVisto||enJuego)return;if([...document.querySelectorAll('.capa')].some(c=>!c.classList.contains('oculto')&&c.id!=='menu')){setTimeout(mudAviso,1500);return}mudVisto=true;$('mudanza').classList.remove('oculto');if(typeof tTodo==='function'&&idiomaL>=0)tTodo($('mudanza'))}
-function mudIr(){const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(hz\.[A-Za-z]+|cerrojo\.cfg)$/.test(k)&&!/^hz\.(push|pushInv|instInv|hd|soft|softVisto)$/.test(k))d[k]=localStorage.getItem(k)}}catch(e){}
-  const b=new TextEncoder().encode(JSON.stringify(d));let t='';for(const c of b)t+=String.fromCharCode(c);const sala=new URLSearchParams(location.search).get('sala');
-  location.href='https://www.thebnkrmedia.com/hz/'+(sala?'?sala='+encodeURIComponent(sala):'')+'#mudanza='+btoa(t).replace(/\+/g,'-').replace(/\//g,'_')}
-$('mudNo').onclick=()=>{clic();$('mudanza').classList.add('oculto')};$('mudSi').onclick=()=>{clic();mudIr()};setTimeout(mudAviso,2500);
 function pushInvitar(){try{if(enJuego||!PUSH.ok||PUSH.sub||Notification.permission!=='default'||localStorage.getItem('hz.pushInv')||!sessionStorage.getItem('hz.jugo'))return;if([...document.querySelectorAll('.capa')].some(c=>!c.classList.contains('oculto')&&c.id!=='menu'))return;localStorage.setItem('hz.pushInv','1');$('pushInv').classList.remove('oculto');if(typeof tTodo==='function'&&idiomaL>=0)tTodo($('pushInv'))}catch(e){}}
 $('instBtn').onclick=instalarApp;$('instSi').onclick=instalarApp;$('instNo').onclick=()=>{clic();$('instInv').classList.add('oculto')};
 $('pushInvNo').onclick=()=>{clic();$('pushInv').classList.add('oculto')};$('pushInvSi').onclick=async()=>{$('pushInv').classList.add('oculto');await pushActivar();if(PUSH.sub)avisoProg('Avisos activados','',['Los podés ajustar desde la campanita'])};
