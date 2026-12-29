@@ -1,15 +1,9 @@
 {
- "build": "202612291736",
- "min": "202612291736",
- "titulo": "Locutor, cabina nueva y manos propias",
+ "build": "202612291748",
+ "min": "202612291748",
+ "titulo": "Títulos de bajas seguidas y logros",
  "notas": [
-  "Locutor en español: primera sangre, bajas seguidas, rondas y final de partida",
-  "La repetición del MVP sale siempre",
-  "Sumate a partidas en curso desde Online, y compartí el código de sala desde la tabla",
-  "Inventario en pantalla y aviso para plantar o desactivar",
-  "Cada personaje tiene sus propias manos en primera persona, y te ves reflejado en los charcos",
-  "Ciudad de México: avión nuevo por dentro y por fuera, con choque real",
-  "Espectador: Espacio cambia entre 3ª persona, 1ª persona y vista libre",
-  "Logros nuevos: Doble, Triple, Cuadra, Penta, Hexa y Masacre"
+  "Mostrá tus Dobles, Triples, Cuadras, Pentas, Hexas y Masacres como título, con cuántas veces los hiciste",
+  "También podés usar de título cualquier logro que ya tengas: se elige en Progreso"
  ]
 }
