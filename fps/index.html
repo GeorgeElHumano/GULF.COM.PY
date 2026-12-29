@@ -2985,7 +2985,9 @@ $('adiosVolver').onclick=()=>{enReposo=false;$('adios').classList.add('oculto');
 $('salaSalir').onclick=()=>{redCerrar();$('online').classList.remove('oculto');onEstado('')};
 $('salaEmpezar').onclick=()=>{clic();hostEmpezar()};
 $('salaCompartir').onclick=async()=>{const l=LINK_SALA(RED.sala);try{if(navigator.share){await navigator.share({title:'Hostile Zone',url:l});return}}catch(e){}try{await navigator.clipboard.writeText(l);$('salaEstado').textContent='Link copiado'}catch(e){$('salaEstado').textContent=l}};
-{const c=(new URLSearchParams(location.search).get('sala')||'').toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))setTimeout(()=>{$('portada').classList.add('oculto');$('online').classList.remove('oculto');redConectar(c,false)},2200)}
+{const c=(new URLSearchParams(location.search).get('sala')||'').toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))setTimeout(()=>{$('portada').classList.add('oculto');$('online').classList.remove('oculto');const f=()=>redConectar(c,false);
+  // sin cuenta: la invitación espera y se entra a la sala apenas crea la cuenta o inicia sesión
+  if(!CUENTA.tok){onEstado('Para jugar online necesitás una cuenta');if($('acceso').classList.contains('oculto'))abrirAcceso('online',f);else acDespues=f;return}f()},2200)}
 
 function casquillo(e){if(!PJ.listo||distCam(e.x,e.z)>14||armaDe(e).def.k==='cobre')return;const c=Math.cos(e.yaw),s=Math.sin(e.yaw),y=e===P?ojoDe(e)-.12:pies(e)+1.35;efectos.push({tipo:'casq',p:[e.x+c*.22+s*.32,y,e.z+s*.22-c*.32],v:[c*rnd(1,1.8),rnd(1.2,2),s*rnd(1,1.8)],r:Math.random()*6,t:1.6,esc:armaDe(e).def.cat==='Escopetas',cal:calDe(armaDe(e).def.k)});
   try{const ah=performance.now(),ps=pisoDe(e);if(ah-(casquillo.t||0)>70&&ps!=='pasto'&&ps!=='tierra'&&Math.random()<.75){casquillo.t=ah;const dd=e===P?0:distCam(e.x,e.z),esc=armaDe(e).def.cat==='Escopetas';tocar('casq'+(1+(Math.random()*3|0)),(e===P?.8:1)*volDist(dd,4),(esc?.7:1.55)+Math.random()*.35,e===P?undefined:e.x,e===P?undefined:e.z,0,.1+.25*AMBI,.5+Math.random()*.16)}}catch(_){}}
