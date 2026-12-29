@@ -1,5 +1,12 @@
 [
  {
+  "build": "202612291623",
+  "titulo": "Entrá directo a la sala de tu amigo",
+  "notas": [
+   "Si abrís un link de sala y todavía no tenés cuenta, entrás a la sala apenas la creás"
+  ]
+ },
+ {
   "build": "202612291406",
   "titulo": "Entrá desde cualquier navegador",
   "notas": [

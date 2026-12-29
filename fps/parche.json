@@ -1,9 +1,8 @@
 {
- "build": "202612291406",
+ "build": "202612291623",
  "min": "202612291307",
- "titulo": "Entrá desde cualquier navegador",
+ "titulo": "Entrá directo a la sala de tu amigo",
  "notas": [
-  "Con el celular parado podés girar y jugar, abrirlo en el navegador, instalarlo o copiar el link",
-  "Si tu celular no gira la pantalla, el juego se acomoda solo en horizontal"
+  "Si abrís un link de sala y todavía no tenés cuenta, entrás a la sala apenas la creás"
  ]
 }
