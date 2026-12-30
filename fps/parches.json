@@ -1,5 +1,16 @@
 [
  {
+  "build": "202612292303",
+  "titulo": "Última baja, podio y locutor en seis idiomas",
+  "notas": [
+   "Al terminar cualquier modo se ve la última baja; si fue a cuchillo, con cámara especial",
+   "Las repeticiones muestran la racha completa: dobles, cuádruples o las que sean",
+   "Podio de los tres mejores según KDA",
+   "Asistencias en la tabla: cuentan si le sacaste 25 o más de vida al que cayó",
+   "Locutor en inglés, alemán, italiano, chino y japonés"
+  ]
+ },
+ {
   "build": "202612292049",
   "titulo": "Locutor más fuerte",
   "notas": [
