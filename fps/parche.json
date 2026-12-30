@@ -1,9 +1,9 @@
 {
- "build": "202612301746",
+ "build": "202612301942",
  "min": "202612292303",
- "titulo": "Fotos nuevas de los mapas",
+ "titulo": "Tienda y Títulos nuevos",
  "notas": [
-  "Fotos nuevas de los 8 mapas en el menú, la carga y la votación",
-  "El juego abre más rápido"
+  "La Tienda muestra primero las skins: tocás una, ves cuántas Hostile Coins te faltan y las comprás ahí mismo",
+  "Títulos reemplaza a Progreso, con pestañas para Títulos, Desafíos, Logros, Ropa y Armas"
  ]
 }
