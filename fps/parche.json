@@ -1,9 +1,10 @@
 {
- "build": "202612300013",
+ "build": "202612301736",
  "min": "202612292303",
- "titulo": "Podio en 3D",
+ "titulo": "Menú más simple",
  "notas": [
-  "El podio ahora se ve en 3D dentro del mapa, con los tres mejores sobre sus bases",
-  "Las repeticiones del final de la partida se ven con la misma calidad que jugando"
+  "Menú nuevo con cinco botones: Inicio, Partida, Skins, Pase y Ajustes",
+  "Progreso, Ranking y Clanes se abren desde Inicio",
+  "Elegí tu título tocándolo en Inicio"
  ]
 }

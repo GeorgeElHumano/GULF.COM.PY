@@ -1,5 +1,14 @@
 [
  {
+  "build": "202612301736",
+  "titulo": "Menú más simple",
+  "notas": [
+   "Menú nuevo con cinco botones: Inicio, Partida, Skins, Pase y Ajustes",
+   "Progreso, Ranking y Clanes se abren desde Inicio",
+   "Elegí tu título tocándolo en Inicio"
+  ]
+ },
+ {
   "build": "202612300013",
   "titulo": "Podio en 3D",
   "notas": [
