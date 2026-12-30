@@ -238,13 +238,13 @@ html[lang^="zh"] body,html[lang^="zh"] button,html[lang^="zh"] input{font-family
           <div id="iniDia"></div>
           <div id="iniArma"></div>
         </div>
-        <div class="iniJug"><button id="vistaRiel" type="button" data-ir="panNueva"><canvas id="mapaRiel" width="640" height="400"></canvas><span id="rielNom"></span></button></div>
+        <div class="iniJug"><button id="vistaRiel" type="button" data-ir="panNueva"><canvas id="mapaRiel" width="960" height="600"></canvas><span id="rielNom"></span></button></div>
       </div>
     </div>
     <div class="pan oculto" id="panNueva">
       <div class="elige">
         <div class="mapas" id="mapas"></div>
-        <div class="vista"><canvas id="mapaGrande" width="640" height="400"></canvas><div><b id="vistaNom"></b><span id="vistaDesc"></span></div></div>
+        <div class="vista"><canvas id="mapaGrande" width="1280" height="800"></canvas><div><b id="vistaNom"></b><span id="vistaDesc"></span></div></div>
       </div>
       <div class="dosCol">
       <div class="fila"><span>Modo</span>
@@ -902,7 +902,7 @@ body:has(#fin:not(.oculto)) #logro{top:10px;bottom:auto}
 #finVoto{width:min(600px,96vw)}#finVotoT{font-size:12.5px;color:var(--gris);margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
 #finMapas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 #finMapas button{background:var(--tinta2);color:var(--hueso);border:0;box-shadow:inset 0 0 0 1px var(--linea);padding:4px 6px;font:inherit;font-size:12px;display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;overflow:hidden}
-#finMapas button.on{box-shadow:inset 0 0 0 2px #F26A1B}#finMapas b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#finMapas i{font-style:normal;color:#F26A1B;font-weight:700}#finMapas i:empty{display:none}
+#finMapas button{background:linear-gradient(rgba(12,16,24,.34),rgba(12,16,24,.62)),var(--f) center 42%/cover;min-height:clamp(28px,7.6vh,48px);text-shadow:0 1px 3px #000}#finMapas button.on{box-shadow:inset 0 0 0 2px #F26A1B}#finMapas b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#finMapas i{font-style:normal;color:#F26A1B;font-weight:700}#finMapas i:empty{display:none}
 </style>
 <style id="hzMarca">
 :root{--linea:#2E3750;--cinta:repeating-linear-gradient(-45deg,#F26A1B 0 12px,#141A26 12px 24px);--cintaS:repeating-linear-gradient(-45deg,#F26A1B 0 5px,#141A26 5px 10px)}
@@ -947,6 +947,8 @@ body:has(#fin:not(.oculto)) #logro{top:10px;bottom:auto}
 .pan h3{font-weight:800;font-size:17px;letter-spacing:.08em;color:var(--hueso)}
 #iniciar{font-weight:900;letter-spacing:.06em;border-radius:0;padding:11px 34px 11px 26px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 #vistaRiel{border-color:var(--linea)}
+@media (min-height:481px),(max-aspect-ratio:1/1){#panNueva .vista canvas{height:auto;aspect-ratio:16/10;max-height:62vh}.mapas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mapas .mapa{display:block;position:relative;padding:0;overflow:hidden;border-width:2px}.mapas .mapa canvas{width:100%;height:clamp(76px,11.6vh,150px);object-fit:cover}.mapas .mapa::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(12,16,24,.92))}.mapas .mapa b,.mapas .mapa em{position:absolute;left:9px;right:9px;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.7)}.mapas .mapa b{bottom:21px;font-size:18px;line-height:1.05}.mapas .mapa em{bottom:6px;font-size:12px;line-height:1.2;color:#d5dbe8}}
+.mapas .mapa canvas{object-position:50% 34%;filter:brightness(.88) saturate(.95);transition:filter .18s}.mapas .mapa[aria-pressed=true] canvas,.mapas .mapa:hover canvas,.mapas .mapa:focus-visible canvas{filter:none}.mapas .mapa[aria-pressed=true]{border-color:var(--ocre)}
 /* capas: equipo, atuendo, tienda, pausa y final */
 .capa{background:rgba(15,20,29,.94)}
 .capa h2{font-weight:900;font-size:34px;letter-spacing:.03em;display:flex;flex-direction:column;gap:7px}
@@ -1226,7 +1228,7 @@ html[lang^="zh"] :is(#navB b,#iniIr b,#navS button),html[lang="ja"] :is(#navB b,
 </style>
 <script src="hd.js?v=e7fe32cf45"></script>
 <script>
-const HZ_BUILD='202612301736'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202612301746'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2817,7 +2819,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function cargaFlash(){try{const k=cfg.mapa,c=$('carga');$('cargaNom').textContent=MAPAS[k].n;$('cargaSub').textContent=MAPAS[k].sub;$('cargaDesc').textContent=MAPAS[k].d;$('cargaTip').textContent=azar(CONSEJOS);c.style.backgroundImage=`url(${urlFoto(k)})`;c.classList.remove('oculto');tTodo(c);
   const b=$('cargaBarra');b.classList.remove('va');void b.offsetWidth;b.classList.add('va');clearTimeout(cargaFlash.h);cargaFlash.h=setTimeout(()=>c.classList.add('oculto'),1600)}catch(e){}}
 function finVotoPinta(seg){$('finVotoT').textContent=RED.on?trad('Votá el siguiente mapa')+(seg>0?' · '+Math.ceil(seg)+' s':''):trad('Elegí el siguiente mapa');
-  $('finMapas').innerHTML=MAPAS.map((m,i)=>'<button type="button" data-m="'+i+'"'+(FIN.mio===i?' class="on"':'')+'><b>'+String(trad(m.n)).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+'</b><i>'+(RED.on?(FIN.cnt[i]|0)||'':'')+'</i></button>').join('');finAbre()}
+  $('finMapas').innerHTML=MAPAS.map((m,i)=>'<button type="button" data-m="'+i+'" style="--f:url('+urlFotoS(i)+')"'+(FIN.mio===i?' class="on"':'')+'><b>'+String(trad(m.n)).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+'</b><i>'+(RED.on?(FIN.cnt[i]|0)||'':'')+'</i></button>').join('');finAbre()}
 function finVotoCuenta(){const c=MAPAS.map(()=>0);for(const id in FIN.votos)c[FIN.votos[id]]++;FIN.cnt=c;return c}
 function finVotoEmite(){if(RED.rol!=='host'||!FIN.abierta)return;const seg=Math.max(0,(FIN.hasta-performance.now())/1000),c=finVotoCuenta(),n=Object.keys(FIN.votos).length;
   if(seg<=0||n>=Math.max(1,RED.jug.length)){const mx=Math.max(...c),op=mx>0?c.map((q,i)=>q===mx?i:-1).filter(i=>i>=0):null,k=op?op[Math.random()*op.length|0]:finMapaAzar();redEv(['vot',0,c,k],1);finIr(k);return}
@@ -4099,23 +4101,19 @@ function seg(id,clave){const c=$(id);const pintar=()=>{for(const b of c.children
   c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[clave]=b.dataset.v;pintar();guardarCfg();aplicarCfg();clic()});pintar()}
 function aplicarCfg(){idiomaAplicar();if(V2&&HD.calV!==cfg.calidad){const p=HD.calV!==undefined;HD.calV=cfg.calidad;if(p)HD.cambiar()}document.documentElement.style.setProperty('--mira',cfg.mira);if(cfg.mira==='#ff3b30')document.documentElement.style.setProperty('--pego','#fff');else document.documentElement.style.removeProperty('--pego');if(fotos.length)resumir()}
 const fotos=[];
-function sacarFotos(){for(let k=0;k<MAPAS.length;k++){cargarMapa(k);const m=MAPAS[k],f=m.foto,c=document.createElement('canvas'),w=640,h=400;c.width=w;c.height=h;cv.width=w;cv.height=h;
-    if(V2){cam.x=f[0]*CELL;cam.z=f[1]*CELL;cam.y=f[2]+ghEn(cam.x,cam.z);cam.yaw=f[3];cam.pitch=f[4];cam.fov=.92;HD.foto=true;HD.antes(w,h)}
-    gl.viewport(0,0,w,h);gl.clearColor(CIELO[0],CIELO[1],CIELO[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(V2)HD.cielo(w/h);
-    gl.uniform3f(uFog,CIELO[0],CIELO[1],CIELO[2]);gl.uniformMatrix4fv(uVP,false,vpAct=mult(perspectiva(.92,w/h,.06,220),vista(f[0]*CELL,f[2]+ghEn(f[0]*CELL,f[1]*CELL),f[1]*CELL,f[3],f[4])));
-    gl.uniformMatrix4fv(uModel,false,IDENT);gl.uniform3f(uTint,1,1,1);usarMapa();gl.drawArrays(gl.TRIANGLES,0,nMapa);if(V2)HD.calcos();gl.disableVertexAttribArray(2);gl.vertexAttrib1f(2,0);usar(bufCubo);
-    for(const p of m.pose){const e=nuevoEnte('',p[3]);e.x=p[0]*CELL;e.z=p[1]*CELL;e.y=ghEn(e.x,e.z);e.yaw=p[2];e.inv[1]=inst('halcon');e.cur=1;e.foto=true;dibujarEnte(e)}if(V2){HD.oclusion();HD.fin();HD.foto=false}
-    const x=c.getContext('2d');x.drawImage(cv,0,0);
-    let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,V2?'rgba(255,206,140,.25)':'rgba(255,206,140,.55)');g.addColorStop(1,V2?'rgba(52,40,90,.3)':'rgba(52,40,90,.55)');x.globalCompositeOperation='soft-light';x.fillStyle=g;x.fillRect(0,0,w,h);
-    x.globalCompositeOperation='multiply';g=x.createRadialGradient(w/2,h*.46,h*.3,w/2,h/2,w*.68);g.addColorStop(0,'#fff');g.addColorStop(1,'#2b2740');x.fillStyle=g;x.fillRect(0,0,w,h);x.globalCompositeOperation='source-over';fotos[k]=c}}
+const FOTO_V='?v=1',urlFoto=k=>'tex/mapa'+k+'.webp'+FOTO_V,urlFotoS=k=>'tex/mapa'+k+'_s.webp'+FOTO_V;
+function fotoImg(k,gr){const f=fotos[k]||(fotos[k]={}),q=gr?'g':'s';if(!f[q]){const i=f[q]=new Image();i.decoding='async';i.onerror=()=>{if(!i.rt){i.rt=1;setTimeout(()=>{i.src=(gr?urlFoto(k):urlFotoS(k))+'&r=1'},1500)}};i.src=gr?urlFoto(k):urlFotoS(k)}return f[q]}
+// dibuja la foto del mapa en un lienzo: primero la chica, y la grande cuando llega
+function fotoEn(c,k,gr){c.dataset.k=k;const x=c.getContext('2d'),pone=i=>{if(+c.dataset.k===k){x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height)}},va=i=>i.complete&&i.naturalWidth?(pone(i),true):(i.addEventListener('load',()=>{if(i===fotos[k].g||!(gr&&fotos[k].g&&fotos[k].g.complete&&fotos[k].g.naturalWidth))pone(i)}),false);
+  if(!gr)return va(fotoImg(k));const g=fotoImg(k,true);if(!(g.complete&&g.naturalWidth))va(fotoImg(k));va(g)}
+function sacarFotos(){for(let k=0;k<MAPAS.length;k++)fotoImg(k)}
 function figura(c,col,eq){const re=PJ.retrato[(ATUENDOS[eq].find(a=>a.c===col)||{}).n];if(re){c.width=re.width;c.height=re.height;c.getContext('2d').drawImage(re,0,0);return}const x=c.getContext('2d'),q=EQ[eq],w=c.width,u=c.height/190;x.clearRect(0,0,w,c.height);const r=(cl,a,b,ww,hh)=>{x.fillStyle=rgb(cl);x.fillRect(w/2+a*u,b*u,ww*u,hh*u)};
   r(q.piernas,-22,104,19,80);r(q.piernas,3,104,19,80);r(col,-27,44,54,64);r(col.map(v=>v*.82),-41,46,13,50);r(col.map(v=>v*.82),28,46,13,50);
   r([.25,.27,.31],-13,14,26,28);r(q.gorro,-16,6,32,10);r([.2,.21,.24],18,78,44,9);r([.2,.21,.24],24,86,7,14)}
 const CONSEJOS=['Si sobrevivís la ronda, conservás tus armas y el chaleco.','Cada arma tiene su propio retroceso: tirá ráfagas cortas y bajá la mira para compensar.','Las marcas naranjas alrededor de la mira muestran de dónde te disparan.','Quieto se apunta mejor: moverte abre el disparo.','Un tiro a la cabeza vale por tres.','Perder varias rondas seguidas sube la plata que recibís.','Las pinzas desactivan la carga en la mitad del tiempo.','Los cajones tapan la vista: usalos para cruzar.'];
-const urls=[];function urlFoto(k){if(!urls[k])try{urls[k]=fotos[k].toDataURL('image/jpeg',.85)}catch(e){urls[k]=''}return urls[k]}
 function clic(){if(!tocar('seco',.45,1.5))sRuido(.012,3200,.035,2.5)}
 function sCompra(){if(!tocar('rec_escopeta',.8,.85))sRuido(.03,1800,.15,2)}
-function vistaMapa(){const k=cfg.mapa,m=MAPAS[k];$('mapaGrande').getContext('2d').drawImage(fotos[k],0,0);$('vistaNom').textContent=m.n+' · '+m.sub;$('mapaRiel').getContext('2d').drawImage(fotos[k],0,0);$('rielNom').textContent=m.n+' · '+m.sub;$('vistaDesc').textContent=m.d;$('fondo').style.backgroundImage=`url(${urlFoto(k)})`;resumir()}
+function vistaMapa(){const k=cfg.mapa,m=MAPAS[k];fotoEn($('mapaGrande'),k,true);$('vistaNom').textContent=m.n+' · '+m.sub;fotoEn($('mapaRiel'),k,true);$('rielNom').textContent=m.n+' · '+m.sub;$('vistaDesc').textContent=m.d;$('fondo').style.backgroundImage=`url(${urlFoto(k)})`;resumir()}
 const REGLAS={rondas:['Rondas','Los Hostile Ops plantan la carga en A o B y los Zone Ops la frenan. Se compra al inicio de cada ronda y no se reaparece hasta la siguiente.'],duelo:['Duelo','Dos equipos, armas libres y reaparición a los pocos segundos. Dura 5 minutos como máximo.'],
   carrera:['Carrera de armas','Todos contra todos. Cada baja te da el arma siguiente: gana quien completa las '+ORDEN_CARRERA.length+', y la última es el cuchillo.']};
 function pintarReglas(){const m=cfg.modo,t=m==='carrera';$('rNom').textContent=REGLAS[m][0];$('rDesc').textContent=REGLAS[m][1];$('rJug').textContent=t?'Jugadores en total':'Jugadores por equipo';
@@ -4146,7 +4144,7 @@ async function arrancar(d){if(d&&typeof d==='object')for(const k in cfg)if(k in 
   if(HD.soft){const f=$('filaPlaca'),b=document.createElement('button');b.className='btn sec';b.type='button';b.id='placaBtn';b.textContent='Cómo activarla';b.onclick=()=>placaAyuda();f.append(b)}if(PJ.anim)try{iniciarPJ()}catch(e){console.error(e);PJ.listo=false;gl.useProgram(prog)}if(V2){$('portTxt').textContent='Preparando los gráficos';await HD.precarga(HD.cal).catch(e=>console.warn('precarga',e));HD.compilar()}sacarFotos();if(PJ.listo){retratar();fotografiar()}cargarMapa(cfg.mapa);seg('segModo','modo');seg('segDif','dif');seg('segPorEq','porEquipo');seg('segMeta','metaRondas');seg('segTRonda','tRonda');seg('segPlata','plataIni');seg('segDuelo','metaDuelo');seg('segCarrera','metaCarrera');seg('segMira','mira');seg('segMano','mano');seg('segIdioma','idioma');seg('segCal','calidad');seg('segFps','fps');if(!V2)$('filaCal').classList.add('oculto');aplicarCfg();
   $('vol').value=cfg.vol;$('vol').oninput=e=>{cfg.vol=+e.target.value;guardarCfg()};$('mus').value=cfg.mus;$('mus').oninput=e=>{cfg.mus=+e.target.value;guardarCfg()};
   addEventListener('pointerdown',iniciarAudio,true);addEventListener('keydown',iniciarAudio,true);$('invertir').checked=!!cfg.invertir;$('invertir').onchange=e=>{cfg.invertir=e.target.checked;guardarCfg()};
-  const ms=$('mapas');MAPAS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapa';b.innerHTML=`<canvas width="320" height="200"></canvas><b>${m.n}</b><em>${m.sub}</em>`;b.firstChild.getContext('2d').drawImage(fotos[i],0,0,320,200);
+  const ms=$('mapas');MAPAS.forEach((m,i)=>{const b=document.createElement('button');b.className='mapa';b.innerHTML=`<canvas width="480" height="300"></canvas><b>${m.n}</b><em>${m.sub}</em>`;fotoEn(b.firstChild,i);
     b.setAttribute('aria-pressed',i===cfg.mapa);b.onclick=()=>{cfg.mapa=i;guardarCfg();for(const o of ms.children)o.setAttribute('aria-pressed',o===b);vistaMapa();clic()};ms.append(b)});
   $('portada').style.backgroundImage=`url(${urlFoto(0)})`;vistaMapa();
   const cerrarPortada=()=>$('portada').classList.add('oculto');$('portada').onclick=cerrarPortada;requestAnimationFrame(()=>{$('portBarra').firstElementChild.style.width='100%'});setTimeout(()=>{$('portTxt').textContent='Listo'},1300);setTimeout(cerrarPortada,1700);

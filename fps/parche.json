@@ -1,10 +1,9 @@
 {
- "build": "202612301736",
+ "build": "202612301746",
  "min": "202612292303",
- "titulo": "Menú más simple",
+ "titulo": "Fotos nuevas de los mapas",
  "notas": [
-  "Menú nuevo con cinco botones: Inicio, Partida, Skins, Pase y Ajustes",
-  "Progreso, Ranking y Clanes se abren desde Inicio",
-  "Elegí tu título tocándolo en Inicio"
+  "Fotos nuevas de los 8 mapas en el menú, la carga y la votación",
+  "El juego abre más rápido"
  ]
 }

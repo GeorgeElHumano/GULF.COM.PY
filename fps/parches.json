@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612301746",
+  "titulo": "Fotos nuevas de los mapas",
+  "notas": [
+   "Fotos nuevas de los 8 mapas en el menú, la carga y la votación",
+   "El juego abre más rápido"
+  ]
+ },
+ {
   "build": "202612301736",
   "titulo": "Menú más simple",
   "notas": [
