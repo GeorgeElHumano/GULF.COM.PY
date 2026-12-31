@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612311236",
+  "titulo": "Mejor postura con armas cortas",
+  "notas": [
+   "Las pistolas y los subfusiles cortos se sostienen con las dos manos, delante del pecho y a la altura de los ojos al apuntar",
+   "Postura nueva al correr, recargar y disparar con esas armas, en bots y jugadores"
+  ]
+ },
+ {
   "build": "202612311119",
   "titulo": "Invitá con tu soldado",
   "notas": [

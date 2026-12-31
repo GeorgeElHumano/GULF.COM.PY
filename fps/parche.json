@@ -1,9 +1,9 @@
 {
- "build": "202612311119",
- "min": "202612292303",
- "titulo": "Invitá con tu soldado",
+ "build": "202612311236",
+ "min": "202612311236",
+ "titulo": "Mejor postura con armas cortas",
  "notas": [
-  "Al compartir tu sala, WhatsApp muestra a tu soldado con tu nick, tu arma con más bajas y su skin",
-  "El link llega con un mensaje de invitación en tu idioma"
+  "Las pistolas y los subfusiles cortos se sostienen con las dos manos, delante del pecho y a la altura de los ojos al apuntar",
+  "Postura nueva al correr, recargar y disparar con esas armas, en bots y jugadores"
  ]
 }
