@@ -2877,8 +2877,8 @@ function htmlTablaVieja(){if(G.modo==='carrera')return'<div><div class="eqT">Car
   const fila=e=>`${nvB(e)}${e.jugador?'<b>Vos</b>':tagB(e)+e.nombre}: ${e.bajas} bajas${e.cabezas?' ('+e.cabezas+' a la cabeza)':''}, ${e.muertes} muertes${e.vivo||G.modo!=='rondas'?'':' · caído'}`;
   return['T','D'].map(q=>`<div><div class="${EQ[q].css}">${EQ[q].n}${G.modo==='carrera'?'':': '+(q==='T'?G.pT:G.pD)}</div>`+vivosTodos(q).sort((a,b)=>b.bajas-a.bajas).map(fila).join('<br>')+'</div>').join('')}
 let tablaVis=false;addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.closest&&t.closest('.tbCerrar')){e.preventDefault();e.stopPropagation();try{clic()}catch(x){}verTabla(false)}},true);
-async function compartirSala(b){const l=LINK_SALA(RED.sala),u=b&&b.querySelector('u')||b;try{if(navigator.share&&!document.body.classList.contains('raton')){await navigator.share({title:'Hostile Zone',text:'Hostile Zone · '+RED.sala,url:l});return}}catch(e){if(e&&e.name==='AbortError')return}
-  let ok=false;try{await navigator.clipboard.writeText(l);ok=true}catch(e){}if(u&&u.isConnected){const a=u.textContent;u.textContent=ok?'Link copiado':l;setTimeout(()=>{if(u.isConnected)u.textContent=a},2200)}}
+async function compartirSala(b){const l=LINK_SALA(RED.sala),u=b&&b.querySelector('u')||b;try{if(navigator.share&&!document.body.classList.contains('raton')){await navigator.share({title:'Hostile Zone',text:msjSala(),url:l});return}}catch(e){if(e&&e.name==='AbortError')return}
+  let ok=false;try{await navigator.clipboard.writeText(msjSala()+'\n'+l);ok=true}catch(e){}if(u&&u.isConnected){const a=u.textContent;u.textContent=ok?'Link copiado':l;setTimeout(()=>{if(u.isConnected)u.textContent=a},2200)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tbSala');if(b){e.preventDefault();e.stopPropagation();try{clic()}catch(x){}compartirSala(b)}},true);
 function verTabla(v){tablaVis=v&&enJuego;if(tablaVis)$('tabla').innerHTML='<button class="tbCerrar" type="button" aria-label="Cerrar">✕</button>'+htmlTabla();$('tabla').classList.toggle('oculto',!tablaVis)}
 function comprobarEliminados(){if(G.tut||RED.rol==='cliente')return;if(G.modo!=='rondas'||(G.fase!=='vivo'&&G.fase!=='puesta'))return;
@@ -2984,7 +2984,10 @@ const RED={sid:0,on:false,rol:null,ws:null,id:0,sala:'',publica:false,jug:[],ev:
 const API=new URLSearchParams(location.search).get('api')||(/(^|\.)(gulf\.com\.py|thebnkrmedia\.com)$/.test(location.hostname)?location.origin+'/hz-api':'https://gulf.com.py/hz-api');
 // dirección pública del juego, la de los links de sala
 const SITIO='https://www.thebnkrmedia.com/hz/';
-const LINK_SALA=c=>SITIO+'?sala='+c;
+// con cuenta, el link muestra en WhatsApp una tarjeta con el personaje y el nick de quien invita (hz-servidor/src/invitar.js): equipo + ropa + idioma
+const LINK_SALA=c=>{if(!CUENTA.tok||!CUENTA.u)return SITIO+'?sala='+c;const sk=skinPropia();return SITIO+'i/'+c+'/'+CUENTA.u+'/'+(cfg.equipo==='D'?'D':'T')+(sk||'abcd'[(cfg.atuendo|0)%4]||'a')+(INV_MSJ[cfg.idioma]?cfg.idioma:'es')};
+const INV_MSJ={es:'¡Hola! Soy {n} y te invito a jugar Hostile Zone 🎯',en:"Hi! I'm {n} and I'm inviting you to play Hostile Zone 🎯",de:'Hallo! Ich bin {n} und lade dich ein, Hostile Zone zu spielen 🎯',it:'Ciao! Sono {n} e ti invito a giocare a Hostile Zone 🎯',zh:'你好！我是 {n}，邀请你一起玩 Hostile Zone 🎯',ja:'やあ！{n} です。一緒に Hostile Zone で遊ぼう 🎯'};
+const msjSala=()=>(INV_MSJ[cfg.idioma]||INV_MSJ.es).replace('{n}',CUENTA.u||'Jugador');
 const CFG_RED=['hora','modo','mapa','porEquipo','metaRondas','tRonda','plataIni','metaDuelo','metaCarrera','dif','equipo'];
 function redEnviar(o){const w=RED.ws;if(w&&w.readyState===1)w.send(JSON.stringify(o))}
 // La sala arranca con el tamaño que eligió el anfitrión y crece de a dos lugares (uno por equipo) cuando entra más gente que lugares hay, hasta 14
@@ -3220,7 +3223,7 @@ $('salirSi').onclick=()=>{$('salir').classList.add('oculto');try{if(RED.on)redCe
 $('adiosVolver').onclick=()=>{enReposo=false;$('adios').classList.add('oculto');try{if(AC)AC.resume()}catch(e){}};
 $('salaSalir').onclick=()=>{redCerrar();$('online').classList.remove('oculto');onEstado('')};
 $('salaEmpezar').onclick=()=>{clic();hostEmpezar()};
-$('salaCompartir').onclick=async()=>{const l=LINK_SALA(RED.sala);try{if(navigator.share){await navigator.share({title:'Hostile Zone',url:l});return}}catch(e){}try{await navigator.clipboard.writeText(l);$('salaEstado').textContent='Link copiado'}catch(e){$('salaEstado').textContent=l}};
+$('salaCompartir').onclick=async()=>{const l=LINK_SALA(RED.sala);try{if(navigator.share){await navigator.share({title:'Hostile Zone',text:msjSala(),url:l});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(msjSala()+'\n'+l);$('salaEstado').textContent='Link copiado'}catch(e){$('salaEstado').textContent=l}};
 {const c=(new URLSearchParams(location.search).get('sala')||'').toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))setTimeout(()=>{$('portada').classList.add('oculto');$('online').classList.remove('oculto');const f=()=>redConectar(c,false);
   // sin cuenta: la invitación espera y se entra a la sala apenas crea la cuenta o inicia sesión
   if(!CUENTA.tok){onEstado('Para jugar online necesitás una cuenta');if($('acceso').classList.contains('oculto'))abrirAcceso('online',f);else acDespues=f;return}f()},2200)}
