@@ -1,5 +1,13 @@
 [
  {
+  "build": "202612311119",
+  "titulo": "Invitá con tu soldado",
+  "notas": [
+   "Al compartir tu sala, WhatsApp muestra a tu soldado con tu nick, tu arma con más bajas y su skin",
+   "El link llega con un mensaje de invitación en tu idioma"
+  ]
+ },
+ {
   "build": "202612310857",
   "titulo": "Regalo de enero: skin Miami",
   "notas": [
