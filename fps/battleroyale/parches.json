@@ -1,0 +1,343 @@
+[
+ {
+  "build": "202612300013",
+  "titulo": "Podio en 3D",
+  "notas": [
+   "El podio ahora se ve en 3D dentro del mapa, con los tres mejores sobre sus bases",
+   "Las repeticiones del final de la partida se ven con la misma calidad que jugando"
+  ]
+ },
+ {
+  "build": "202612292303",
+  "titulo": "Última baja, podio y locutor en seis idiomas",
+  "notas": [
+   "Al terminar cualquier modo se ve la última baja; si fue a cuchillo, con cámara especial",
+   "Las repeticiones muestran la racha completa: dobles, cuádruples o las que sean",
+   "Podio de los tres mejores según KDA",
+   "Asistencias en la tabla: cuentan si le sacaste 25 o más de vida al que cayó",
+   "Locutor en inglés, alemán, italiano, chino y japonés"
+  ]
+ },
+ {
+  "build": "202612292049",
+  "titulo": "Locutor más fuerte",
+  "notas": [
+   "La voz del locutor se escucha mejor entre los tiros"
+  ]
+ },
+ {
+  "build": "202612291748",
+  "titulo": "Títulos de bajas seguidas y logros",
+  "notas": [
+   "Mostrá tus Dobles, Triples, Cuadras, Pentas, Hexas y Masacres como título, con cuántas veces los hiciste",
+   "También podés usar de título cualquier logro que ya tengas: se elige en Progreso"
+  ]
+ },
+ {
+  "build": "202612291736",
+  "titulo": "Locutor, cabina nueva y manos propias",
+  "notas": [
+   "Locutor en español: primera sangre, bajas seguidas, rondas y final de partida",
+   "La repetición del MVP sale siempre",
+   "Sumate a partidas en curso desde Online, y compartí el código de sala desde la tabla",
+   "Inventario en pantalla y aviso para plantar o desactivar",
+   "Cada personaje tiene sus propias manos en primera persona, y te ves reflejado en los charcos",
+   "Ciudad de México: avión nuevo por dentro y por fuera, con choque real",
+   "Espectador: Espacio cambia entre 3ª persona, 1ª persona y vista libre",
+   "Logros nuevos: Doble, Triple, Cuadra, Penta, Hexa y Masacre"
+  ]
+ },
+ {
+  "build": "202612291639",
+  "titulo": "Nos mudamos a thebnkrmedia.com/hz",
+  "notas": [
+   "La dirección vieja te trae sola a la nueva, con tu progreso",
+   "Si tenías el ícono de la dirección vieja, volvé a agregarlo desde acá"
+  ]
+ },
+ {
+  "build": "202612291623",
+  "titulo": "Entrá directo a la sala de tu amigo",
+  "notas": [
+   "Si abrís un link de sala y todavía no tenés cuenta, entrás a la sala apenas la creás"
+  ]
+ },
+ {
+  "build": "202612291406",
+  "titulo": "Entrá desde cualquier navegador",
+  "notas": [
+   "Con el celular parado podés girar y jugar, abrirlo en el navegador, instalarlo o copiar el link",
+   "Si tu celular no gira la pantalla, el juego se acomoda solo en horizontal"
+  ]
+ },
+ {
+  "build": "202612291341",
+  "titulo": "Mucho más fluido en computadora",
+  "notas": [
+   "En computadoras con Windows la calidad alta corre mucho mejor, con la misma imagen",
+   "Los gráficos se preparan sin congelar la pantalla al entrar",
+   "Podés cambiar la calidad en plena partida sin que se trabe"
+  ]
+ },
+ {
+  "build": "202612291333",
+  "titulo": "Jugá desde TikTok e Instagram",
+  "notas": [
+   "Si abrís Hostile Zone dentro de TikTok, Instagram u otra app, el juego se acomoda solo en horizontal",
+   "Botones para abrirlo en el navegador, instalarlo en el celular o copiar el link"
+  ]
+ },
+ {
+  "build": "202612291307",
+  "titulo": "Salas online de hasta 14 jugadores",
+  "notas": [
+   "La sala online crece sola según la gente que entra, hasta 14 jugadores",
+   "El que entra a mitad de partida ahora aparece con su nombre, no con el del bot",
+   "Suena la música del juego en las repeticiones"
+  ]
+ },
+ {
+  "build": "202612291301",
+  "titulo": "Música en las repeticiones",
+  "notas": [
+   "La música del juego ahora suena en la repetición del MVP de la ronda y de la partida",
+   "Su volumen se cambia en Opciones, en «Volumen de la música»"
+  ]
+ },
+ {
+  "build": "202612290124",
+  "titulo": "Arreglo del menú en celulares",
+  "notas": [
+   "El nivel y el título de arma ya no se cortan abajo en el menú"
+  ]
+ },
+ {
+  "build": "202612290035",
+  "titulo": "Más rendimiento en teléfonos de gama baja",
+  "notas": [
+   "El juego corre más liviano: ahora solo dibuja la parte del mapa que estás mirando",
+   "Calidad liviana más rápida, y la definición se ajusta sola también con el tope de 30 cuadros"
+  ]
+ },
+ {
+  "build": "202612282306",
+  "titulo": "Tirar corriendo y arreglo de la mira telescópica",
+  "notas": [
+   "Ahora podés disparar mientras corrés, con peor puntería",
+   "Arreglo: la mira telescópica se quedaba y no dejaba tirar después de correr",
+   "Arreglo: la pantalla de fin de partida se cortaba arriba en algunos teléfonos"
+  ]
+ },
+ {
+  "build": "202612282220",
+  "titulo": "Armas con peso, portada nueva y más rendimiento",
+  "notas": [
+   "Las armas pesan: se mueven al girar, al caminar y con cada tiro, y podés inspeccionarlas (tecla V o tocando el contador de balas)",
+   "Portada nueva con tu soldado, tus desafíos y tu arma favorita",
+   "Botones táctiles nuevos y cruceta que se abre al moverte y se cierra al agacharte; color de mira rojo",
+   "Sonidos nuevos: pasos según el piso, casquillos y disparos con eco",
+   "Mejor rendimiento en calidad media y alta en celulares, y opción para ver los cuadros por segundo",
+   "Personajes mejorados: equipo, cara, mochila y capas",
+   "Cada zona de los mapas tiene su propio dibujo en el piso, y hay pasajes techados en Nápoles, Valparaíso y Río",
+   "Arreglos: caída bajo el mapa al cambiar de equipo, mira en carrera de armas, cuerpos que atravesaban paredes, inicio de sesión sin deslizar"
+  ]
+ },
+ {
+  "build": "202612280136",
+  "titulo": "Salas online más livianas",
+  "notas": [
+   "Las conexiones colgadas se cierran solas",
+   "Si estás solo en una sala, el juego ya no manda datos de más"
+  ]
+ },
+ {
+  "build": "202612280107",
+  "titulo": "Acción y efectos",
+  "notas": [
+   "Explosiones completas: fuego, polvo, pedazos, humo y mancha quemada, con sacudón de cámara (se apaga en Opciones)",
+   "Polvo al correr y al caer, y marcas de bala distintas en pared, madera, metal, piso y vidrio",
+   "Macetas, bolsas, cajas y tarimas se rompen; los vidrios se astillan; sonidos nuevos",
+   "Pasto hoja por hoja, pies que apoyan en escalones y telas movidas por ráfagas",
+   "Tabla: la tarjeta de título muestra el arma y el nombre"
+  ]
+ },
+ {
+  "build": "202612271426",
+  "titulo": "Gráficos nuevos y físicas de muerte",
+  "notas": [
+   "Árboles hoja por hoja que se mueven con el viento",
+   "Fachadas con más detalle, portones, ventanas tapiadas y afiches",
+   "Mesas, sillas y bicicletas en las calles",
+   "Los cuerpos reciben el empujón del tiro al caer, también en la repetición",
+   "Autos más redondos y bloques de piedra trabados en Egipto",
+   "Ropa con pliegues y manga con puño"
+  ]
+ },
+ {
+  "build": "202612271056",
+  "titulo": "Tienda en la web nueva",
+  "notas": [
+   "Ya se pueden comprar Hostile Coins en thebnkrmedia.com",
+   "Nuevo correo de ayuda: ayuda@thebnkrmedia.com"
+  ]
+ },
+ {
+  "build": "202612270133",
+  "titulo": "Mejoras internas",
+  "notas": [
+   "Mejoras en las estadísticas del juego"
+  ]
+ },
+ {
+  "build": "202612261814",
+  "titulo": "Elegí tu bando cuando quieras",
+  "notas": [
+   "Al pasar al siguiente mapa ves la pantalla de carga y elegís equipo",
+   "Online: cada jugador elige su bando en la sala y al terminar la partida",
+   "Nuevo botón Cambiar de equipo en el menú de pausa",
+   "Acomodar botones ahora muestra el juego real de fondo"
+  ]
+ },
+ {
+  "build": "202612260016",
+  "titulo": "Voces por radio y ajustes con tu cuenta",
+  "notas": [
+   "Los bots y la rueda de mensajes ahora tienen voz por radio, en los seis idiomas",
+   "Tus ajustes se guardan con tu cuenta y te siguen a cualquier aparato",
+   "Primera sangre, y el contador de bajas seguidas llega hasta 7",
+   "Antorchas y faroles iluminan en círculo",
+   "Los reflejos muestran las armas de los jugadores"
+  ]
+ },
+ {
+  "build": "202612252130",
+  "titulo": "Reflejos, luces de noche y bajas seguidas",
+  "notas": [
+   "Contador de bajas seguidas: doble, triple, cuádruple... si la siguiente llega en 4 segundos",
+   "Los vidrios de casas y autos reflejan el lugar y a los jugadores (calidad alta)",
+   "Faroles que iluminan de noche, charcos y antorchas en Egipto",
+   "Disparos con eco y reverberación según el lugar",
+   "Ropa más holgada y manos mejor agarradas al arma",
+   "Estelas de bala en la repetición y autos con más forma"
+  ]
+ },
+ {
+  "build": "202612242344",
+  "titulo": "Textos del menú",
+  "notas": [
+   "Los nombres de los mapas ya no se salen de su tarjeta en el teléfono",
+   "Categorías de la tienda y encabezados de la tabla entran completos en todos los idiomas"
+  ]
+ },
+ {
+  "build": "202612242055",
+  "titulo": "Fin de partida y hora del día",
+  "notas": [
+   "Al terminar una partida elegís: jugar de nuevo, votar el siguiente mapa o siguiente mapa al azar",
+   "En sala, la votación de mapa dura 15 segundos y gana el más votado",
+   "La pantalla de fin de partida entra entera, sin deslizar",
+   "Cada partida toca una hora distinta: mañana, mediodía, tarde, atardecer o noche"
+  ]
+ },
+ {
+  "build": "202612241944",
+  "titulo": "Clanes, pase de temporada y bots más astutos",
+  "notas": [
+   "Clanes: creá el tuyo con nombre, sigla y emblema, o entrá a uno",
+   "Ranking de clanes por la experiencia de la semana",
+   "Pase de temporada: la temporada 1 empieza el 1 de enero, con personaje y skin de arma exclusivos",
+   "Los bots se cubren contra cajas y paredes y pasan junto a los árboles",
+   "Menú más ordenado en el celular"
+  ]
+ },
+ {
+  "build": "202612241756",
+  "titulo": "Cuatro mapas nuevos y ciudades con identidad propia",
+  "notas": [
+   "Mapas nuevos: La Habana Vieja, Valparaíso, Río de Janeiro y Egipto",
+   "Cada ciudad tiene sus propias paredes, pisos y techos",
+   "Los mapas ya no terminan en el vacío: la ciudad sigue alrededor",
+   "Autos nuevos, avión de carga en Ciudad de México y más detalles de calle",
+   "Las salidas de los equipos ya no se ven entre sí al empezar",
+   "Arreglos de sombras y de superficies superpuestas"
+  ]
+ },
+ {
+  "build": "202612240312",
+  "titulo": "Personajes mejorados",
+  "notas": [
+   "Postura de pie natural con fusil y con pistola, y caminata con paso corto en vez de correr en cámara lenta",
+   "Se sacaron la mochila que asomaba como un ala y las correas que se estiraban; rodilleras y hombreras mejor ubicadas",
+   "Uniformes de fábrica con camuflaje nítido en calidad media y alta",
+   "La capa de la Corsaria ya no se abre hacia arriba"
+  ]
+ },
+ {
+  "build": "202612232034",
+  "titulo": "Cerrar la tabla en celulares",
+  "notas": [
+   "Botón ✕ para cerrar la tabla durante la partida en celulares",
+   "El título de arma ya no se corta en la tabla en pantallas angostas"
+  ]
+ },
+ {
+  "build": "202612232025",
+  "titulo": "Alt+Tab y códigos Alt",
+  "notas": [
+   "Alt+Tab vuelve a funcionar en pantalla completa",
+   "Los códigos con Alt (como Alt+64 para @) funcionan al escribir en un campo",
+   "Al volver al juego ya no quedan teclas trabadas"
+  ]
+ },
+ {
+  "build": "202612231748",
+  "titulo": "Repeticiones mejoradas",
+  "notas": [
+   "Borde de transmisión en la repetición del MVP, con cartel de cámara lenta y cámara de bala",
+   "La repetición muestra la mira y el zoom del MVP",
+   "Arreglos: doble imagen al morir, estelas que salen del arma y cuerpos que caen al piso",
+   "Tienda: los personajes se ven quietos y alternan entre el uniforme azul y el rojo"
+  ]
+ },
+ {
+  "build": "202612231500",
+  "titulo": "Títulos de arma",
+  "notas": [
+   "Títulos por bajas con cada arma, con el dibujo del arma y más animación cuanto más alto el título",
+   "Elegí en Progreso qué título mostrar junto a tu nombre",
+   "Tu título se ve en tu perfil, en la tabla, en la tarjeta de baja y en la repetición del MVP"
+  ]
+ },
+ {
+  "build": "202612231331",
+  "titulo": "MVP, títulos y balas de verdad",
+  "notas": [
+   "MVP al final de cada ronda y de la partida, con repetición en primera persona, cámara lenta y cámara de bala",
+   "Títulos de campeón semanal y mensual, y tarjetas de rango con diseño propio",
+   "Bots que disparan balas reales: cubrirte y agacharte ahora sirve",
+   "Las balas frenan en todo lo que se ve: árboles, toldos, balcones y techos",
+   "Cuchillo con tajo y estocada",
+   "Munición real según el calibre de cada arma",
+   "Skins de arma al azar por partida, zonas de impacto parejas y arreglos de recarga, disparo automático y radar"
+  ]
+ },
+ {
+  "build": "202612222037",
+  "titulo": "Tus skins compradas al elegir atuendo",
+  "notas": [
+   "Al elegir atuendo ahora también aparecen tus skins de personaje compradas",
+   "La que tenés puesta queda marcada y se elige con un toque"
+  ]
+ },
+ {
+  "build": "202612221551",
+  "titulo": "Ranking, avisos y salas más firmes",
+  "notas": [
+   "Ranking de niveles: mirá quién sube más rápido esta semana",
+   "Avisos al celular: invitaciones, novedades y desafíos del día",
+   "Salas online: ya no quedan jugadores fantasma ni anfitriones colgados",
+   "Carrera de armas de 12, 16 o 20 y protección al reaparecer",
+   "Pantalla completa en Android y opción de instalar el juego como app"
+  ]
+ }
+]

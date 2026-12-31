@@ -1,0 +1,9 @@
+{
+ "build": "202612300013",
+ "min": "202612292303",
+ "titulo": "Podio en 3D",
+ "notas": [
+  "El podio ahora se ve en 3D dentro del mapa, con los tres mejores sobre sus bases",
+  "Las repeticiones del final de la partida se ven con la misma calidad que jugando"
+ ]
+}

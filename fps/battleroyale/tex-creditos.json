@@ -1,0 +1,27 @@
+{
+ "licencia": "CC0 (creativecommons.org/publicdomain/zero/1.0)",
+ "fuente": "Poly Haven",
+ "texturas": {
+  "23": {
+   "nombre": "Rock Face 03",
+   "autor": "Dario Barresi, Rico Cilliers",
+   "url": "https://polyhaven.com/a/rock_face_03"
+  },
+  "24": {
+   "nombre": "Damp Sand",
+   "autor": "eye-candy.xyz",
+   "url": "https://polyhaven.com/a/damp_sand"
+  },
+  "25": {
+   "nombre": "Forest Ground 01",
+   "autor": "Rob Tuytel",
+   "url": "https://polyhaven.com/a/forrest_ground_01"
+  },
+  "26": {
+   "nombre": "Dirt Floor",
+   "autor": "eye-candy.xyz",
+   "url": "https://polyhaven.com/a/dirt_floor"
+  }
+ },
+ "hojas": "racimo de hojas dibujado para este juego"
+}
