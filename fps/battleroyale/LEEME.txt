@@ -1,0 +1,4 @@
+Hostile Zone Battle Royale: copia de PRUEBA, oculta (sin enlaces desde el sitio, con noindex).
+Se ve en www.thebnkrmedia.com/hz/battleroyale/
+No es parte del juego publicado: no usa cuentas, tienda ni servidor, y guarda sus datos con el prefijo "br.".
+No la toca hz-servidor/parche.sh. Se actualiza solo desde el chat del Battle Royale (hoja de ruta: claude/hoja-de-ruta-hz-battle-royale.md).
