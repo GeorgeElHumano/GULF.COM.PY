@@ -4,6 +4,7 @@
 import { EDAD_MIN, EDAD_COMPRA, TOPE_USD_30D, MOTIVOS, edadDe, nombreMalo } from './moderacion.js';
 import { PASE, PREMIOS, TEMPORADAS, REGALOS, nivelPase, sumarPuntos } from './pase.js';
 import { clanOp, clanBorrar, clanBaja, CLAN_MAX } from './clanes.js';
+import { invitar } from './invitar.js';
 import { metAnotar, metResumen, metTexto } from './metricas.js';
 
 const MAX_JUGADORES = 14;          // humanos por sala
@@ -51,6 +52,7 @@ const limpio = (t, n) => String(t || '').replace(/[<>&"'`\\\u0000-\u001f]/g, '')
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/hz/i/')) return invitar(req, env, url, cuenta, esNombreAdmin); // link de invitación con vista previa
     const ruta = url.pathname.replace(/^\/hz-api/, '');
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
 
@@ -953,6 +955,7 @@ export class Cuenta {
     }
     if (url.pathname === '/admin-borrar') { if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404); await st.deleteAll(); await st.put('borrada', Date.now()); return json({ ok: true }); }
     if (url.pathname === '/existe') return json({ ok: !!(await st.get('datos')) });
+    if (url.pathname === '/visible') { const d = await st.get('datos'); return json({ ok: !!d && !d.oculto && !(d.susp && (!d.susp.hasta || d.susp.hasta > Date.now())) }); } // solo desde el Worker: si su nombre se puede mostrar en una invitación
     if (url.pathname === '/acreditar') { // solo desde el webhook de Tebex o el panel de administración
       const d = await req.json();
       if (d.tx && await st.get('tx:' + d.tx)) return json({ ok: true, repetido: true });

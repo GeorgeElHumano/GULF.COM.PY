@@ -19,8 +19,12 @@
   // el juego le habla en gulf.com.py/hz-api; también queda en workers.dev para pruebas
   "routes": [
     { "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" },
-    { "pattern": "www.thebnkrmedia.com/hz-api/*", "zone_name": "thebnkrmedia.com" }
+    { "pattern": "www.thebnkrmedia.com/hz-api/*", "zone_name": "thebnkrmedia.com" },
+    // link de invitación a una sala, con vista previa para WhatsApp (src/invitar.js)
+    { "pattern": "www.thebnkrmedia.com/hz/i/*", "zone_name": "thebnkrmedia.com" }
   ],
+  // tarjetas de la invitación, ya dibujadas sin nick; solo las lee el Worker
+  "assets": { "directory": "./inv", "binding": "INV", "run_worker_first": true },
   "workers_dev": true,
   // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
   "vars": {
