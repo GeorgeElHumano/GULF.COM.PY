@@ -12,6 +12,8 @@ set -e
 cd "$(dirname "$0")/.."
 B=$(TZ=America/Asuncion date +%Y%m%d%H%M)
 T="$1"; shift || true
+# cada skin de personaje necesita su tarjeta de invitación (hz-servidor/inv, una por equipo). Sin eso el parche no se marca
+python3 hz-servidor/herramientas/faltan.py
 python3 - "$B" "$T" "$@" <<'PY'
 import json,re,sys,os
 b,t,notas=sys.argv[1],sys.argv[2],sys.argv[3:]
