@@ -5,6 +5,8 @@ export const PASE = { precio: 1000, porNivel: 1600, topeDia: 1000 };
 export const PREMIOS = [['t', 0], ['t', 1], ['c', 0], ['t', 2], ['p', 3], ['t', 3], ['c', 1], ['t', 4], ['x', 0], ['c', 2], ['t', 5], ['x', 1]];
 // Sin una entrada acá, ese mes no hay pase a la venta: cada temporada necesita su skin de arma y su personaje exclusivos nuevos (también en fps/index.html, TEMPS)
 export const TEMPORADAS = { '2027-01': { n: 1, exc: ['a_t_vanguardia', 'p_t_halcon'] } };
+// Regalos por mes (hora de Paraguay): la skin se entrega sola a la cuenta que juega una partida ese mes. No se vende ni entra en los cofres
+export const REGALOS = { '2027-01': { id: 'p_r_miami' } };
 export const nivelPase = pts => Math.min(PREMIOS.length, 1 + Math.floor((pts || 0) / PASE.porNivel));
 // suma a los puntos lo que se ganó de experiencia hoy, hasta el tope del día. Devuelve true si cambió algo
 export function sumarPuntos(t, dxp, hoy) {

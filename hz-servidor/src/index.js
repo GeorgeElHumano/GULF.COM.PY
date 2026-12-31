@@ -2,7 +2,7 @@
 // El anfitrión de cada sala corre la partida; el servidor reparte los mensajes, controla el ritmo y avisa entradas y salidas.
 
 import { EDAD_MIN, EDAD_COMPRA, TOPE_USD_30D, MOTIVOS, edadDe, nombreMalo } from './moderacion.js';
-import { PASE, PREMIOS, TEMPORADAS, nivelPase, sumarPuntos } from './pase.js';
+import { PASE, PREMIOS, TEMPORADAS, REGALOS, nivelPase, sumarPuntos } from './pase.js';
 import { clanOp, clanBorrar, clanBaja, CLAN_MAX } from './clanes.js';
 import { metAnotar, metResumen, metTexto } from './metricas.js';
 
@@ -513,6 +513,7 @@ export class Registro {
     if (url.pathname === '/rep-limpiar') { // los reportes se guardan 12 meses
       const m = await st.list({ prefix: 'rep:', end: 'rep:' + String(Date.now() - 365 * 864e5).padStart(14, '0'), limit: 100 }); for (const k of m.keys()) await st.delete(k); return json({ ok: true, n: m.size });
     }
+    if (url.pathname === '/regalo-num') { const k = 'rgn:' + String((await req.json()).id || ''), n = ((await st.get(k)) | 0) + 1; await st.put(k, n); return json({ ok: true, n }); } // número de orden de cada regalo entregado
     if (url.pathname === '/push-clave') return json({ ok: true, pub: (await this.vapid()).pub });
     if (url.pathname === '/push-alta') {
       const d = await req.json(), k = (await sha256hex(d.ep)).slice(0, 32), v0 = await st.get('ps:' + k);
@@ -1040,7 +1041,7 @@ export class Cuenta {
       if (d.silenciar) { const s = (await st.get('sil')) || []; if (!s.includes(d.de)) { s.push(d.de); await st.put('sil', s.slice(-100)); } }
       return json({ ok: true });
     }
-    if (url.pathname === '/billetera') { const b = (await st.get('bill')) || { c: 0, p: {} }; return json({ ok: true, creditos: b.c, premium: Object.keys(b.p) }); }
+    if (url.pathname === '/billetera') { const b = (await st.get('bill')) || { c: 0, p: {} }, dd = await st.get('datos'); return json({ ok: true, creditos: b.c, premium: Object.keys(b.p), rg: (dd && dd.rg) || {} }); }
     if (url.pathname === '/comprar') {
       const { item } = await req.json(); const precio = PREMIUM[item];
       if (!precio) return json({ error: 'no existe' }, 400);
@@ -1084,8 +1085,14 @@ export class Cuenta {
         if (pe.pj > 0 || d.dia !== hoy) { d.dia = hoy; this.state.waitUntil(anotar(this.env, { tipo: 'juego', u: d.usuario, pj: pe.pj, bt: pe.bt, xp: v.prog.xp | 0, oc: !!d.oculto || (!esNombreAdmin(this.env, d.usuario) && !!nombreMalo(d.usuario)) })); pe.pj = 0; pe.bt = 0; }
         d.pe = pe; }
       { const mk = mesPY(ahora); if (TEMPORADAS[mk] && d.prog) { const t = (await st.get('tmp:' + mk)) || {}; if (sumarPuntos(t, (v.prog.xp | 0) - (d.prog.xp | 0), diaPY(ahora))) { await st.put('tmp:' + mk, t); await this.tempDar(mk, t); } } }
+      let regalo = null; // regalo del mes: la primera partida jugada con la cuenta entrega la skin, con su número de orden
+      { const R = REGALOS[mesPY(ahora)];
+        if (R && v.prog.pj > ((d.prog || {}).pj | 0)) { const b = (await st.get('bill')) || { c: 0, p: {} };
+          if (!b.p[R.id]) { let n = 0; try { n = (await (await registro(this.env).fetch(new Request('https://registro/regalo-num', { method: 'POST', body: JSON.stringify({ id: R.id }) }))).json()).n | 0; } catch (e) {}
+            b.p[R.id] = ahora; await st.put('bill', b); (d.rg = d.rg || {})[R.id] = n; regalo = { id: R.id, n };
+            const h = (await st.get('movs')) || []; h.unshift({ t: ahora, n: 0, m: 'regalo ' + R.id }); await st.put('movs', h.slice(0, 50)); } } }
       d.prog = v.prog; d.pm = Math.max(0, bolsa - v.usado); d.act = ahora; await st.put('datos', d);
-      return json({ ok: true, ajustado: v.ajustado });
+      return json(regalo ? { ok: true, ajustado: v.ajustado, regalo } : { ok: true, ajustado: v.ajustado });
     }
     return json({ error: 'no encontrado' }, 404);
   }
