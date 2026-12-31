@@ -13,7 +13,8 @@ def franjas(d,y,h,x0=0,x1=W):
   d.rectangle([x0,y,x1,y+h],fill=TI)
   for x in range(-h,W+h,52):d.polygon([(x,y+h),(x+h,y),(x+h+26,y),(x+26,y+h)],fill=OC)
 mapa=Image.open(REPO+'fps/tex/mapa3.webp').convert('RGB')
-def base(k):
+PX=680  # desde acá hasta la derecha: la parte del soldado, la que arma el juego
+def base(k,solo=False):
   eq=k[0];S=2
   m=mapa.resize((int(mapa.width*(H/mapa.height)*1.1),int(H*1.1)),Image.LANCZOS);im=Image.new('RGB',(W,H),PL)
   m=m.crop((m.width-700,20,m.width,20+H)).filter(ImageFilter.GaussianBlur(5));a=np.asarray(m).astype(float)/255
@@ -24,12 +25,15 @@ def base(k):
   L=Image.new('RGBA',(W*S,H*S),(0,0,0,0));d=ImageDraw.Draw(L);x0,x1=780,690
   d.polygon([(0,0),((x0+10)*S,0),((x1+10)*S,H*S),(0,H*S)],fill=OC+(255,));d.polygon([(0,0),(x0*S,0),(x1*S,H*S),(0,H*S)],fill=PL+(255,))
   L=L.resize((W,H),Image.LANCZOS);im.paste(L,(0,0),L)
-  # personaje: la cabeza siempre a la misma altura, cortado a la altura del muslo
-  p=Image.open(f'/home/claude/w/ret/{key[k]}.png');bb=p.getbbox();z=1.0
-  alto=1100-bb[1];z=min(1.02,860/alto);p=p.resize((int(1100*z),int(1100*z)),Image.LANCZOS)
-  px=int(985-500*z);py=int(38-bb[1]*z);sh=Image.new('RGBA',p.size,(0,0,0,0));sh.putalpha(p.getchannel('A').filter(ImageFilter.GaussianBlur(16)).point(lambda v:int(v*.55)))
-  c=Image.new('RGBA',(W,H),(0,0,0,0));c.alpha_composite(sh,(px+10,max(0,py+8)),(0,max(0,-py-8))) if 0 else c.paste(sh,(px+10,py+10));c2=Image.new('RGBA',(W,H),(0,0,0,0));c2.paste(p,(px,py))
-  im=im.convert('RGBA');im.alpha_composite(c);im.alpha_composite(c2);d=ImageDraw.Draw(im)
+  if not solo:
+    # personaje: la cabeza siempre a la misma altura, cortado a la altura del muslo
+    p=Image.open(f'/home/claude/w/ret/{key[k]}.png');bb=p.getbbox();z=1.0
+    alto=1100-bb[1];z=min(1.02,860/alto);p=p.resize((int(1100*z),int(1100*z)),Image.LANCZOS)
+    px=int(985-500*z);py=int(38-bb[1]*z);sh=Image.new('RGBA',p.size,(0,0,0,0));sh.putalpha(p.getchannel('A').filter(ImageFilter.GaussianBlur(16)).point(lambda v:int(v*.55)))
+    c=Image.new('RGBA',(W,H),(0,0,0,0));c.alpha_composite(sh,(px+10,max(0,py+8)),(0,max(0,-py-8))) if 0 else c.paste(sh,(px+10,py+10));c2=Image.new('RGBA',(W,H),(0,0,0,0));c2.paste(p,(px,py))
+  im=im.convert('RGBA')
+  if not solo:im.alpha_composite(c);im.alpha_composite(c2)
+  d=ImageDraw.Draw(im)
   # marca, fija
   ic=Image.open(REPO+'fps/icono-512.png').convert('RGB').resize((104,104),Image.LANCZOS);im.paste(ic,(56,64))
   d.text((52,508),'HOSTILE ZONE',font=fs(900,92),fill=HU,anchor='ls')
@@ -68,6 +72,10 @@ for q in'TD':
 if __name__=='__main__':
   m=hoja();m.update(caja=[NX//8,NY//8,NW//8,NH//8],frase=[TX//8,TY//8,TW//8,TH//8],ancho=W8//8,altoT=H8//8)
   open(REPO+'hz-servidor/src/letras.js','w').write('// Generado junto con inv/*.jpg: dónde está cada letra en inv/letras.jpg, en bloques de 8 px [x, y, ancho]\nexport const LETRAS = '+json.dumps(m,separators=(',',':'))+';\n')
+  # fondo de la parte del soldado: el juego lo usa de fondo y de molde (mismas tablas JPEG) para armar la foto con el arma del jugador
+  for q in'TD':
+    f=REPO+f'fps/tex/inv{q}.jpg';base(q+'a',True).crop((PX,0,W8,H8)).save(f,**Q)
+  open(OUT+'panel.jpg','wb').write(open(REPO+'fps/tex/invT.jpg','rb').read())
   ks=sys.argv[1].split(',') if len(sys.argv)>1 else list(key)
   for k in ks:
     if not os.path.exists(f'/home/claude/w/ret/{key[k]}.png'):print('sin',k);continue

@@ -4,7 +4,7 @@
 import { EDAD_MIN, EDAD_COMPRA, TOPE_USD_30D, MOTIVOS, edadDe, nombreMalo } from './moderacion.js';
 import { PASE, PREMIOS, TEMPORADAS, REGALOS, nivelPase, sumarPuntos } from './pase.js';
 import { clanOp, clanBorrar, clanBaja, CLAN_MAX } from './clanes.js';
-import { invitar } from './invitar.js';
+import { invitar, pintar, fotoOk, FOTO_MAX } from './invitar.js';
 import { metAnotar, metResumen, metTexto } from './metricas.js';
 
 const MAX_JUGADORES = 14;          // humanos por sala
@@ -151,6 +151,14 @@ export default {
       if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return json({ error: 'usuario inválido' }, 400);
       if (clave.length < 4 || clave.length > 64) return json({ error: 'contraseña inválida' }, 400);
       return cuenta(env, usuario).fetch(new Request('https://cuenta/entrar', { method: 'POST', body: JSON.stringify({ usuario, clave, nac: String(d.nac || ''), acepta: d.acepta === true, admin: esNombreAdmin(env, usuario) }) }));
+    }
+    // foto del soldado para la invitación: la arma el juego, y solo se acepta con el molde exacto de la tarjeta
+    if (ruta === '/cuenta/tarjeta' && req.method === 'POST') {
+      const usuario = String(url.searchParams.get('u') || '').toLowerCase(), h = String(url.searchParams.get('h') || '');
+      if (!/^[a-z0-9_.]{3,16}$/.test(usuario) || !/^[a-z0-9]{1,8}$/.test(h)) return json({ error: 'usuario inválido' }, 400);
+      if (+(req.headers.get('Content-Length') || 0) > FOTO_MAX) return json({ error: 'demasiado grande' }, 413);
+      const b = new Uint8Array(await req.arrayBuffer()); if (!(await fotoOk(env, b))) return json({ error: 'imagen inválida' }, 400);
+      return cuenta(env, usuario).fetch(new Request('https://cuenta/tarjeta?h=' + h, { method: 'POST', headers: { 'x-tok': (req.headers.get('Authorization') || '').replace(/^Bearer /, '') }, body: b }));
     }
     if (SEGURIDAD.includes(ruta)) return seguridad(ruta, req, env, url, ctx);
     if (ruta === '/cuenta/progreso') {
@@ -955,7 +963,11 @@ export class Cuenta {
     }
     if (url.pathname === '/admin-borrar') { if (!(await st.get('datos'))) return json({ error: 'no existe' }, 404); await st.deleteAll(); await st.put('borrada', Date.now()); return json({ ok: true }); }
     if (url.pathname === '/existe') return json({ ok: !!(await st.get('datos')) });
-    if (url.pathname === '/visible') { const d = await st.get('datos'); return json({ ok: !!d && !d.oculto && !(d.susp && (!d.susp.hasta || d.susp.hasta > Date.now())) }); } // solo desde el Worker: si su nombre se puede mostrar en una invitación
+    if (url.pathname === '/visible' || url.pathname === '/invitacion') { // solo desde el Worker: si su nombre se puede mostrar en una invitación, y la imagen con su soldado
+      const d = await st.get('datos'), ve = !!d && !d.oculto && !(d.susp && (!d.susp.hasta || d.susp.hasta > Date.now()));
+      if (url.pathname === '/visible') return new Response(null, { status: ve ? 200 : 404 });
+      const u = ve && url.searchParams.get('u'); return pintar(this.env, url.searchParams.get('k') || '', u || 'jugador', u ? await st.get('tarjeta') : null);
+    }
     if (url.pathname === '/acreditar') { // solo desde el webhook de Tebex o el panel de administración
       const d = await req.json();
       if (d.tx && await st.get('tx:' + d.tx)) return json({ ok: true, repetido: true });
@@ -983,6 +995,11 @@ export class Cuenta {
     }
     if (url.pathname === '/verificar') return json({ ok: await this.tokenOk(req.headers.get('x-tok')) });
     if (!(await this.tokenOk(req.headers.get('x-tok')))) return json({ error: 'sesión vencida' }, 401);
+    if (url.pathname === '/tarjeta') { // una sola por cuenta, la última; hasta 40 por día
+      const d = await st.get('datos'), ahora = Date.now(), v = await st.get('tarjeta'), n = v && ahora - v.d < 864e5 ? v.n + 1 : 1; if (!d || d.oculto) return json({ error: 'nombre' }, 403);
+      if (n > 40) return json({ error: 'esperá' }, 429);
+      await st.put('tarjeta', { h: url.searchParams.get('h'), b: new Uint8Array(await req.arrayBuffer()), n, d: n === 1 ? ahora : v.d }); return json({ ok: true });
+    }
     if (url.pathname === '/edad') {
       const { nac, acepta } = await req.json(), d = await st.get('datos'); if (!d) return json({ error: 'no existe' }, 404);
       if (d.nac) return json({ ok: true, ya: true }); // se declara una sola vez; para corregirla, un administrador

@@ -20,4 +20,9 @@ Para un arreglo chico que no hace falta forzar: `OPCIONAL=1 sh hz-servidor/parch
 
 ## Invitación por WhatsApp
 
-El link de una sala es `www.thebnkrmedia.com/hz/i/SALA/usuario/T48es` (equipo + skin + idioma). `src/invitar.js` responde la vista previa y la imagen con el personaje y el nick, y manda al juego con `?sala=`. Las tarjetas están en `inv/` (una por skin y equipo). Al sumar una skin: `python3 herramientas/ret.py T_<pid>,D_<pid>` y `python3 herramientas/tarj.py T<número>,D<número>` (las rutas de trabajo están arriba en cada archivo). Si falta la tarjeta, sale con la ropa básica.
+El link de una sala es `www.thebnkrmedia.com/hz/i/SALA/usuario/T48es-abc123` (equipo + skin + idioma + foto). `src/invitar.js` responde la vista previa y la imagen con el soldado y el nick, y manda al juego con `?sala=`.
+
+- **La foto** la saca el juego al entrar a una sala (`invTarj` en `fps/index.html`): el soldado con el arma de más bajas y la skin puesta en esa arma. Se guarda una por cuenta. Las skins nuevas de arma salen solas.
+- **Las tarjetas de `inv/`** (una por skin de personaje y equipo) son el respaldo, por si la foto no llegó a subir.
+
+**Regla: cada skin de personaje nueva se entrega con su tarjeta de invitación.** `python3 herramientas/ret.py T_<pid>,D_<pid>` y después `python3 herramientas/tarj.py T<número>,D<número>` (las rutas de trabajo están arriba en cada archivo). `parche.sh` no marca el parche si falta alguna.
