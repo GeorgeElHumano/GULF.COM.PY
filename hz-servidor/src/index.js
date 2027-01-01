@@ -348,7 +348,7 @@ async function pagar(env, usuario, pack, req) {
   // thebnkrmedia.com cobra solo con TIENDA_BNKR = "1" en wrangler.jsonc (aceptada por Tebex el 27/12/2026)
   const nueva = /(^|\.)thebnkrmedia\.com$/.test(new URL(req.url).hostname);
   if (nueva && env.TIENDA_BNKR !== '1') return json({ error: 'tienda no configurada' }, 503);
-  const vuelta = (nueva ? 'https://www.thebnkrmedia.com/hz/' : 'https://gulf.com.py/fps/') + '?compra=';
+  const vuelta = 'https://www.thebnkrmedia.com/hz/?compra=';
   const ip = req.headers.get('CF-Connecting-IP') || '';
   const custom = { usuario, pack };
   const r1 = await fetch(`https://headless.tebex.io/api/accounts/${env.TEBEX_TOKEN}/baskets`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },

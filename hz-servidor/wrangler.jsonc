@@ -16,9 +16,8 @@
     { "tag": "v2", "new_sqlite_classes": ["Cuenta"] },
     { "tag": "v3", "new_sqlite_classes": ["Registro"] }
   ],
-  // el juego le habla en gulf.com.py/hz-api; también queda en workers.dev para pruebas
+  // el juego le habla en www.thebnkrmedia.com/hz-api; también queda en workers.dev para pruebas. gulf.com.py/hz-api se cerró el 1/1/2027
   "routes": [
-    { "pattern": "gulf.com.py/hz-api/*", "zone_name": "gulf.com.py" },
     { "pattern": "www.thebnkrmedia.com/hz-api/*", "zone_name": "thebnkrmedia.com" },
     // link de invitación a una sala, con vista previa para WhatsApp (src/invitar.js)
     { "pattern": "www.thebnkrmedia.com/hz/i/*", "zone_name": "thebnkrmedia.com" }
@@ -26,7 +25,7 @@
   // tarjetas de la invitación, ya dibujadas sin nick; solo las lee el Worker
   "assets": { "directory": "./inv", "binding": "INV", "run_worker_first": true },
   "workers_dev": true,
-  // usuarios del juego que pueden entrar al panel gulf.com.py/hz-api/admin (separados por coma)
+  // usuarios del juego que pueden entrar al panel www.thebnkrmedia.com/hz-api/admin (separados por coma)
   "vars": {
     "ADMINS": "georgeelhumano",
     // compras desde thebnkrmedia.com: "0" cerradas, "1" abiertas (Tebex aceptó la dirección el 27/12/2026)

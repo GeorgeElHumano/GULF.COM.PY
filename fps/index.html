@@ -3037,7 +3037,7 @@ function edCierre(sig){if(!ED.on||CUENTA.tok||ED.of)return sig();ED.of=1;const r
 // El anfitrión corre la partida (bots, rondas, daño) y manda el estado 15 veces por segundo.
 // Cada jugador remoto mueve y dispara su personaje en su teléfono; el anfitrión decide si los tiros pegan.
 const RED={sid:0,on:false,rol:null,ws:null,id:0,sala:'',publica:false,jug:[],ev:[],cola:[],asig:[],snapT:0,estT:0,cuenta:0,cfgAnt:null};
-const API=new URLSearchParams(location.search).get('api')||(/(^|\.)(gulf\.com\.py|thebnkrmedia\.com)$/.test(location.hostname)?location.origin+'/hz-api':'https://gulf.com.py/hz-api');
+const API=new URLSearchParams(location.search).get('api')||(/(^|\.)thebnkrmedia\.com$/.test(location.hostname)?location.origin+'/hz-api':'https://www.thebnkrmedia.com/hz-api');
 // dirección pública del juego, la de los links de sala
 const SITIO='https://www.thebnkrmedia.com/hz/';
 // con cuenta, el link muestra en WhatsApp una tarjeta con el soldado y el nick de quien invita (hz-servidor/src/invitar.js): equipo + ropa + idioma + foto
