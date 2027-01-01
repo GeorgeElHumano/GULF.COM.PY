@@ -1,5 +1,13 @@
 [
  {
+  "build": "202701011250",
+  "titulo": "Jugá al instante",
+  "notas": [
+   "Toda persona nueva empieza directo en una Carrera de 12 armas, sin pasar por el menú",
+   "Botón «Ya tengo cuenta» para entrar desde otro teléfono"
+  ]
+ },
+ {
   "build": "202701011222",
   "titulo": "Entrá y jugá al instante",
   "notas": [

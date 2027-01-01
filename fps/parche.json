@@ -1,9 +1,9 @@
 {
- "build": "202701011222",
+ "build": "202701011250",
  "min": "202612311236",
- "titulo": "Entrá y jugá al instante",
+ "titulo": "Jugá al instante",
  "notas": [
-  "Quien llega desde las redes empieza directo en una Carrera de 12 armas contra bots, con ayudas cortas",
-  "Al terminar esa primera partida podés crear tu cuenta y llevarte la skin Miami (todo enero)"
+  "Toda persona nueva empieza directo en una Carrera de 12 armas, sin pasar por el menú",
+  "Botón «Ya tengo cuenta» para entrar desde otro teléfono"
  ]
 }
