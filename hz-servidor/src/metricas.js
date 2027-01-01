@@ -31,16 +31,19 @@ const cta = (S, x) => ({ sinC: S[x + 'djs'] | 0, conC: S[x + 'djc'] | 0, iniSin:
 async function traer(st, l) { const M = new Map(); for (let i = 0; i < l.length; i += 100) for (const [k, v] of await st.get(l.slice(i, i + 100))) M.set(k, v); return M; }
 // períodos que terminan ayer (días completos), cada uno con el período anterior para comparar
 export async function metResumen(st, altasDe, ahora = Date.now()) {
-  const d = i => diaDe(ahora - i * 864e5), l = [...Array(62).keys()].map(d), ls = [...Array(100).keys()].map(d);
+  // desde siempre: del primer día con algún dato (métricas, ventas o cuentas) hasta hoy
+  const d = i => diaDe(ahora - i * 864e5), uno1 = async p => { for (const k of (await st.list({ prefix: p, limit: 1 })).keys()) return k.slice(p.length); };
+  const pri = [await uno1('met:'), await uno1('dia:'), ...Object.keys(altasDe)].filter(x => x >= '2026-12-01').sort()[0] || d(0), N = Math.max(1, Math.round((Date.parse(d(0)) - Date.parse(pri)) / 864e5) + 1);
+  const l = [...Array(Math.max(62, N)).keys()].map(d), ls = [...Array(Math.max(100, N + 31)).keys()].map(d);
   const M = await traer(st, l.map(x => 'met:' + x)), V = await traer(st, l.map(x => 'dia:' + x)), Rr = await traer(st, ls.map(x => 'ret:' + x));
   const uno = (i0, n) => { // de i0 días atrás hacia el pasado, n días
     const S = {}, G = {}; for (let i = i0; i < i0 + n; i++) { for (const [k, v] of Object.entries(M.get('met:' + d(i)) || {})) S[k] = (S[k] || 0) + v; const q = V.get('dia:' + d(i)) || {}; for (const c of ['usd', 'pj']) G[c] = (G[c] || 0) + (+q[c] || 0); G.altas = (G.altas || 0) + (altasDe[d(i)] || 0); }
-    const ret = q => { let a = 0, b = 0; for (let i = i0; i < i0 + n; i++) { const C = Rr.get('ret:' + d(i + q)); if (C && C[0]) { a += C[0]; b += Math.min(C[0], C[q] || 0); } } return a ? { n: a, v: b, p: b / a } : null; };
+    const ret = q => { let a = 0, b = 0; for (let i = Math.max(1, i0); i < i0 + n; i++) { const C = Rr.get('ret:' + d(i + q)); if (C && C[0]) { a += C[0]; b += Math.min(C[0], C[q] || 0); } } return a ? { n: a, v: b, p: b / a } : null; };
     const mp = {}; for (const [k, v] of Object.entries(S)) { const x = /^mp([ia])_(\d+)$/.exec(k); if (x) (mp[x[2]] = mp[x[2]] || { i: 0, a: 0 })[x[1]] = v; }
     return { nuevos: S.dn | 0, visitas: S.dv | 0, jugaron: S.dj | 0, ini: S.mi | 0, fin: S.mf | 0, aba: S.ma | 0, cerro: S.ax | 0, online: S.mo | 0, dur: S.mf ? S.ms / S.mf : 0, modos: MODOS.map((m, i) => ({ m, i: S['mi_' + i] | 0, f: S['mf_' + i] | 0, a: S['ma_' + i] | 0, dur: S['mf_' + i] ? S['ms_' + i] / S['mf_' + i] : 0 })), baldes: BALDES.map((b, i) => S['ab_' + i] | 0), mapas: mp, r1: ret(1), r7: ret(7), r30: ret(30), usd: G.usd, altas: G.altas, paises: metPaises(S),
       ...cta(S, ''), ...Object.fromEntries(Object.entries(ORIG).map(([k, x]) => [k, { visitas: S[x + 'dv'] | 0, nuevos: S[x + 'dn'] | 0, jugaron: S[x + 'dj'] | 0, ini: S[x + 'mi'] | 0, fin: S[x + 'mf'] | 0, aba: S[x + 'ma'] | 0, dur: S[x + 'mf'] ? S[x + 'ms'] / S[x + 'mf'] : 0, ...cta(S, x) }])) };
   };
-  return { ok: true, hoy: d(0), enCurso: uno(0, 1), dia: [uno(1, 1), uno(2, 1)], semana: [uno(1, 7), uno(8, 7)], mes: [uno(1, 30), uno(31, 30)], baldes: BALDES };
+  return { ok: true, hoy: d(0), enCurso: uno(0, 1), dia: [uno(1, 1), uno(2, 1)], semana: [uno(1, 7), uno(8, 7)], mes: [uno(1, 30), uno(31, 30)], siempre: [uno(0, N), uno(0, 0)], desde: pri, baldes: BALDES };
 }
 const pc = x => x ? Math.round(x.p * 100) + ' %' : 'sin datos';
 export const metTexto = q => `${q.altas} cuentas nuevas · ${q.visitas} visitas (${q.tiktok.visitas} de TikTok, ${q.itch.visitas} de itch.io)${q.sinC + q.conC ? ' · ' + q.sinC + ' jugaron sin cuenta y ' + q.conC + ' con cuenta' : ''} · ${q.fin} partidas${q.fin ? ' de ' + (q.dur / 60).toFixed(1).replace('.', ',') + ' min' : ''} · vuelven al otro día: ${pc(q.r1)}${q.usd ? ' · US$ ' + q.usd.toFixed(2) : ''}`;
