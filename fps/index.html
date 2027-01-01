@@ -40,6 +40,17 @@ if(app){const i=document.getElementById('mi');i.textContent=T[4];i.hidden=false}
 window.hzMudado=true;setTimeout(()=>location.replace(url),app?6000:3000)})()
 </script>
 <script>
+// ───────── Entrada directa (1/1/2027): quien llega de TikTok, Instagram o Facebook sin cuenta y sin haber terminado una partida
+// toca un botón y cae en una Carrera de 12 armas contra bots parejos, sin menús. La cuenta se ofrece al final. Forzar: ?entrada=1 · Apagar: ?entrada=0
+(()=>{if(window.hzMudado)return;try{if(self!==top&&window.name==='hzgiro'){window.hzDir=!!parent.hzDir;return}}catch(e){}
+const q=new URLSearchParams(location.search),e=q.get('entrada');if(e==='0'||q.get('sala')||q.get('compra')||q.get('instalar')==='1')return;
+if(e==='1'){window.hzDir=true;return}
+const u=navigator.userAgent,s=(q.get('utm_source')||'').toLowerCase(),f=document.referrer||'';
+if(!(/musical_ly|BytedanceWebview|TikTok|trill_|Instagram|FBAN|FBAV|FB_IAB/i.test(u)||/^(tiktok|tt|instagram|ig|facebook|fb)/.test(s)||/^https?:\/\/([\w-]+\.)*(tiktok|instagram|facebook)\.com(\/|$)/.test(f)))return;
+try{if((JSON.parse(localStorage.getItem('hz.cuenta')||'{}')||{}).tok||(JSON.parse(localStorage.getItem('hz.prog')||'{}')||{}).pj>0)return}catch(x){}
+window.hzDir=true})()
+</script>
+<script>
 // ───────── Celular en vertical, en cualquier navegador: primero sale el mensaje (girar, abrir en el navegador, instalar, copiar link).
 // TikTok, Instagram y otras apps no dejan girar la pantalla y no siempre se las reconoce, por eso vale para todos.
 // La página de afuera muestra el juego dentro de un marco girado 90°. Adentro del marco todo mide como en horizontal
@@ -61,6 +72,7 @@ de:['Besser im Browser','Vollbild und mehr Platz für die Steuerung.','Im Browse
 it:['Meglio dal browser','Schermo intero e più spazio per i comandi.','Apri nel browser','Installalo sul telefono','Copia link','Link copiato','Ruota e gioca','Ruota il telefono','Se non si è aperto, tocca il menu di questa app (⋯) e scegli «Apri nel browser», oppure copia il link e incollalo lì.','Copia questo link:'],
 zh:['在浏览器中体验更佳','全屏显示，操作空间更大。','在浏览器中打开','安装到手机','复制链接','链接已复制','旋转并开始','请旋转手机','如果没有打开，请点按此应用的菜单（⋯）并选择“在浏览器中打开”，或复制链接后粘贴到浏览器。','复制此链接：'],
 ja:['ブラウザならもっと快適','全画面で、操作スペースも広くなります。','ブラウザで開く','スマホにインストール','リンクをコピー','コピーしました','横にしてプレイ','スマホを横にしてください','開かない場合は、このアプリのメニュー（⋯）から「ブラウザで開く」を選ぶか、リンクをコピーして貼り付けてください。','このリンクをコピー：']}[idi];
+const TD={es:['Jugá ya','12 armas: cada baja te da la siguiente. Gratis y sin descargar nada.','Jugar'],en:['Play now','12 weapons: every kill gives you the next one. Free, no download.','Play'],de:['Jetzt spielen','12 Waffen: Jeder Abschuss bringt dir die nächste. Gratis, ohne Download.','Spielen'],it:['Gioca subito','12 armi: ogni uccisione ti dà la successiva. Gratis e senza scaricare nulla.','Gioca'],zh:['立即开玩','12 把武器：每次击杀换下一把。免费，无需下载。','开始'],ja:['今すぐプレイ','12種の武器：倒すたびに次の武器へ。無料、ダウンロード不要。','プレイ']}[idi];
 const dir=x=>{const l=new URL(location.origin+location.pathname);for(const[k,v]of q)if(k==='sala'||k==='api'||(x&&/^utm_/.test(k)))l.searchParams.set(k,v);if(x&&!q.get('utm_source')){const a=/musical_ly|BytedanceWebview|TikTok|trill_/i.test(u)?'tiktok':/Instagram/.test(u)?'instagram':/FBAN|FBAV|FB_IAB/.test(u)?'facebook':'';if(a)l.searchParams.set('utm_source',a)}if(x)l.searchParams.set('nav','1');if(x==='instalar')l.searchParams.set('instalar','1');return l.href};
 const dentro=new URL(location.href);dentro.searchParams.set('giro','0');
 // lo que sigue en el archivo es el juego: acá afuera queda como texto escondido y se saca (corre adentro del marco)
@@ -89,7 +101,7 @@ const pone=()=>{const c=campo(),w=innerWidth,h=innerHeight;if(!c||!W||w!==W&&h!=
   try{const s=getComputedStyle($('gs')),k=['paddingTop','paddingRight','paddingBottom','paddingLeft'].map(z=>parseFloat(s[z])||0),e=m.contentDocument.documentElement.style,[t,d,a,i]=k,o=gir?[d,a,i,t]:[t,d,Math.max(0,a-8),i];
     ['--sa','--sd','--sb','--si'].forEach((n,j)=>e.setProperty(n,o[j]+'px'))}catch(e){}
   if(scrollX||scrollY)scrollTo(0,0)};
-const luego=()=>{pone();if(!gir&&W>0&&A>0)b.hidden=true;clearTimeout(tB);tB=setTimeout(pone,350)};
+const luego=()=>{pone();if(!gir&&W>0&&A>0){if(!b.hidden&&window.hzPuerta==='espera')window.hzPuerta='lista';b.hidden=true}clearTimeout(tB);tB=setTimeout(pone,350)};
 for(const e of['resize','orientationchange','pageshow','scroll'])addEventListener(e,luego);if(window.visualViewport){visualViewport.addEventListener('resize',luego);visualViewport.addEventListener('scroll',luego)}
 m.addEventListener('load',()=>{pone();try{m.contentDocument.addEventListener('focusin',luego);m.contentDocument.addEventListener('focusout',()=>setTimeout(luego,60))}catch(e){}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -99,6 +111,7 @@ const sale=l=>{const s=l.replace(/^https?:\/\//,'');let fue=false;const f=()=>{i
   const a=document.createElement('a');a.href=/Android/.test(u)?`intent://${s}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`:iOS?'x-safari-https://'+s:l;if(!/Android/.test(u)&&!iOS)a.target='_blank';
   document.body.append(a);a.click();a.remove();setTimeout(()=>{document.removeEventListener('visibilitychange',f);if(!fue){$('gy').textContent=T[8];$('gy').hidden=false}},1400)};
 if(nav){$('gt').textContent=T[7];$('ga').hidden=true}
+if(window.hzDir){$('gt').textContent=TD[0];$('gp').textContent=TD[1];$('gj').textContent=TD[2]}
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
 $('ga').onclick=()=>sale(dir(true));$('gi').onclick=()=>{if(inst){const e=inst;inst=null;try{e.prompt();return}catch(x){}}if(nav)location.href=dir('instalar');else sale(dir('instalar'))};
 $('gc').onclick=async()=>{const l=dir(false);let ok=false;try{await navigator.clipboard.writeText(l);ok=true}catch(e){const i=$('gl');i.hidden=false;i.value=l;i.focus();i.setSelectionRange(0,l.length);try{ok=document.execCommand('copy')}catch(x){}if(ok)i.hidden=true;else{$('gy').textContent=T[9];$('gy').hidden=false}}
@@ -106,8 +119,8 @@ $('gc').onclick=async()=>{const l=dir(false);let ok=false;try{await navigator.cl
 const abre=()=>{$('gy').hidden=true;$('gl').hidden=true;b.hidden=false};
 // en un navegador común se pide pantalla completa y girar; si el teléfono no deja, el juego ya quedó acostado
 window.hzLlena=()=>{if(app||document.fullscreenElement)return false;const f=H.requestFullscreen;if(!f)return false;try{const r=f.call(H,{navigationUI:'hide'});r&&r.then&&r.then(()=>{const o=screen.orientation;o&&o.lock&&o.lock('landscape').catch(()=>{})}).catch(()=>{});return true}catch(e){return false}};
-$('gj').onclick=()=>{b.hidden=true;window.hzLlena();if(gir){g.style.opacity=1;g.hidden=false;setTimeout(()=>{g.style.opacity=0;setTimeout(()=>g.hidden=true,300)},2000)}try{m.contentWindow.focus()}catch(e){}};
-window.hzAbrirFuera=abre;if(!q.get('compra')&&gir)abre()})()
+$('gj').onclick=()=>{b.hidden=true;window.hzPuerta='lista';window.hzLlena();if(gir){g.style.opacity=1;g.hidden=false;setTimeout(()=>{g.style.opacity=0;setTimeout(()=>g.hidden=true,300)},2000)}try{m.contentWindow.focus()}catch(e){}};
+window.hzAbrirFuera=abre;if(!q.get('compra')&&gir){window.hzPuerta='espera';abre()}})()
 </script>
 <meta name="theme-color" content="#141A26">
 <meta name="apple-mobile-web-app-title" content="Hostile Zone">
@@ -723,7 +736,7 @@ body.raton #bUsar:not(.oculto){display:flex!important;align-items:center;gap:10p
     <div><span class="num eqD" id="pD">0</span><div class="vivos" id="vD"></div></div>
   </div>
   <div id="feed"></div><div id="chat" aria-live="polite"></div>
-  <div id="cartel"></div><div id="kc" class="oculto"><b></b><span></span></div><div id="tut" class="oculto"><div><small><span>Tutorial</span> <i id="tutN"></i></small><b id="tutTxt"></b></div><button id="tutSaltar">Saltar</button></div>
+  <div id="cartel"></div><div id="kc" class="oculto"><b></b><span></span></div><div id="edAyuda" class="oculto"></div><div id="tut" class="oculto"><div><small><span>Tutorial</span> <i id="tutN"></i></small><b id="tutTxt"></b></div><button id="tutSaltar">Saltar</button></div>
   <div id="vin"></div>
   <div id="mira" class="oculto"></div>
   <div id="cruz"><i></i><i></i><i></i><i></i></div><div id="prot" class="oculto">Protegido</div>
@@ -863,6 +876,8 @@ body:has(#fin:not(.oculto)) #logro{left:12px;top:auto;bottom:12px;transform:none
   <p class="acNota legal"><a href="legal/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="legal/reglas.html" target="_blank" rel="noopener">Reglas y seguridad</a></p>
   <button class="btn sec" id="pvV" type="button">Volver</button></div></div>
 <div id="podio" class="oculto"><div id="pdM"></div><h2>Podio</h2><p>KDA: bajas más asistencias, divididas por muertes</p><div id="pdF"></div><button class="btn sec" id="pdSig">Continuar</button></div>
+<div id="edIni" class="capa oculto"><div class="edC"><h2>Jugá ya</h2><p>12 armas: cada baja te da la siguiente. Gratis y sin descargar nada.</p><button class="btn" id="edJugar" type="button">Jugar</button><button class="btn sec" id="edMenu" type="button">Ir al menú</button></div><div class="cinta"></div></div>
+<div id="edFin" class="capa oculto"><div class="edF"><div id="edFoto"></div><div class="edC"><small id="edAntes"></small><h2 id="edTit"></h2><p id="edTxt"></p><button class="btn" id="edCuenta" type="button">Crear cuenta</button><button class="btn sec" id="edNo" type="button">Ahora no</button></div></div><div class="cinta"></div></div>
 <div id="fin" class="capa centro oculto">
   <h2 id="finTit">Fin</h2>
   <div id="finRes"></div>
@@ -875,6 +890,10 @@ body:has(#fin:not(.oculto)) #logro{left:12px;top:auto;bottom:12px;transform:none
 
 
 <style>
+#edIni,#edFin{z-index:34;display:flex;align-items:center;justify-content:center;background-color:#141A26;background-size:cover;background-position:center;padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 28px max(18px,env(safe-area-inset-left));overflow:auto}#edIni.oculto,#edFin.oculto{display:none}
+.edC{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:min(430px,100%)}#edIni .edC{background:rgba(20,26,38,.9);padding:20px 22px}.edC h2{margin:0;font:900 clamp(28px,9vh,50px)/.95 "Saira Condensed",sans-serif;text-transform:uppercase;text-wrap:balance}.edC h2::after{display:none}.edC p{margin:0;color:var(--gris);font-size:16px;line-height:1.4}.edC small{font:700 15px/1.2 "Saira Condensed",sans-serif;color:var(--hueso)}.edC .btn{width:100%;min-height:48px}
+.edF{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);width:100%}#edFoto{flex:none;height:min(72vh,420px);aspect-ratio:3/4;background:#1C2232}#edFoto:empty{display:none}#edFoto canvas{display:block;width:100%;height:100%;object-fit:cover}
+#edAyuda{position:absolute;left:50%;top:33%;transform:translateX(-50%);width:max-content;max-width:min(520px,60vw);background:rgba(15,20,29,.9);padding:9px 14px;font-size:16px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none;z-index:5}
 #podio{position:fixed;inset:0;z-index:31;display:flex;flex-direction:column;align-items:center;background:radial-gradient(60% 75% at 50% 58%,#33405f 0,#1b2233 55%,#10141e 100%);font-family:"Saira Condensed",sans-serif;padding:max(2.2vh,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));overflow:hidden}#podio.oculto{display:none}
 #podio h2{margin:0;font-weight:900;font-size:clamp(24px,7vh,58px);line-height:.95;text-transform:uppercase}#podio p{margin:2px 0 0;font-size:clamp(12px,2.6vh,16px);color:var(--gris)}
 #pdF{flex:1;min-height:0;width:min(1000px,100%);display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,1vw,14px)}
@@ -1755,6 +1774,7 @@ Object.assign(I18N,{"Clanes": ["Clans", "Clans", "Clan", "战队", "クラン"],
 I18R.unshift([/^Nivel (\d+)$/,["Level $1","Stufe $1","Livello $1","等级 $1","レベル $1"]],[/^Temporada (\d+)$/,["Season $1","Saison $1","Stagione $1","第$1赛季","シーズン$1"]],[/^Quedan? (\d+) días?$/,["$1 days left","Noch $1 Tage","Mancano $1 giorni","剩余$1天","残り$1日"]],[/^Empieza el (\d+) de ([a-z]+)$/,["Starts on #2 $1","Startet am $1. #2","Inizia il $1 #2","#2月$1日开始","#2月$1日開始"]],[/^Hoy: ([\d.,]+) \/ ([\d.,]+)$/,["Today: $1 / $2","Heute: $1 / $2","Oggi: $1 / $2","今日：$1 / $2","今日：$1 / $2"]],[/^Nivel (\d+) de (\d+)$/,["Level $1 of $2","Stufe $1 von $2","Livello $1 di $2","等级 $1 / $2","レベル $1 / $2"]],[/^Con los días que quedan, lo máximo que se puede alcanzar es el nivel (\d+)\.$/,["With the days left, the highest level you can reach is $1.","In den verbleibenden Tagen ist höchstens Stufe $1 erreichbar.","Con i giorni rimasti si può arrivare al massimo al livello $1.","以剩余天数，最高可达到$1级。","残り日数で到達できる最高レベルは$1です。"]],[/^(\d+) de (\d+) miembros$/,["$1 of $2 members","$1 von $2 Mitgliedern","$1 di $2 membri","$1 / $2 名成员","メンバー $1 / $2"]],[/^([\d.,]+) XP esta semana$/,["$1 XP this week","$1 XP diese Woche","$1 XP questa settimana","本周 $1 XP","今週 $1 XP"]],[/^¿Usar tu cofre en (.+)\? No se puede cambiar después\.$/,["Use your chest on #1? It cannot be changed later.","Truhe für #1 verwenden? Das lässt sich später nicht ändern.","Usare la tua cassa per #1? Non si può cambiare dopo.","将宝箱用于#1？之后无法更改。","チェストを#1に使いますか？後から変更できません。"]]);
 if(!IDIOMAS.includes(cfg.idioma)){cfg.idioma='en';for(const l of(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'])){const c=String(l).slice(0,2).toLowerCase();if(IDIOMAS.includes(c)){cfg.idioma=c;break}}}
 let idiomaL=-1;
+Object.assign(I18N,{"Jugá ya":["Play now","Jetzt spielen","Gioca subito","立即开玩","今すぐプレイ"],"12 armas: cada baja te da la siguiente. Gratis y sin descargar nada.":["12 weapons: every kill gives you the next one. Free, no download.","12 Waffen: Jeder Abschuss bringt dir die nächste. Gratis, ohne Download.","12 armi: ogni uccisione ti dà la successiva. Gratis e senza scaricare nulla.","12 把武器：每次击杀换下一把。免费，无需下载。","12種の武器：倒すたびに次の武器へ。無料、ダウンロード不要。"],"Ir al menú":["Go to menu","Zum Menü","Vai al menu","前往菜单","メニューへ"],"Apuntá y tocá Fuego: cada baja te da el arma siguiente":["Aim and tap Fire: every kill gives you the next weapon","Ziel und tippe auf Feuer: Jeder Abschuss bringt die nächste Waffe","Mira e tocca Fuoco: ogni uccisione ti dà l'arma successiva","瞄准并点按开火：每次击杀换下一把武器","狙って射撃をタップ：倒すたびに次の武器へ"],"Apuntá y hacé clic: cada baja te da el arma siguiente":["Aim and click: every kill gives you the next weapon","Ziel und klick: Jeder Abschuss bringt die nächste Waffe","Mira e clicca: ogni uccisione ti dà l'arma successiva","瞄准并点击：每次击杀换下一把武器","狙ってクリック：倒すたびに次の武器へ"],"Llevate la skin Miami":["Get the Miami skin","Hol dir den Miami-Skin","Prendi la skin Miami","领取 Miami 皮肤","Miami スキンをゲット"],"Guardá tu progreso":["Save your progress","Sichere deinen Fortschritt","Salva i tuoi progressi","保存你的进度","進行状況を保存"],"Creá tu cuenta gratis y es tuya para siempre. Solo en enero.":["Create your free account and it's yours forever. January only.","Erstelle dein kostenloses Konto und er gehört dir für immer. Nur im Januar.","Crea il tuo account gratis ed è tua per sempre. Solo a gennaio.","免费创建账号即可永久拥有。仅限一月。","無料アカウントを作ればずっとあなたのもの。1月限定。"],"Creá tu cuenta gratis: tu nivel y tus armas quedan guardados.":["Create your free account: your level and weapons are saved.","Erstelle dein kostenloses Konto: Level und Waffen bleiben gespeichert.","Crea il tuo account gratis: livello e armi restano salvati.","免费创建账号：保存你的等级和武器。","無料アカウントでレベルと武器を保存。"],"Crear cuenta":["Create account","Konto erstellen","Crea account","创建账号","アカウント作成"],"Creá tu cuenta":["Create your account","Erstelle dein Konto","Crea il tuo account","创建你的账号","アカウントを作成"]});
 Object.assign(I18N,{"Regalo de enero":["January gift","Januar-Geschenk","Regalo di gennaio","一月礼物","1月のプレゼント"],"Jugá una partida y la skin Miami es tuya":["Play one match and the Miami skin is yours","Spiele eine Partie und der Miami-Skin gehört dir","Gioca una partita e la skin Miami è tua","完成一场对局即可获得 Miami 皮肤","1試合プレイで Miami スキンをゲット"],"Entrá con tu cuenta, jugá una partida y la skin Miami es tuya":["Sign in, play one match and the Miami skin is yours","Melde dich an, spiele eine Partie und der Miami-Skin gehört dir","Accedi, gioca una partita e la skin Miami è tua","登录并完成一场对局即可获得 Miami 皮肤","ログインして1試合プレイで Miami スキンをゲット"],"Skin Miami desbloqueada. Tocá para usarla":["Miami skin unlocked. Tap to wear it","Miami-Skin freigeschaltet. Tippe, um ihn zu tragen","Skin Miami sbloccata. Tocca per usarla","Miami 皮肤已解锁。点击使用","Miami スキン解放。タップで装備"],"Skin Miami":["Miami skin","Miami-Skin","Skin Miami","Miami 皮肤","Miami スキン"],"Ya es tuya":["It's yours","Er gehört dir","È tua","已归你所有","あなたのものです"]});
 I18R.push([/^Sos el jugador N\.º (\d+) en llevarla$/,["You are player No. $1 to get it","Du bist Spieler Nr. $1 mit diesem Skin","Sei il giocatore n. $1 a riceverla","你是第 $1 位获得者","$1 人目の獲得者です"]]);
 function trad1(k,L){const e=I18N[k];if(e)return e[L];
@@ -2771,7 +2791,7 @@ const G={modo:'rondas',fase:'',t:0,compraT:0,pT:0,pD:0,ronda:0,rachaT:0,rachaD:0
 function horaAplica(h){if(!V2||typeof HD==='undefined'||!HD.horaPone)return false;h=clamp(h|0,0,HD.HORAS.length-1);if(h===HD.hora)return false;HD.horaPone(h);return true}
 function horaSortea(){if(!V2||typeof HD==='undefined'||!HD.HORAS)return 0;let h;do h=Math.random()*HD.HORAS.length|0;while(h===HD.hora);return h}
 function empezar(){setTimeout(aplicarBotones,0);if(RED.rol==='cliente')return;
-  cfg.hora=horaSortea();if(horaAplica(cfg.hora))cargarMapa(mapaAct);
+  cfg.hora=ED.on?2:horaSortea();if(horaAplica(cfg.hora))cargarMapa(mapaAct);
   iniciarAudio();G.modo=cfg.modo;G.pT=G.pD=0;G.ronda=0;G.rachaT=G.rachaD=0;G.fin=false;locCalla();G.ps=0;G.aj=1;G.kc=null;G.kcJ=null;G.radT=0;repReset();for(const k in SKAZ)delete SKAZ[k];efectos=[];granadas=[];sueltas=[];
   const nombres=NOMBRES.slice().sort(()=>Math.random()-.5);ents=[];
   P=nuevoEnte(nombreJug(),cfg.equipo,true);ents.push(P);
@@ -2846,7 +2866,7 @@ function finResumen(){const z=$('finRes');if(!z)return;try{const e=P,xp=Math.max
 function finAbre(){finResumen();eqPinta();eqManda();const manda=!RED.on||RED.rol==='host',v=FIN.abierta;for(const id of['finOtra','finVotar','finAzar'])$(id).classList.toggle('oculto',!manda||v);$('finEspera').classList.toggle('oculto',manda||v);$('finVoto').classList.toggle('oculto',!v);tTodo($('fin'));finAjusta()}
 function finVotoCierra(){FIN.abierta=false;FIN.mio=-1;FIN.votos={};FIN.cnt=[];clearInterval(FIN.iv);FIN.iv=0}
 function finMapaAzar(){let k;do k=Math.random()*MAPAS.length|0;while(MAPAS.length>1&&k===cfg.mapa);return k}
-function finIr(k){finVotoCierra();if(k!=null){cfg.mapa=clamp(k|0,0,MAPAS.length-1);try{localStorage.setItem('cerrojo.cfg',JSON.stringify(RED.on?{...cfg,porEquipo:String(redBase())}:cfg))}catch(e){}}
+function finIr(k){if(k!=null&&ED.on){const c={...ED.cfg};edSuelta();Object.assign(cfg,{modo:'carrera',porEquipo:c.porEquipo})}finVotoCierra();if(k!=null){cfg.mapa=clamp(k|0,0,MAPAS.length-1);try{localStorage.setItem('cerrojo.cfg',JSON.stringify(RED.on?{...cfg,porEquipo:String(redBase())}:cfg))}catch(e){}}
   if(RED.rol==='host')hostEmpezar();else if(!RED.on){$('fin').classList.add('oculto');if(k!=null){$('hud').classList.add('oculto');irACarga()}else empezar()}}
 // bando preferido en online: '' es automático. El anfitrión lo respeta mientras haya lugar en ese equipo
 let EQP='';
@@ -2868,7 +2888,8 @@ function finVotoRed(v){if(RED.rol==='host')return;if(v[3]>=0||!(v[1]>0)){finVoto
 function finPartida(gana,texto){finVotoCierra();setTimeout(parcheVer,2500);try{sessionStorage.setItem('hz.jugo','1')}catch(e){}if(RED.rol==='host')redEv(['fin',gana,texto||''],1);progPartida(gana,texto);G.fin=true;G.ganador=gana;enJuego=false;verTabla(false);zoom(false);cerrarTienda();
   $('finTit').textContent=texto||((gana===P.equipo?'Ganaste con los ':(locEs()?'Hoy no fue. ':'')+'Ganaron los ')+EQ[gana].n);locFin(gana,G.modo==='rondas');
   $('finTabla').innerHTML=htmlTabla();
-  soltarRaton();repPartida(()=>{$('fin').classList.remove('oculto');finAbre()})}
+  soltarRaton();if(ED.on&&!CUENTA.tok&&regaloMes())try{const z=SKINS_P.findIndex(z=>z.pid===REGALO.id);mxDe(z);if(V2)HD.escDe(z)}catch(e){}
+  repPartida(()=>edCierre(()=>{$('fin').classList.remove('oculto');finAbre()}))}
 const kdaDe=e=>((e.bajas|0)+(e.asis|0))/Math.max(1,e.muertes|0),kdaT=e=>kdaDe(e).toFixed(kdaDe(e)>=100?0:kdaDe(e)>=10?1:2);
 const nvB=e=>`<span class="nvB">${e.jugador?nivJug():e.nc||1}</span>`;
 function htmlTabla(){const X=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),ca=G.modo==='carrera',ro=G.modo==='rondas';
@@ -2986,6 +3007,32 @@ function tickTut(dt){const T=G.tut;if(!T)return;const b=ents.find(e=>!e.jugador)
   else if(T.paso===3){if(b&&!b.vivo){T.paso=4;mostrarTut()}}
   else if(T.paso===4){if(C.puesta){T.paso=5;T.fin=3.2;mostrarTut()}}
   else if(T.paso===5){T.fin-=dt;if(T.fin<=0)alMenu()}}
+// ───────── Entrada directa: una Carrera de 12 armas con bots parejos para quien llega de las redes (ver hzDir, al principio del archivo)
+const ED={on:false,cfg:null,paso:-1,x:0,z:0,yaw:0,g:0,b:0,t:0};
+const ED_CFG={modo:'carrera',metaCarrera:'12',dif:'normal',porEquipo:'5',mapa:1,atuendo:0};
+const ED_AY=[['Caminá: tocá y arrastrá en la mitad izquierda de la pantalla','Caminá con W, A, S y D'],['Mirá alrededor deslizando el dedo en la mitad derecha','Mirá alrededor moviendo el mouse'],['Apuntá y tocá Fuego: cada baja te da el arma siguiente','Apuntá y hacé clic: cada baja te da el arma siguiente']];
+function edEmpezar(){if(ED.on||enJuego)return;window.hzDir=false;ED.cfg={};for(const k of[...Object.keys(ED_CFG),'equipo'])ED.cfg[k]=cfg[k];Object.assign(cfg,ED_CFG,{equipo:Math.random()<.5?'T':'D'});ED.on=true;
+  for(const i of['portada','edIni','acceso','menu'])$(i).classList.add('oculto');cargarMapa(cfg.mapa);empezar();
+  {const o=ojoDe(P);let m=-1,my=P.yaw;for(let k=0;k<24;k++){const a=k*Math.PI/12;let d=1;while(d<26&&libre(P.x,o,P.z,P.x+Math.sin(a)*d,o,P.z-Math.cos(a)*d))d++;if(d>m){m=d;my=a}}P.yaw=envolver(my);P.pitch=0} // arranca mirando a lo más despejado, no a una pared
+  ED.paso=-1;ED.t=0;ED.ini=1;tomarRaton()}
+function edPinta(){const a=$('edAyuda'),v=ED.on&&ED.paso>=0&&ED.paso<3;a.classList.toggle('oculto',!v);if(v)a.textContent=trad(ED_AY[ED.paso][enPC()?1:0])}
+// las ayudas avanzan al hacer cada cosa, o solas a los 9 s; nunca frenan la partida
+function edTick(){const ah=performance.now(),dt=Math.min(1,(ah-(ED.h||ah))/1000);ED.h=ah;if(!ED.on||!P||!enJuego||pausado||G.fin){if(ED.on&&(G.fin||!enJuego))$('edAyuda').classList.add('oculto');return}ED.t+=dt;if(ED.ini){if(ED.t<2.6)return;ED.ini=0;ED.paso=0;ED.t=0;ED.g=0;ED.x=P.x;ED.z=P.z;ED.yaw=P.yaw;edPinta()}if(ED.paso<0||ED.paso>2)return;if(ED.paso===1){ED.g+=Math.abs(envolver(P.yaw-ED.yaw))}ED.yaw=P.yaw;
+  const ok=ED.paso===0?Math.hypot(P.x-ED.x,P.z-ED.z)>3:ED.paso===1?ED.g>1.4:P.nivel>0;if(ok&&ED.t>1.2||ED.t>(ED.paso===2?16:9)){ED.paso++;ED.t=0;ED.g=0;edPinta()}}
+setInterval(()=>{try{edTick()}catch(e){}},150);
+// al salir o cambiar de partida vuelven los ajustes que tenía el jugador
+function edSuelta(){if(!ED.on)return;ED.on=false;ED.paso=-1;$('edAyuda').classList.add('oculto');Object.assign(cfg,ED.cfg);ED.cfg=null;guardarCfg()}
+function edArranca(){if(!window.hzDir)return;if(CUENTA.tok||RED.on){window.hzDir=false;return}let p='';try{p=EN_GIRO?parent.hzPuerta||'':''}catch(e){}
+  if(p==='lista')return edEmpezar();if(p==='espera'){const t=setInterval(()=>{let q='';try{q=parent.hzPuerta}catch(e){}if(q==='lista'){clearInterval(t);edEmpezar()}},100);return}
+  $('portada').classList.add('oculto');const c=$('edIni');c.style.backgroundImage=`linear-gradient(rgba(20,26,38,.35),rgba(20,26,38,.35)),url(${urlFoto(ED_CFG.mapa)})`;c.classList.remove('oculto');tTodo(c)}
+$('edJugar').onclick=()=>{iniciarAudio();clic();edEmpezar()};$('edMenu').onclick=()=>{clic();window.hzDir=false;$('edIni').classList.add('oculto')};
+// al terminar: la cuenta, con la skin del mes si todavía se regala. Después sigue la tabla de siempre
+function edCierre(sig){if(!ED.on||CUENTA.tok||ED.of)return sig();ED.of=1;const reg=regaloMes(),c=$('edFin'),f=$('edFoto'),i=SKINS_P.findIndex(z=>z.pid===REGALO.id);f.textContent='';
+  $('edAntes').textContent=trad('Bajas')+': '+(P.bajas|0)+'  ·  '+trad('Arma')+' '+Math.min(P.nivel+1,ORDEN_CARRERA.length)+' / '+ORDEN_CARRERA.length;
+  $('edTit').textContent=trad(reg?'Llevate la skin Miami':'Guardá tu progreso');$('edTxt').textContent=trad(reg?'Creá tu cuenta gratis y es tuya para siempre. Solo en enero.':'Creá tu cuenta gratis: tu nivel y tus armas quedan guardados.');
+  let n=0;const foto=()=>{if(c.classList.contains('oculto')||f.firstChild)return;let r=null;try{r=PJ.listo?retratoSkin(i,'T'):null}catch(e){}if(r){const k=document.createElement('canvas');k.width=r.width;k.height=r.height;k.getContext('2d').drawImage(r,0,0);f.append(k)}else if(++n<40)setTimeout(foto,400)};
+  const cierra=()=>{c.classList.add('oculto');sig()};$('edNo').onclick=()=>{clic();cierra()};$('edCuenta').onclick=()=>{clic();abrirAcceso('regalo',cierra)};
+  tTodo(c);c.classList.remove('oculto');if(reg&&i>0)foto()}
 // ───────── Juego en línea: salas, anfitrión y jugadores remotos
 // El anfitrión corre la partida (bots, rondas, daño) y manda el estado 15 veces por segundo.
 // Cada jugador remoto mueve y dispara su personaje en su teléfono; el anfitrión decide si los tiros pegan.
@@ -3716,7 +3763,7 @@ function parcheMostrar(){const j=PAR.pend;if(!j||(enJuego&&!G.fin))return false;
     let ya='';try{ya=new URLSearchParams(location.search).get('v')||''}catch(e){}$('parMsg').textContent=ya===String(j.build)?'La versión nueva todavía se está publicando. Probá de nuevo en un minuto.':'Hay una versión nueva de Hostile Zone. Actualizá para seguir jugando: tu progreso queda guardado.';$('parche').classList.remove('oculto');if(typeof tTodo==='function'&&idiomaL>=0)tTodo($('parche'))}return true}
 $('parBtn').onclick=async()=>{const b=$('parBtn');b.disabled=true;try{if(RED.on)redCerrar()}catch(e){}try{if(typeof cuentaSubir==='function'&&CUENTA.tok)await Promise.race([cuentaSubir(),new Promise(o=>setTimeout(o,2500))])}catch(e){}const u=new URL(location.href);u.searchParams.set('v',String(PAR.pend&&PAR.pend.build||Date.now()));location.replace(u.href)};
 setTimeout(parcheVer,6000);setInterval(()=>{if(!enJuego&&!document.hidden&&Date.now()-PAR.t>180000)parcheVer()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!enJuego&&Date.now()-PAR.t>60000)parcheVer()});
-function alMenu(){podCierra();RK.t=0;locCalla();setTimeout(parcheVer,300);setTimeout(()=>{pushInvitar();instInvitar()},900);cerrarOpcJuego();if(G.tut)finTut(G.tut.paso>=5);if(RED.on)redCerrar();pintarProg();enJuego=false;pausado=false;cerrarTienda();verTabla(false);ents=[];for(const id of['pausa','fin','hud'])$(id).classList.add('oculto');$('menu').classList.remove('oculto');soltarRaton()}
+function alMenu(){edSuelta();podCierra();RK.t=0;locCalla();setTimeout(parcheVer,300);setTimeout(()=>{pushInvitar();instInvitar()},900);cerrarOpcJuego();if(G.tut)finTut(G.tut.paso>=5);if(RED.on)redCerrar();pintarProg();enJuego=false;pausado=false;cerrarTienda();verTabla(false);ents=[];for(const id of['pausa','fin','hud'])$(id).classList.add('oculto');$('menu').classList.remove('oculto');soltarRaton()}
 $('pSalir').onclick=alMenu;$('tutSaltar').onclick=()=>alMenu();$('tutBtn').onclick=()=>{iniciarAudio();clic();empezarTutorial()};$('finMenu').onclick=alMenu;$('finOtra').onclick=()=>{clic();finIr(null)};$('finAzar').onclick=()=>{clic();finIr(finMapaAzar())};$('finVotar').onclick=()=>{clic();finVotar()};$('finMapas').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){clic();finVotoToca(+b.dataset.m)}});
 
 // ───────── Mando (gamepad)
@@ -4237,7 +4284,7 @@ async function arrancar(d){if(d&&typeof d==='object')for(const k in cfg)if(k in 
   $('precioTabla').innerHTML=Object.values(ARMAS).filter(d=>!d.melee).map(d=>`<tr><td>${d.n} <small>${d.cat}${d.eq?', solo '+EQ[d.eq].n:''} · ${d.d}</small></td><td>$${d.price}</td></tr>`).join('')+Object.values(EQUIPO).map(d=>`<tr><td>${d.n} <small>${d.d}</small></td><td>$${d.price}</td></tr>`).join('');
   for(const b of document.querySelectorAll('#equipos .tarj')){figura(b.firstChild,ATUENDOS[b.dataset.v][0].c,b.dataset.v);b.onclick=()=>elegirEquipo(b.dataset.v)}
   $('eqAuto').onclick=()=>elegirEquipo(Math.random()<.5?'T':'D');$('atVolver').onclick=()=>{$('atuendos').classList.add('oculto');$('equipos').classList.remove('oculto')};
-  requestAnimationFrame(cuadro)}
+  requestAnimationFrame(cuadro);edArranca()}
 
 // ───────── Progreso: logros, nivel de armas y skins. Se guarda en este dispositivo.
 const NIV_BAJAS=[0,10,25,50,90,150,250]; // bajas con un arma para llegar a cada nivel; cada nivel abre la skin del mismo número
@@ -4341,8 +4388,8 @@ document.querySelectorAll('.ojo').forEach(b=>{b.addEventListener('pointerdown',e
 // ventana de acceso: aparece al abrir el juego sin sesión, y es obligatoria para jugar online
 let acDespues=null;
 function abrirAcceso(motivo,despues){acDespues=despues||null;const paraOnline=motivo==='online';
-  $('acTit').textContent=paraOnline?'Para jugar online necesitás una cuenta':motivo==='vencida'?'Tu sesión venció, entrá de nuevo':'Entrá a tu cuenta';
-  $('acInvitado').textContent=paraOnline?'Volver':'Jugar sin cuenta';$('acEstado').textContent='';
+  $('acTit').textContent=paraOnline?'Para jugar online necesitás una cuenta':motivo==='vencida'?'Tu sesión venció, entrá de nuevo':motivo==='regalo'?'Creá tu cuenta':'Entrá a tu cuenta';
+  $('acEntrar').textContent=motivo==='regalo'?'Crear cuenta':'Entrar';$('acInvitado').textContent=paraOnline||motivo==='regalo'?'Volver':'Jugar sin cuenta';$('acEstado').textContent='';
   if(!$('acUsuario').value)$('acUsuario').value=CUENTA.ult||'';$('acceso').classList.remove('oculto');
   setTimeout(()=>{try{($('acUsuario').value?$('acClave'):$('acUsuario')).focus({preventScroll:true})}catch(e){}},60)}
 function cerrarAcceso(){taparClaves();$('acceso').classList.add('oculto');try{document.activeElement&&document.activeElement.blur()}catch(e){}}
@@ -4396,7 +4443,7 @@ setTimeout(async()=>{if(CUENTA.tok&&await privTraer()&&CUENTA.fe&&!enJuego&&!RED
 document.querySelectorAll('.legal a[href^=legal]').forEach(e=>e.addEventListener('click',()=>{e.search='?l='+(cfg.idioma==='es'?'es':'en')}));
 setTimeout(cuentaAdmin,1200);setTimeout(cargarBill,1800);
 // al abrir el juego sin sesión se ofrece entrar (una vez por visita)
-setTimeout(()=>{let inv=false;try{inv=!!sessionStorage.getItem('hz.invitado')}catch(e){}if(!CUENTA.tok&&!inv&&!enJuego&&!$('menu').classList.contains('oculto'))abrirAcceso('inicio')},900);
+setTimeout(()=>{let inv=false;try{inv=!!sessionStorage.getItem('hz.invitado')}catch(e){}if(!CUENTA.tok&&!inv&&!enJuego&&!window.hzDir&&!ED.on&&!$('menu').classList.contains('oculto'))abrirAcceso('inicio')},900);
 $('cuSalir').onclick=()=>{clic();cuentaSubir();CUENTA.ult=CUENTA.u||CUENTA.ult;CUENTA.tok='';CUENTA.u='';CUENTA.admin=false;$('cuChip').classList.remove('admin');BILL.u='';BILL.c=0;BILL.p={};guardarBill();cuentaGuardarLocal();pintarCuenta();$('cuEstado').textContent=''};
 pintarCuenta();setTimeout(cuentaBajar,1500);
 const gamma=c=>'rgb('+c.map(v=>Math.round(Math.pow(Math.min(1,v),1/2.2)*255)).join(',')+')';
