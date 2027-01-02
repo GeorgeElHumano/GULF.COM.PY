@@ -1266,7 +1266,7 @@ html[lang^="zh"] :is(#navB b,#iniIr b,#navS button),html[lang="ja"] :is(#navB b,
 </style>
 <script src="hd.js?v=c06bc8f84f"></script>
 <script>
-const HZ_BUILD='202701012115'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202701020339'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2133,9 +2133,9 @@ function poseDe(e,dt){const A=e.an||(e.an=nuevaAnim());if(e.foto===undefined&&!R
       const a=Math.atan2(A.vx,-A.vz)-e.yaw,act=DIR8.indexOf(A.dir)*Math.PI/4;if(Math.abs(envolver(a-act))>.55)A.dir=DIR8[((Math.round(a/(Math.PI/4))%8)+8)%8];bajo=A.dir;A.kp=clamp((vel-.6)/3.6,window.KPX??.42,1);ritmo=clamp(vel/((VPIE[bajo]||4.8)*(.25+.75*A.kp)),.55,1.6)}}
   else if(e.trab)bajo='agach';else if(A.gira>0&&!e.agach){bajo='pAnda';ritmo=1.1}else bajo=e.agach?'agach':'apunta';const descansa=bajo==='apunta'&&!caza&&!corta;
   A.t+=dt*ritmo;let alto,ta=A.t,bucle=true;const sprn=cfg.pjVida!==false&&(vel>6.2||(e.corre&&vel>4.4))&&A.tiro>.45&&!e.agach&&!salto&&!caza&&!(e.rec>0)&&!(e.lanza<LANZA_D)&&!e.trab;
-  const rc=RECN&&e.rec>0&&!d.melee?1-e.rec/d.rl:-1,rk=rc<0?0:suave(0,.14,rc)*(1-suave(.82,1,rc));
+  const larR=cfg.pjRec!==false&&!corta&&!esCorta(d),rc=(RECN||cfg.pjRec!==false)&&e.rec>0&&!d.melee?1-e.rec/d.rl:-1,rk=rc<0?0:suave(0,.14,rc)*(1-suave(.82,1,rc));
   {const c=A.cp||(A.cp=[caza?1:0,0,0]),k=Math.min(1,dt*9),me=[A.apunta>0||salto?1:0,sprn?1:0,rc>=0?rk:0];for(let j=0;j<3;j++)c[j]+=(me[j]-c[j])*k}
-  if(!corta&&esCorta(d)&&!d.melee){alto=A.tiro<.16?'tira':sprn?'quieto':'apunta';if(A.tiro<.16){ta=A.tiro;bucle=false}}else if(corta&&rc>=0){alto='pRecarga';ta=rc*an.c.pRecarga.d;bucle=false}else if(corta)alto='pQuieto';else if(A.tiro<.16){alto='tira';ta=A.tiro;bucle=false}else if(sprn)alto='quieto';else if(A.apunta>0||salto)alto='apunta';else alto=descansa?'quieto':bajo;
+  if(!corta&&esCorta(d)&&!d.melee){alto=A.tiro<.16?'tira':sprn?'quieto':'apunta';if(A.tiro<.16){ta=A.tiro;bucle=false}}else if(corta&&rc>=0){alto='pRecarga';ta=rc*an.c.pRecarga.d;bucle=false}else if(corta)alto='pQuieto';else if(A.tiro<.16){alto='tira';ta=A.tiro;bucle=false}else if(sprn||larR&&rc>=0)alto='quieto';else if(A.apunta>0||salto)alto='apunta';else alto=descansa?'quieto':bajo;
   // al cambiar de animación se parte de la pose que se veía y se pasa a la nueva en un instante
   if(bajo!==A.bajo){if(A.bajo)for(let b=0;b<NB;b++)if(!an.sup[b])for(let k=0;k<4;k++)A.De[b*4+k]=A.S[b*4+k];A.HDe=A.H.slice();A.fb=A.bajo?0:1;A.bajo=bajo}
   if(alto!==A.alto){if(A.alto)for(let b=0;b<NB;b++)if(an.sup[b])for(let k=0;k<4;k++)A.De[b*4+k]=A.S[b*4+k];A.fa=A.alto?0:1;A.alto=alto}
@@ -2145,12 +2145,12 @@ function poseDe(e,dt){const A=e.an||(e.an=nuevaAnim());if(e.foto===undefined&&!R
   mezclar(A);const dp=envolver(A.pies-e.yaw);if(Math.abs(dp)>.01){const q=qYaw(dp);for(let b=0;b<NB;b++)if(!an.sup[b]){const r=qMul(q,[A.S[b*4],A.S[b*4+1],A.S[b*4+2],A.S[b*4+3]]);A.S.set(r,b*4)}}
   // el tiro empuja el torso en la dirección en que venía
   A.inc=null;if(e.gol&&e.gol.t<.4){const g=e.gol,k=Math.sin(Math.min(1,g.t/.4)*Math.PI)*(1-g.t/.4)*.75*g.f,h=k/2;A.inc=[g.z*Math.sin(h),0,-g.x*Math.sin(h),Math.cos(h)]}if(e.trab)A.inc=[-Math.sin(.28),0,0,Math.cos(.28)];if(e.lanza<LANZA_D){const u=e.lanza/LANZA_D,tw=(suave(0,.2,u)*.5-suave(.2,.46,u)*.95+suave(.6,1,u)*.45)*(window.TWS||1),le=suave(0,.2,u)*.12-suave(.2,.5,u)*.34+suave(.62,1,u)*.22,g=qMul([0,Math.sin(tw/2),0,Math.cos(tw/2)],[Math.sin(le/2),0,0,Math.cos(le/2)]);A.inc=A.inc?qMul(A.inc,g):g}
-  if(rk>0){const a=.13*rk+.03*Math.sin(rc*19)*rk,z=.07*rk,g=[-Math.sin(a),0,Math.sin(z),Math.cos(a)];A.inc=A.inc?qMul(A.inc,g):g}
+  if(rk>0){const a=(larR?.05:.07)*rk+.02*Math.sin(rc*19)*rk,z=.07*rk,g=[-Math.sin(a),0,Math.sin(z),Math.cos(a)];A.inc=A.inc?qMul(A.inc,g):g}
   if(cfg.pjVida!==false){A.spr=(A.spr||0)+((sprn?1:0)-(A.spr||0))*Math.min(1,dt*7);if(A.spr>.02){const a=(window.SPRL??.3)*A.spr,g=[-Math.sin(a/2),0,0,Math.cos(a/2)];A.inc=A.inc?qMul(A.inc,g):g}
     let c=0;if(caza)c=clamp(envolver(Math.atan2(e.obj.x-e.x,-(e.obj.z-e.z))-e.yaw),-.6,.6);else if(dt>0&&A.yw!==undefined)c=clamp(envolver(e.yaw-A.yw)/dt*.07,-.5,.5);A.yw=e.yaw;A.cab=(A.cab||0)+(c-(A.cab||0))*Math.min(1,dt*8);
     if(dt>0&&e.foto===undefined){const y=pies(e),vy=A.py0!==undefined?clamp((y-A.py0)/dt,-20,20):0;if((A.vy0||0)<-3&&vy>-.5)A.cae=Math.min(1,-(A.vy0||0)/8);A.py0=y;A.vy0=vy}
     if(A.cae>0){A.cae=Math.max(0,A.cae-dt*3.6);A.H[1]-=.085*Math.sin(Math.min(1,A.cae)*Math.PI)}}else A.cab=0;
-  const pq=caza?Math.atan2(ojoDe(e.obj)-.25-(e.y||0)-1.4,Math.hypot(e.obj.x-e.x,e.obj.z-e.z)):0;A.pit+=(clamp(pq-.3*rk,-.6,.6)-A.pit)*Math.min(1,dt*9);return A}
+  const pq=caza?Math.atan2(ojoDe(e.obj)-.25-(e.y||0)-1.4,Math.hypot(e.obj.x-e.x,e.obj.z-e.z)):0;A.pit+=(clamp(pq*(larR?1-.6*rk:1)-(larR?.06:.13)*rk,-.6,.6)-A.pit)*Math.min(1,dt*9);return A}
 function mezclar(A){const an=PJ.anim;for(let b=0;b<NB;b++){const f=an.sup[b]?A.fa:A.fb,o=b*4;if(f>=1)continue;const s=A.S,d=A.De,g=s[o]*d[o]+s[o+1]*d[o+1]+s[o+2]*d[o+2]+s[o+3]*d[o+3]<0?-1:1;for(let k=0;k<4;k++)s[o+k]=d[o+k]*g*(1-f)+s[o+k]*f}
   if(A.fb<1)for(let k=0;k<3;k++)A.H[k]=A.HDe[k]*(1-A.fb)+A.H[k]*A.fb}
 // de los giros a la posición de cada articulación, según el cuerpo
@@ -2338,16 +2338,24 @@ function pintarGuantes(at,sk,brazos){const G=PJ.gu,HU=esHueso(sk),MM=HU?G.hueso:
 const camino=(P,t)=>{const n=P.length-1,i=Math.min(n-1,Math.max(0,Math.floor(t*n))),u=suave(0,1,t*n-i);return sum(esca(P[i],1-u),P[i+1],u)};
 const CORTAS={tabano:1,avispa:1,zorzal:1,colibri:1},esCorta=d=>!d.melee&&(d.slot===2||!!CORTAS[d.k]);
 // [derecha, arriba, atrás] desde la base de la cabeza, en metros, y [cabeceo, giro, ladeo] del arma
-const PCORTA={p:{mira:[.02,-.07,-.5,0,0,0],lista:[.03,-.2,-.42,-.3,.06,0],corre:[.06,-.32,-.3,-.7,.4,.1],rec:[.07,-.17,-.34,.25,.1,.3]},s:{mira:[.055,-.095,-.36,0,0,0],lista:[.06,-.2,-.33,-.24,.1,0],corre:[.08,-.3,-.27,-.6,.5,.12],rec:[.09,-.19,-.31,.22,.12,.3]}};
+const PCORTA={p:{mira:[.02,-.07,-.5,0,0,0],lista:[.03,-.2,-.42,-.3,.06,0],corre:[.06,-.32,-.3,-.7,.4,.1],rec:[.07,-.22,-.34,.3,.12,.3]},s:{mira:[.055,-.095,-.36,0,0,0],lista:[.06,-.2,-.33,-.24,.1,0],corre:[.08,-.3,-.27,-.6,.5,.12],rec:[.09,-.24,-.31,.28,.14,.3]}};
 function compacta(m,e,A,d,f){const i=PJ.anim.i,al=m.rest[i.Head][1]/1.5,hd=[PB[i.Head*3],PB[i.Head*3+1],PB[i.Head*3+2]],T=(window.PCX||PCORTA)[d.slot===2?'p':'s'],K=A.cp||[1,0,0],v=[0,0,0,0,0,0];
   for(let j=0;j<6;j++){let a=T.lista[j]*(1-K[0])+T.mira[j]*K[0];a=a*(1-K[1])+T.corre[j]*K[1];v[j]=a*(1-K[2])+T.rec[j]*K[2]}
   const go=A.tiro<.14&&!(e.rec>0)?(1-A.tiro/.14)*Math.min(1,.35+(d.kick||.01)*22):0,pt=A.pit*(1-K[1]*.7),qp=[Math.sin(pt/2),0,0,Math.cos(pt/2)],cu=[0,-.2*al,0],
     o=sum(sum(hd,cu),qVec(qp,[v[0]*al,v[1]*al+.2*al+go*.012,v[2]*al+go*.03])),ap=pt+v[3]+go*.09+(f.gol||0)*.08,q=qMul(qYaw(v[4]),qMul([Math.sin(ap/2),0,0,Math.cos(ap/2)],[0,0,Math.sin(v[5]/2),Math.cos(v[5]/2)]));
   const C=window.CCX||[.6,-1,.12];asir(m,'Right',PJ.gu.a[d.k].pu,q,o,C);if(f.bk>0)manoGulf(m,d,f,q,o);asir(m,'Left',poseIzq(d,f),q,o,[-C[0],C[1],C[2]]);return{q,o}}
+// [derecha, arriba, atrás] de la empuñadura desde la base de la cabeza y [cabeceo, giro, ladeo] del arma mientras se recarga
+const PREC=[.15,-.34,-.31,.38,.3,.42];
+function recLarga(m,e,A,d,f,g){const K=A.cp?A.cp[2]:0;if(cfg.pjRec===false||!(K>.004)||d.slot!==1||d.melee||e.trab||e.lanza<LANZA_D)return g;
+  const i=PJ.anim.i,al=m.rest[i.Head][1]/1.5,hd=[PB[i.Head*3],PB[i.Head*3+1],PB[i.Head*3+2]],a=PJ.arm.a[d.k],R=window.PRX||PREC,bp=a.carg&&a.carg[2]>.08?1:0,pes=d.cat==='Precisión'||d.cat==='Ametralladoras'?1:0,bu=f.gol||0,vai=Math.sin((f.t||0)*17)*.012,
+    oT=[hd[0]+(R[0]+bp*.03)*al,hd[1]+(R[1]-pes*.05+bu*.014)*al,hd[2]+(R[2]-bp*.08+bu*.01)*al],ap=R[3]-pes*.2+bu*.07+vai,ro=R[5]-pes*.12,
+    qT=qMul(qYaw(R[4]+bp*.1-pes*.08),qMul([Math.sin(ap/2),0,0,Math.cos(ap/2)],[0,0,Math.sin(ro/2),Math.cos(ro/2)])),k=K*K*(3-2*K),sg=pto(g.q,qT)+g.q[3]*qT[3]<0?-1:1;
+  let q=[0,1,2,3].map(j=>g.q[j]*(1-k)+qT[j]*sg*k);const l=Math.hypot(...q)||1;q=q.map(v=>v/l);const o=sum(esca(g.o,1-k),oT,k),C=window.CRX||[.75,-1,.3];
+  asir(m,'Right',PJ.gu.a[d.k].pu,q,o,C);if(f.bk>0)manoGulf(m,d,f,q,o);asir(m,'Left',poseIzq(d,f),q,o,[-.55,-1,.1]);return{q,o}}
 function gesto(m,e,A,d,f){if(cfg.pjCorta!==false&&esCorta(d)&&!e.trab&&!(e.lanza<LANZA_D))return compacta(m,e,A,d,f);const i=PJ.anim.i,al=m.rest[i.Head][1],hd=[PB[i.Head*3],PB[i.Head*3+1],PB[i.Head*3+2]];
   if(e.trab){const w=Math.sin(tiempoTot*9)*.025,y=.16;manoIzq(m,[-.12+w,y,-.5],[-1,.2,0]);manoIzq(m,[.1-w,y+Math.abs(w),-.47],[1,.2,0],'Right');const s=i.Spine2,q=[...QB.subarray(s*4,s*4+4)],g=qMul(q,qMul([0,0,Math.sin(.95),Math.cos(.95)],[Math.sin(.78),0,0,Math.cos(.78)]));return{q:g,o:sum([PB[s*3],PB[s*3+1],PB[s*3+2]],qVec(q,[.1,-.12,.2]))}}
   if(d.slot===2){const h=i.RightHand,sp=i.Spine2,ra=i.RightArm,qs=[...QB.subarray(sp*4,sp*4+4)],B=window.BRX||[-.13,.015,-.47],C=window.CDX||[.5,-1,.1],k=e.lanza<LANZA_D?1-suave(0,.18,e.lanza/LANZA_D)*(1-suave(.72,1,e.lanza/LANZA_D)):1,S1=[PB[h*3],PB[h*3+1],PB[h*3+2]],T=sum([PB[ra*3],PB[ra*3+1],PB[ra*3+2]],qVec(qs,B));manoIzq(m,sum(esca(S1,1-k),T,k),C,'Right');if(k<1){const S2=[PB[h*3],PB[h*3+1],PB[h*3+2]];manoIzq(m,sum(esca(S2,k),[hd[0]+.2,hd[1]-.4,hd[2]-.2],1-k),[1,-.6,.3],'Right')}}
-  const g=empunar(m,d,f);
+  const g=recLarga(m,e,A,d,f,empunar(m,d,f));
   if(e.lanza<LANZA_D){const u=e.lanza/LANZA_D,h=i.LeftHand,S0=[PB[h*3],PB[h*3+1],PB[h*3+2]],K=[[0,S0],[.2,[hd[0]-.3,hd[1]+.02,hd[2]+.24]],[.4,[hd[0]-.2,hd[1]+.3,hd[2]-.3]],[.58,[hd[0]-.02,hd[1]-.12,hd[2]-.56]],[.74,[hd[0]+.02,hd[1]-.36,hd[2]-.4]],[1,S0]];let k=0;while(k<K.length-2&&u>K[k+1][0])k++;const v=suave(0,1,(u-K[k][0])/(K[k+1][0]-K[k][0])),p=sum(esca(K[k][1],1-v),K[k+1][1],v);
     asir(m,'Left',u<.4?PJ.gu.g.lanza:u<.8?mezP(PJ.gu.g.lanza,PJ.gu.g.abierta,Math.min(1,(u-.4)*9)):mezP(PJ.gu.g.abierta,poseIzq(d,f),(u-.8)*5),[0,0,0,1],p,u<.3?[-1,-.3,.5]:u<.55?[-1,.3,.1]:[-.6,-1,.2])}
   if(d.melee&&e.golpe<.38){const t=e.golpe/.38;manoIzq(m,camino([[hd[0]+.3,hd[1]-.02,hd[2]],[hd[0]+.05,hd[1]-.12,hd[2]-.6],[hd[0]-.2,hd[1]-.35,hd[2]-.4],[hd[0]+.15,hd[1]-.35,hd[2]-.3]],t),[1,-.3,.2],'Right');const h=PJ.anim.i.RightHand;return{q:g.q,o:sum([PB[h*3],PB[h*3+1],PB[h*3+2]],qVec(g.q,PJ.gu.a[d.k].pu.w),-1)}}

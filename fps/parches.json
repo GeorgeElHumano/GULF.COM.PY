@@ -1,5 +1,13 @@
 [
  {
+  "build": "202701020339",
+  "titulo": "Recarga más real en tercera persona",
+  "notas": [
+   "Al recargar, el personaje queda erguido y sube el arma delante del pecho, sin meterla en el cuerpo",
+   "Vale para fusiles, escopetas, francotiradores, pistolas y subfusiles, en bots y jugadores"
+  ]
+ },
+ {
   "build": "202701012115",
   "titulo": "Botones de la pantalla final",
   "notas": [

@@ -1,9 +1,9 @@
 {
- "build": "202701012115",
- "min": "202612311236",
- "titulo": "Botones de la pantalla final",
+ "build": "202701020339",
+ "min": "202701020339",
+ "titulo": "Recarga más real en tercera persona",
  "notas": [
-  "Al terminar la partida, los botones para seguir o volver al menú quedan siempre a la vista",
-  "Al votar el siguiente mapa se ven los 8 mapas, también en celulares chicos"
+  "Al recargar, el personaje queda erguido y sube el arma delante del pecho, sin meterla en el cuerpo",
+  "Vale para fusiles, escopetas, francotiradores, pistolas y subfusiles, en bots y jugadores"
  ]
 }
