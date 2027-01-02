@@ -53,7 +53,7 @@ nav a:hover{color:var(--ink)}nav a.on{color:var(--ink);font-weight:600;box-shado
 </style>
 <header class="top" id="top"><div class="an">
 <a class="m" href="#inicio" aria-label="The BnKr Media, inicio"><img src="/portal/img/logo.png" alt="The BnKr Media" width="27" height="68"></a>
-<nav aria-label="Principal"><a class="on" href="#productora">La productora</a><a href="#trayectoria">Trayectoria</a><a href="https://www.thebnkrmedia.com/spaceadventure/">Space Adventure</a><a href="https://www.thebnkrmedia.com/hz/">Hostile Zone</a><a href="https://pixepolis.com/">Pixelitos</a><a href="https://noxparaguay.com/">NOX</a></nav>
+<nav aria-label="Principal"><a class="on" href="#productora">La productora</a><a href="#trayectoria">Trayectoria</a><a href="#space-adventure">Space Adventure</a><a href="#hostile-zone">Hostile Zone</a><a href="#pixelitos">Pixelitos</a><a href="#nox">NOX</a></nav>
 </div></header>
 <main id="inicio">
 <section class="hero"><picture><source media="(max-width:860px)" srcset="/portal/img/sala_v.webp"><img src="/portal/img/sala.webp" alt="Interior del búnker: muro de hormigón, lámpara roja encendida, micrófono y amplificadores" width="1920" height="1080" fetchpriority="high"></picture>
@@ -120,26 +120,41 @@ nav a:hover{color:var(--ink)}nav a.on{color:var(--ink);font-weight:600;box-shado
 .jue{padding-block:clamp(64px,8vw,120px)}
 .jue .cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:36px}
 .jue h2{font-size:clamp(28px,3vw,44px)}.jue .cab p{color:var(--suave);max-width:46ch;justify-self:end}
-.jue ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none}
-.jue li a{display:grid;gap:4px;text-decoration:none}
-.jue li span{display:block;overflow:hidden;margin-bottom:12px;aspect-ratio:16/10}
-.jue img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.jue li a:hover img{transform:scale(1.04)}
-.jue h3{font-size:22px;letter-spacing:-.02em}.jue li p{font-size:16px;color:var(--suave)}
-@media(max-width:860px){.jue .cab{grid-template-columns:minmax(0,1fr)}.jue .cab p{justify-self:start}.jue ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}.jue li p{font-size:15px}}
+.fic{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,80px);align-items:center;padding-block:clamp(36px,4.5vw,64px);border-top:1px solid var(--linea);scroll-margin-top:0}
+.fic .fo{overflow:hidden;aspect-ratio:16/10}.fic img{width:100%;height:100%;object-fit:cover}
+.fic .tx{display:grid;gap:16px;justify-items:start}.fic h3{font-size:clamp(32px,3.4vw,52px)}
+.fic p{color:#dccfc8;max-width:52ch}.fic .ba{font-size:20px;font-weight:600;color:var(--ink);line-height:1.3}
+.fic dl{margin:4px 0 8px;width:100%;display:grid;gap:10px}.fic dl div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;font-size:16px;line-height:1.45}
+.fic dt{color:var(--suave)}.fic dd{margin:0}
+@media(max-width:860px){html{scroll-padding-top:118px}.jue .cab{grid-template-columns:minmax(0,1fr)}.jue .cab p{justify-self:start}.fic{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:28px 40px}.fic .b{width:100%;justify-content:center}.fic dl div{grid-template-columns:112px minmax(0,1fr)}}
 footer{border-top:1px solid var(--linea);padding-block:32px;color:var(--suave);font-size:16px}
 footer .an{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px}footer a{display:inline-block;padding-block:6px}
 </style>
-<section class="jue" id="juegos"><div class="an"><div class="cab"><h2>También hacemos videojuegos</h2><p>Cuatro títulos propios, gratis y para jugar desde el navegador.</p></div>
-<ul>
-<li><a href="https://www.thebnkrmedia.com/spaceadventure/"><span><img src="/portal/img/space.webp" alt="" loading="lazy" style="object-position:78% 50%"></span><h3>Space Adventure</h3><p>Naves, enemigos y ranking por temporada.</p></a></li>
-<li><a href="https://www.thebnkrmedia.com/hz/"><span><img src="/portal/img/hz.webp" alt="" loading="lazy" style="object-position:80% 50%"></span><h3>Hostile Zone</h3><p>Shooter táctico por equipos.</p></a></li>
-<li><a href="https://pixepolis.com/"><span><img src="/portal/img/pix.webp" alt="" loading="lazy"></span><h3>Pixelitos</h3><p>Una ciudad para tu personaje.</p></a></li>
-<li><a href="https://noxparaguay.com/"><span><img src="/portal/img/nox.webp" alt="" loading="lazy"></span><h3>NOX</h3><p>Rol en línea con leyendas guaraníes.</p></a></li>
-</ul></div></section>
+<section class="jue" id="juegos"><div class="an"><div class="cab"><h2>También hacemos videojuegos</h2><p>Cuatro títulos propios, gratis y para jugar desde el navegador. Mirá de qué se trata cada uno y entrá al que te guste.</p></div>
+<article class="fic" id="space-adventure"><div class="fo"><img src="/portal/img/space.webp" alt="Imagen de Space Adventure" width="800" height="450" loading="lazy" style="object-position:78% 50%"></div>
+<div class="tx"><h3>Space Adventure</h3><p class="ba">Tu nave contra asteroides, enemigos y jefes</p><p>Piloteás una nave, esquivás, disparás y sumás puntos para subir en el ranking. Hay misiones diarias, escuadrones para jugar con amigos y naves y láseres para desbloquear.</p>
+<dl><div><dt>Cómo se juega</dt><dd>Partidas individuales con ranking por temporada</dd></div><div><dt>Premios</dt><dd>Los primeros puestos de cada temporada ganan dinero, por transferencia</dd></div><div><dt>Para entrar</dt><dd>Con tu cuenta o como invitado</dd></div></dl>
+<a class="b" href="https://www.thebnkrmedia.com/spaceadventure/">Jugar Space Adventure</a></div></article>
+<article class="fic" id="hostile-zone"><div class="fo"><img src="/portal/img/hz.webp" alt="Imagen de Hostile Zone" width="800" height="450" loading="lazy" style="object-position:80% 50%"></div>
+<div class="tx"><h3>Hostile Zone</h3><p class="ba">Shooter táctico en primera persona</p><p>Dos equipos, una carga y dos zonas: uno la planta y el otro la desactiva. También podés jugar Duelo por equipos o Carrera de armas, todos contra todos, en mapas como Asunción, Buenos Aires y Ciudad de México.</p>
+<dl><div><dt>Cómo se juega</dt><dd>Contra bots, en partidas públicas o en una sala privada con tus amigos</dd></div><div><dt>Dispositivos</dt><dd>Celular en horizontal o computadora, también con mando</dd></div><div><dt>Para entrar</dt><dd>Con tu cuenta o sin cuenta</dd></div></dl>
+<a class="b" href="https://www.thebnkrmedia.com/hz/">Jugar Hostile Zone</a></div></article>
+<article class="fic" id="pixelitos"><div class="fo"><img src="/portal/img/pix.webp" alt="Imagen de Pixelitos" width="800" height="450" loading="lazy" style="object-position:50% 50%"></div>
+<div class="tx"><h3>Pixelitos</h3><p class="ba">Una ciudad para tu personaje</p><p>Pixépolis es la ciudad de los pixelitos. Armás el tuyo, decorás tu lote, jugás, bailás y te encontrás con los demás.</p>
+<dl><div><dt>Cómo se juega</dt><dd>A tu ritmo, en una ciudad compartida</dd></div><div><dt>Dispositivos</dt><dd>iPhone, iPad, Android y computadora</dd></div></dl>
+<a class="b" href="https://pixepolis.com/">Jugar Pixelitos</a></div></article>
+<article class="fic" id="nox"><div class="fo"><img src="/portal/img/nox.webp" alt="Imagen de NOX" width="800" height="450" loading="lazy" style="object-position:50% 50%"></div>
+<div class="tx"><h3>NOX</h3><p class="ba">Rol en línea con leyendas guaraníes</p><p>Un MMORPG hecho en Paraguay. Elegís entre Caballero, Hechicero, Arquera, Gladiador y Mburuvicha, y recorrés 15 tierras del país, de Asunción al cerro Tres Kandú.</p>
+<dl><div><dt>Cómo se juega</dt><dd>Cada raza tiene sus estadísticas y seis técnicas propias</dd></div><div><dt>Dispositivos</dt><dd>Navegador, Android, iPhone, iPad, Windows y Mac</dd></div><div><dt>Tu cuenta</dt><dd>La misma en todos tus dispositivos</dd></div></dl>
+<a class="b" href="https://noxparaguay.com/">Ir a NOX</a></div></article></div></section>
 </main>
 <footer><div class="an"><p>The BnKr Media, Asunción, Paraguay</p><p><a href="mailto:ayuda@thebnkrmedia.com">ayuda@thebnkrmedia.com</a></p></div></footer>
 <script>
 {const t=document.getElementById('top'),f=()=>t.classList.toggle('f',scrollY>40);addEventListener('scroll',f,{passive:true});f()}
+// El menú marca la parte que se está viendo.
+{const n=document.querySelector('nav'),as=[...n.querySelectorAll('a')],se=as.map(a=>document.querySelector(a.hash));let ant=as[0];
+const m=()=>{let k=0;se.forEach((x,i)=>{if(x.getBoundingClientRect().top<innerHeight*.35)k=i});if(as[k]===ant)return;ant.classList.remove('on');ant=as[k];ant.classList.add('on');
+if(n.scrollWidth>n.clientWidth)n.scrollTo({left:ant.offsetLeft-n.offsetLeft-20})};addEventListener('scroll',m,{passive:true});m()}
 </script>
 </body>
 </html>
