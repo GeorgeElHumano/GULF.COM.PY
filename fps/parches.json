@@ -1,5 +1,12 @@
 [
  {
+  "build": "202701021619",
+  "titulo": "Recargas más reales",
+  "notas": [
+   "Al ver recargar a otro jugador o a un bot, el cargador va en la mano: lo saca, lo lleva al cinturón, toma uno nuevo y lo pone. Ya no queda flotando"
+  ]
+ },
+ {
   "build": "202701020339",
   "titulo": "Recarga más real en tercera persona",
   "notas": [
