@@ -881,10 +881,10 @@ body:has(#fin:not(.oculto)) #logro{left:12px;top:auto;bottom:12px;transform:none
   <h2 id="finTit">Fin</h2>
   <div id="finRes"></div>
   <div id="finTabla"></div>
-  <div id="finVoto" class="oculto"><div id="finVotoT"></div><div id="finMapas"></div></div>
+  <div id="finPie"><div id="finVoto" class="oculto"><div id="finVotoT"></div><div id="finMapas"></div></div>
   <div id="finEq" class="eqSel oculto"><span>Tu bando</span><button type="button" data-e="T">Hostile Ops</button><button type="button" data-e="D">Zone Ops</button><button type="button" data-e="">Automático</button></div>
   <div id="finOps"><button class="btn" id="finOtra">Jugar de nuevo</button><button class="btn" id="finVotar">Votar siguiente mapa</button><button class="btn" id="finAzar">Siguiente mapa al azar</button><button class="btn sec" id="finMenu">Volver al menú</button></div>
-  <div id="finEspera" class="oculto">El anfitrión elige cómo sigue</div>
+  <div id="finEspera" class="oculto">El anfitrión elige cómo sigue</div></div>
 </div>
 
 
@@ -917,7 +917,8 @@ body:has(#fin:not(.oculto)) #logro{left:12px;top:auto;bottom:12px;transform:none
 #pdSig{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:auto;min-width:0;margin:0;padding:6px 18px;font-size:16px}
 @keyframes pdSube{from{transform:translateY(60%);opacity:0}}.pdI{animation:pdSube .5s cubic-bezier(.2,.8,.3,1) both}@media(prefers-reduced-motion:reduce){.pdB,.pdI{animation:none}}@media(max-height:480px){.p3 .pdT,.p2 .pdT{display:none}}
 body.rep #mvp.ult .mvpT small{display:block}body.rep #mvp.cuch .mvpT{left:max(5.5%,env(safe-area-inset-left));transform:none;text-align:left}#mvp.cuch #mvpC .rg.ar{display:none}#mvp.cuch #mvpC{justify-content:flex-start;text-align:left}#mvp.cuch .mvpT{box-shadow:inset 0 3px 0 #d8344a}#mvp.cuch .mvpT small,#mvp.cuch em{color:#ff8b98}
-#fin{gap:8px;padding:10px 14px;overflow:hidden;justify-content:safe center}
+#fin#fin#fin.capa{gap:8px;overflow-x:hidden;overflow-y:auto;justify-content:flex-start;padding:max(8px,var(--sa)) calc(14px + var(--sd)) 0 calc(14px + var(--si))}#fin>*{flex:none}#fin>:first-child{margin-top:auto!important}
+#finPie{position:sticky;bottom:0;z-index:2;align-self:stretch;margin:0 calc(-14px - var(--sd)) auto calc(-14px - var(--si));padding:7px calc(14px + var(--sd)) calc(max(8px,var(--sb)) + var(--tapa,0px)) calc(14px + var(--si));background:#121823;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px}#finPie #finOps{width:auto}#finPie #finVoto{flex:0 0 min(640px,100%)}@media(max-height:440px){#fin:has(#finVoto:not(.oculto)) #finRes{display:none}#fin #finTit::after{display:none}}#finPie .eqSel{margin:0}#finPie .btn{min-height:38px}
 #fin #finTit{margin:0;font-size:clamp(22px,6vh,54px);line-height:1}
 #finOps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(900px,96vw);flex:0 0 auto}
 #finOps .btn{flex:0 1 auto;min-width:0;width:auto;margin:0;font-size:12.5px;padding:5px 13px;letter-spacing:.04em}
@@ -1265,7 +1266,7 @@ html[lang^="zh"] :is(#navB b,#iniIr b,#navS button),html[lang="ja"] :is(#navB b,
 </style>
 <script src="hd.js?v=c06bc8f84f"></script>
 <script>
-const HZ_BUILD='202701011250'; // lo pone hz-servidor/parche.sh antes de publicar
+const HZ_BUILD='202701012115'; // lo pone hz-servidor/parche.sh antes de publicar
 'use strict';
 // ───────── Mapas ambientados en ciudades, con trazado propio.
 // f: # edificio · c cajón · v auto · p puesto · t árbol · b tambores · w murito · f fuente · P avión · n ventana · , vereda · g pasto · A/B zonas · T/D salidas · 1-6 pasos
@@ -2850,8 +2851,11 @@ function finRonda(gana,motivo){if(G.fase==='fin'||G.fin||RED.rol==='cliente')ret
   progRonda(gana);cartel(locMotivo(motivo+'. Ganan los '+EQ[gana].n),4);locGana(gana,motivo);if(!tocar('caida',2.4,gana===P.equipo?.95:.6))sRuido(.2,120,.05,.8)}
 // ───────── Fin de partida: cómo sigue. Solo o anfitrión eligen; en sala, la votación la ven todos y decide la mayoría
 const FIN={abierta:false,mio:-1,votos:{},cnt:[],hasta:0,iv:0};
-function finAjusta(){const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;t.style.zoom=1;let otros=0;for(const c of f.children)if(c!==t&&!c.classList.contains('oculto'))otros+=c.offsetHeight+8;const alto=Math.min(f.clientHeight,innerHeight,window.visualViewport?visualViewport.height:1e9),z=Math.max(.3,Math.min(1,(alto-26-otros)/Math.max(1,t.scrollHeight)));t.style.zoom=z;finAlto=t.scrollHeight}
-let finAlto=0;try{const ro=new ResizeObserver(()=>{const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;const z=+t.style.zoom||1;t.style.zoom=1;const h=t.scrollHeight;t.style.zoom=z;if(Math.abs(h-finAlto)>2||f.scrollHeight>f.clientHeight+1)finAjusta()});ro.observe($('finTabla'));ro.observe($('fin'))}catch(e){}
+function finAjusta(){const f=$('fin'),t=$('finTabla');if(f.classList.contains('oculto'))return;t.style.zoom=1;let z=1;const vis=Math.min(innerHeight,window.visualViewport?visualViewport.height:1e9),tapa=Math.max(0,f.getBoundingClientRect().height-vis);f.style.setProperty('--tapa',Math.round(tapa)+'px');
+  for(let n=0;n<7;n++){const sobra=f.scrollHeight-f.clientHeight;if(sobra<=0||z<=.5)break;const h=t.getBoundingClientRect().height;z=Math.max(.5,z*Math.min(.985,Math.max(.3,(h-sobra)/Math.max(1,h))));t.style.zoom=z}}
+// cualquier cambio de alto (tabla, bando, votación, botones) vuelve a acomodar; rAF evita encadenar mediciones
+let finT=0;const finPide=()=>{if(finT||$('fin').classList.contains('oculto'))return;finT=requestAnimationFrame(()=>{finT=0;finAjusta()})};
+try{const ro=new ResizeObserver(finPide);for(const e of[$('fin'),...$('fin').children])if(e.id!=='finTabla')ro.observe(e);new MutationObserver(finPide).observe($('finTabla'),{childList:true,subtree:true,characterData:true});window.visualViewport&&visualViewport.addEventListener('resize',finPide)}catch(e){}
 addEventListener('resize',()=>setTimeout(finAjusta,60));
 const ENC='.mapa b,#cats button,.seg button,.tbl th,#finMapas b';let encT=0;
 function encajar(){for(const e of document.querySelectorAll(ENC)){if(!e.offsetParent)continue;e.style.fontSize='';e.style.letterSpacing='';const cs=getComputedStyle(e),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,c=e.closest('.mapa')||e;let f=parseFloat(cs.fontSize);const min=Math.max(7,f*.55),rg=document.createRange();rg.selectNodeContents(e);

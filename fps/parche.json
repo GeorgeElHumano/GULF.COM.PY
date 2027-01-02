@@ -1,9 +1,9 @@
 {
- "build": "202701011250",
+ "build": "202701012115",
  "min": "202612311236",
- "titulo": "Jugá al instante",
+ "titulo": "Botones de la pantalla final",
  "notas": [
-  "Toda persona nueva empieza directo en una Carrera de 12 armas, sin pasar por el menú",
-  "Botón «Ya tengo cuenta» para entrar desde otro teléfono"
+  "Al terminar la partida, los botones para seguir o volver al menú quedan siempre a la vista",
+  "Al votar el siguiente mapa se ven los 8 mapas, también en celulares chicos"
  ]
 }
