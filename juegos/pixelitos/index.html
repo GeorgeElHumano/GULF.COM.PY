@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pixelitos: videojuego de The BnKr Media</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Pixépolis es la ciudad de los pixelitos: armá el tuyo, decorá tu lote, jugá, bailá y encontrate con todos.">
+<link rel="canonical" href="https://www.thebnkrmedia.com/juegos/pixelitos/">
+<meta property="og:title" content="Pixelitos">
+<meta property="og:description" content="Pixépolis es la ciudad de los pixelitos: armá el tuyo, decorá tu lote, jugá, bailá y encontrate con todos.">
+<meta property="og:image" content="https://www.thebnkrmedia.com/juegos/img/pix-plaza.webp">
+<meta property="og:url" content="https://www.thebnkrmedia.com/juegos/pixelitos/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portal/img/icono.png">
+<link rel="stylesheet" href="/juegos/estudio.css?v=1">
+<style>
+@font-face{font-family:Pix;src:url(/juegos/img/pixelify-sans-latin-wght-normal.woff2);font-weight:400 700;font-display:swap}
+:root{color-scheme:light;--bg:#1fb6ff;--ink:#12151f;--ac:#ffdf4a;--on:#12151f;--dis:Pix,monospace;--barra:#1a2133}
+h1,h2,h3{font-weight:700;line-height:.95}img{image-rendering:auto}
+:focus-visible{outline-color:#12151f}
+.b{border:4px solid #12151f;box-shadow:6px 6px 0 #12151f}.b:active{translate:4px 4px;box-shadow:2px 2px 0 #12151f}
+.hero{position:relative;overflow:hidden;background:linear-gradient(#1fb6ff,#8adcff)}
+.hero .an{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(28px,6vw,100px);align-items:center;min-height:100svh;padding-block:120px 90px}
+h1{font-size:clamp(70px,12.4vw,206px);color:#fff;text-shadow:.045em .045em 0 #12151f;letter-spacing:-.02em;margin-bottom:28px}.hero p{font-size:clamp(20px,1.8vw,26px);line-height:1.4;max-width:30ch;font-weight:500;margin-bottom:30px}
+.tel{position:relative;justify-self:center;width:min(360px,100%,calc((100svh - 190px)*.5625))}.tel video{width:100%;height:auto;aspect-ratio:9/16;border:5px solid #12151f;box-shadow:10px 10px 0 #12151f;background:#12151f}
+.tel button{position:absolute;right:16px;bottom:16px;background:#fff;border:3px solid #12151f;min-height:46px;padding:0 14px;font-weight:700;font-size:16px}
+.ciu{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;background:#12151f;border-block:6px solid #12151f}
+.ciu figure{position:relative;overflow:hidden;height:clamp(300px,37vw,620px)}.ciu img{width:100%;height:100%;object-fit:cover}.ciu figcaption{position:absolute;left:18px;bottom:18px;background:#fff;border:3px solid #12151f;padding:8px 14px;font:700 clamp(18px,1.7vw,26px)/1.1 Pix,monospace}
+.g7{grid-column:span 7}.g5{grid-column:span 5}
+.ent{background:#ffdf4a;padding-block:clamp(56px,7vw,110px)}.ent h2{font-size:clamp(42px,6vw,96px);margin-bottom:44px}
+.ent ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px);counter-reset:p}.ent li{counter-increment:p}.ent li::before{content:counter(p);display:block;font:700 92px/1 Pix,monospace;color:#ff3d7f;text-shadow:4px 4px 0 #12151f;margin-bottom:12px}.ent h3{font-size:30px;margin-bottom:10px}
+.ent .b{background:#ff3d7f;color:#12151f;margin-top:48px}
+@media(max-width:860px){.hero .an{grid-template-columns:minmax(0,1fr);padding-block:150px 56px;min-height:0}.tel{width:min(300px,84%)}.ciu{grid-template-columns:minmax(0,1fr)}.g7,.g5{grid-column:auto}.ciu figure{height:78vw}.ent ol{grid-template-columns:minmax(0,1fr)}.ent .b{width:100%}}
+</style>
+</head>
+<body>
+<header class="top" id="top"><div class="an">
+<a class="m" href="/" aria-label="The BnKr Media, inicio"><img src="/portal/img/logo.png" alt="The BnKr Media" width="27" height="68"></a>
+<nav aria-label="Principal"><a href="/">La productora</a><a href="/#trayectoria">Trayectoria</a><a href="/juegos/space-adventure/">Space Adventure</a><a href="/juegos/hostile-zone/">Hostile Zone</a><a href="/juegos/pixelitos/" aria-current=page>Pixelitos</a><a href="/juegos/nox/">NOX</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="an"><div><h1>Pixelitos</h1><p>Pixépolis es una ciudad hecha de píxeles. Armás tu pixelito, te dan un lote y el resto lo ponés vos.</p><a class="b" href="https://pixepolis.com/">Entrar a Pixépolis</a></div><div class="tel"><video id="vi" src="/juegos/img/pix-promo.mp4" poster="/juegos/img/pix-promo.webp" autoplay muted loop playsinline width="720" height="1280" aria-label="Video de Pixépolis"></video><button type="button" id="so">Con sonido</button></div></div></section>
+<section class="ciu" aria-label="La ciudad">
+<figure class="g7"><img src="/juegos/img/pix-plaza.webp" alt="Plaza central con pista de baile y arcade"><figcaption>La plaza y el arcade</figcaption></figure>
+<figure class="g5"><img src="/juegos/img/pix-casa.webp" alt="Interior de la casa de un pixelito" loading="lazy"><figcaption>Tu casa por dentro</figcaption></figure>
+<figure class="g5"><img src="/juegos/img/pix-recital.webp" alt="Pixelitos en un recital" loading="lazy"><figcaption>Recitales</figcaption></figure>
+<figure class="g7"><img src="/juegos/img/pix-parque.webp" alt="Parque de diversiones en construcción" loading="lazy"><figcaption>El parque de diversiones</figcaption></figure></section>
+<section class="ent"><div class="an"><h2>Reclamá tu pixelito</h2><ol><li><h3>Seguinos</h3><p>En Instagram somos <a href="https://www.instagram.com/somoslospixelitos/">@somoslospixelitos</a>. Cada seguidor es un pixelito.</p></li><li><h3>Mandá RECLAMAR</h3><p>Por mensaje directo. Te responde con un link que es solo tuyo.</p></li><li><h3>Armalo y entrá</h3><p>Elegís piel, pelo y ropa, creás tu contraseña y ya estás en la ciudad. Es gratis.</p></li></ol><a class="b" href="https://pixepolis.com/">Entrar a Pixépolis</a></div></section>
+</main>
+<a class="sig" href="/juegos/nox/"><img src="/juegos/img/nox-caballero.webp" alt="" loading="lazy"><div class="an"><p>Seguí con otro juego</p><strong>NOX</strong></div></a>
+<footer><div class="an"><p>The BnKr Media, Asunción, Paraguay</p><p><a href="mailto:ayuda@thebnkrmedia.com">ayuda@thebnkrmedia.com</a></p></div></footer>
+<script>
+{const t=document.getElementById('top'),f=()=>t.classList.toggle('f',scrollY>40);addEventListener('scroll',f,{passive:true});f();
+const n=t.querySelector('nav'),a=n.querySelector('[aria-current]');if(n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-20}
+{const v=document.getElementById('vi'),b=document.getElementById('so');b.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}b.textContent=v.muted?'Con sonido':'Silenciar'};if(matchMedia('(prefers-reduced-motion:reduce)').matches)v.pause()}
+</script>
+</body>
+</html>

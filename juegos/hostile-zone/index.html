@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hostile Zone: videojuego de The BnKr Media</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Shooter táctico en primera persona con ocho mapas, contra bots o en línea con tus amigos. Gratis, en el navegador.">
+<link rel="canonical" href="https://www.thebnkrmedia.com/juegos/hostile-zone/">
+<meta property="og:title" content="Hostile Zone">
+<meta property="og:description" content="Shooter táctico en primera persona con ocho mapas, contra bots o en línea con tus amigos. Gratis, en el navegador.">
+<meta property="og:image" content="https://www.thebnkrmedia.com/juegos/img/hz-mapa4.webp">
+<meta property="og:url" content="https://www.thebnkrmedia.com/juegos/hostile-zone/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/portal/img/icono.png">
+<link rel="stylesheet" href="/juegos/estudio.css?v=1">
+<style>
+@font-face{font-family:SC;src:url(/juegos/img/saira-condensed-latin-800-normal.woff2);font-weight:800;font-display:swap}
+:root{color-scheme:dark;--bg:#141a26;--ink:#f1e9d8;--ac:#f26a1b;--on:#141a26;--dis:SC,Impact,sans-serif;--barra:rgb(16 21 31/.95)}
+h1,h2,h3{font-weight:800;text-transform:uppercase}
+.hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+.esc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}.esc img.on{opacity:1}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#141a26 2%,rgb(20 26 38/.72) 24%,transparent 58%),linear-gradient(90deg,rgb(20 26 38/.7),transparent 58%)}
+.hero>.an{position:relative;z-index:1}
+.pre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;padding-block:130px 36px}
+h1{font-size:clamp(84px,14vw,230px);line-height:.8;letter-spacing:-.01em;margin-bottom:28px}
+.pre p{max-width:46ch;font-size:20px;margin-bottom:28px}
+.lug{text-align:right}.lug b{display:block;font:800 clamp(30px,3.4vw,54px)/1 SC,Impact,sans-serif;text-transform:uppercase}.lug span{font-size:18px}
+.maps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding-bottom:36px}
+.maps button{position:relative;aspect-ratio:16/10;overflow:hidden}.maps img{width:100%;height:100%;object-fit:cover;filter:brightness(.62)}
+.maps button:hover img{filter:none}.maps button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}.maps button[aria-pressed=true] img{filter:none}
+.cin{height:22px;background:repeating-linear-gradient(-45deg,var(--ac) 0 16px,#141a26 16px 32px)}
+.pp{display:grid;grid-template-columns:minmax(0,1fr);}
+.pp figure{position:relative;height:min(92vh,56vw);overflow:hidden}.pp img{width:100%;height:100%;object-fit:cover}
+.modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}
+.modos article{position:relative;height:clamp(420px,42vw,640px);overflow:hidden;display:grid;align-items:end}
+.modos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.modos article::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(20 26 38/.96) 12%,rgb(20 26 38/.5) 42%,transparent 70%)}
+.modos div{position:relative;z-index:1;padding:clamp(20px,2.6vw,40px)}.modos h3{font-size:clamp(40px,4.4vw,70px);margin-bottom:12px}
+.dat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,5vw,72px);padding-block:clamp(56px,7vw,104px)}
+.dat h3{font-size:34px;margin-bottom:12px;color:var(--ac)}
+@media(max-width:860px){.pre{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:150px 22px}h1{margin-bottom:18px}.pre p{margin-bottom:22px}.lug{text-align:left}.maps{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:6px 20px 28px;width:auto}.maps button{flex:0 0 118px}.pp figure{height:64vw}.modos,.dat{grid-template-columns:minmax(0,1fr)}.modos article{height:400px}}
+</style>
+</head>
+<body>
+<header class="top" id="top"><div class="an">
+<a class="m" href="/" aria-label="The BnKr Media, inicio"><img src="/portal/img/logo.png" alt="The BnKr Media" width="27" height="68"></a>
+<nav aria-label="Principal"><a href="/">La productora</a><a href="/#trayectoria">Trayectoria</a><a href="/juegos/space-adventure/">Space Adventure</a><a href="/juegos/hostile-zone/" aria-current=page>Hostile Zone</a><a href="/juegos/pixelitos/">Pixelitos</a><a href="/juegos/nox/">NOX</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="esc" id="esc"><img class="on" src="/juegos/img/hz-mapa4.webp" alt="" fetchpriority="high"></div>
+<div class="an pre"><div><h1>Hostile Zone</h1><p>Shooter táctico en primera persona. Dos equipos, una carga y ocho lugares del mundo para pelearla.</p><a class="b" href="https://www.thebnkrmedia.com/hz/">Jugar Hostile Zone</a></div>
+<p class="lug" id="lug" aria-live="polite" style="margin:0"><b>La Habana Vieja</b><span>El malecón</span></p></div>
+<div class="an maps" id="maps" role="group" aria-label="Elegí un mapa para verlo"><button type="button" aria-pressed="false" data-s="El puerto viejo" aria-label="Golfo de Nápoles"><img src="/juegos/img/hz-mini0.webp" alt=""></button><button type="button" aria-pressed="false" data-s="Barrio del mercado" aria-label="Asunción"><img src="/juegos/img/hz-mini1.webp" alt=""></button><button type="button" aria-pressed="false" data-s="El conventillo" aria-label="Buenos Aires"><img src="/juegos/img/hz-mini2.webp" alt=""></button><button type="button" aria-pressed="false" data-s="La terminal" aria-label="Ciudad de México"><img src="/juegos/img/hz-mini3.webp" alt=""></button><button type="button" aria-pressed="true" data-s="El malecón" aria-label="La Habana Vieja"><img src="/juegos/img/hz-mini4.webp" alt=""></button><button type="button" aria-pressed="false" data-s="Los cerros" aria-label="Valparaíso"><img src="/juegos/img/hz-mini5.webp" alt=""></button><button type="button" aria-pressed="false" data-s="La favela" aria-label="Río de Janeiro"><img src="/juegos/img/hz-mini6.webp" alt=""></button><button type="button" aria-pressed="false" data-s="La gran pirámide" aria-label="Egipto"><img src="/juegos/img/hz-mini7.webp" alt=""></button></div></section>
+<div class="cin"></div>
+<section class="pp"><figure><img src="/juegos/img/hz-pp1.webp" alt="Hostile Zone en primera persona" loading="lazy"></figure>
+<div class="modos">
+<article><img src="/juegos/img/hz-pp2.webp" alt="" style="object-position:74% 50%" loading="lazy"><div><h3>Rondas</h3><p>Un equipo planta la carga en la zona A o B. El otro llega a tiempo o pierde la ronda.</p></div></article>
+<article><img src="/juegos/img/hz-pp3.webp" alt="" loading="lazy"><div><h3>Duelo</h3><p>Equipo contra equipo, con reaparición. Gana el que llega primero a la meta de bajas.</p></div></article>
+<article><img src="/juegos/img/hz-pp4.webp" alt="" style="object-position:92% 50%" loading="lazy"><div><h3>Carrera de armas</h3><p>Todos contra todos. Cada baja te cambia el arma, hasta la última.</p></div></article></div></section>
+<section class="an dat"><div><h3>Con quién</h3><p>Contra bots, en una partida pública o en tu sala privada: mandás el link por WhatsApp y entran tus amigos.</p></div><div><h3>Dónde</h3><p>En el celular, en horizontal, o en la computadora con teclado y mouse. También con mando.</p></div><div><h3>Cómo entrar</h3><p>Podés jugar sin cuenta. Si creás una, tu progreso queda guardado en la nube.</p></div></section>
+</main>
+<a class="sig" href="/juegos/pixelitos/"><img src="/juegos/img/pix-plaza.webp" alt="" loading="lazy"><div class="an"><p>Seguí con otro juego</p><strong>Pixelitos</strong></div></a>
+<footer><div class="an"><p>The BnKr Media, Asunción, Paraguay</p><p><a href="mailto:ayuda@thebnkrmedia.com">ayuda@thebnkrmedia.com</a></p></div></footer>
+<script>
+{const t=document.getElementById('top'),f=()=>t.classList.toggle('f',scrollY>40);addEventListener('scroll',f,{passive:true});f();
+const n=t.querySelector('nav'),a=n.querySelector('[aria-current]');if(n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-20}
+{const ms=document.getElementById('maps'),es=document.getElementById('esc'),lu=document.getElementById('lug');{const a=ms.querySelector('[aria-pressed=true]');if(ms.scrollWidth>ms.clientWidth)ms.scrollLeft=a.offsetLeft-ms.clientWidth/2+60}
+ms.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=[...ms.children].indexOf(b);for(const o of ms.children)o.setAttribute('aria-pressed',o===b);
+const im=new Image();im.alt='';im.src='/juegos/img/hz-mapa'+i+'.webp';im.decode().catch(()=>{}).then(()=>{if(b.getAttribute('aria-pressed')!=='true')return;es.append(im);im.offsetWidth;im.classList.add('on');
+lu.innerHTML='<b></b><span></span>';lu.firstChild.textContent=b.getAttribute('aria-label');lu.lastChild.textContent=b.dataset.s;setTimeout(()=>{while(es.children.length>1&&es.lastChild!==es.firstChild&&es.lastChild.classList.contains('on')&&es.firstChild!==es.lastChild)es.firstChild.remove()},600)})}}
+</script>
+</body>
+</html>
